@@ -30,7 +30,7 @@ class JsonFormatter(logging.Formatter):
 class _CurrentStderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
     """Sempre grava no sys.stderr atual (redirecionamentos e capturas de teste)."""
 
-    @property  # type: ignore[override]
+    @property
     def stream(self) -> Any:
         return sys.stderr
 
