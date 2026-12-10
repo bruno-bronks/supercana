@@ -55,7 +55,11 @@ def _is_ip_literal(host: str) -> bool:
     return True
 
 
-def validate_url(url: str, allowed_hosts: frozenset[str], resolver: Resolver | None = None) -> None:
+def resolve_validated(
+    url: str, allowed_hosts: frozenset[str], resolver: Resolver | None = None
+) -> tuple[str, list[str]]:
+    """Valida a URL e devolve (host, IPs globais). Os IPs devolvidos são os únicos
+    aos quais a conexão pode ser feita (INV-15: sem segunda resolução DNS)."""
     if not url or any(c in url for c in "\\\r\n\t "):
         raise PolicyViolation("URL vazia ou com caracteres proibidos")
     parts = urlsplit(url)
@@ -74,10 +78,18 @@ def validate_url(url: str, allowed_hosts: frozenset[str], resolver: Resolver | N
         raise PolicyViolation("IP literal ou host ausente")
     if host not in allowed_hosts:
         raise PolicyViolation(f"host fora da allowlist: {host}")
-    for addr in (resolver or _system_resolver)(host):
+    ips = [str(a) for a in (resolver or _system_resolver)(host)]
+    if not ips:
+        raise PolicyViolation(f"{host} sem resolução DNS")
+    for addr in ips:
         ip = ipaddress.ip_address(addr)
         if not ip.is_global or ip.is_multicast:
             raise PolicyViolation(f"{host} resolve para endereço privado/não global {ip}")
+    return host, ips
+
+
+def validate_url(url: str, allowed_hosts: frozenset[str], resolver: Resolver | None = None) -> None:
+    resolve_validated(url, allowed_hosts, resolver)
 
 
 def validate_redirect_chain(

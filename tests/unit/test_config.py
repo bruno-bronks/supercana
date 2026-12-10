@@ -57,3 +57,13 @@ def test_limits_scale_with_calls_and_audit_path() -> None:
     assert lim.input_tokens == 16000
     assert lim.output_tokens == 4000
     assert lim.cost_micro_usd == 0
+
+
+def test_ingest_settings_default_off() -> None:
+    s = Settings.from_env({})
+    assert s.ingest_network_enabled is False
+    assert s.catalog_path == "var/catalog.sqlite"
+    assert s.raw_dir == "data/raw"
+    s2 = Settings.from_env({"BIOGEN_INGEST_NETWORK_ENABLED": "true", "BIOGEN_RAW_DIR": "r"})
+    assert s2.ingest_network_enabled is True
+    assert s2.raw_dir == "r"

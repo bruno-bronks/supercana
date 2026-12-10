@@ -79,3 +79,8 @@ def test_redirect_chain_each_hop_validated() -> None:
 def test_invalid_port_denied() -> None:
     with pytest.raises(PolicyViolation, match="porta"):
         validate_url("https://api.openalex.org:99999/", ALLOWED, resolver=lambda _h: ["104.18.0.1"])
+
+
+def test_empty_dns_answer_denied() -> None:
+    with pytest.raises(PolicyViolation, match="sem resolução"):
+        validate_url("https://api.openalex.org/", ALLOWED, resolver=lambda _h: [])

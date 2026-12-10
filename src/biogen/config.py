@@ -19,7 +19,16 @@ _INT_KEYS = {
     "BIOGEN_MAX_OUTPUT_TOKENS": "max_output_tokens_per_call",
     "BIOGEN_MAX_RETRIES": "max_retries",
 }
-_KNOWN = {*_INT_KEYS, "BIOGEN_EXTERNAL_API_ENABLED", "BIOGEN_MODEL_MAX_TIER", "BIOGEN_AUDIT_PATH"}
+_BOOL_KEYS = {
+    "BIOGEN_EXTERNAL_API_ENABLED": "external_api_enabled",
+    "BIOGEN_INGEST_NETWORK_ENABLED": "ingest_network_enabled",
+}
+_PATH_KEYS = {
+    "BIOGEN_AUDIT_PATH": "audit_path",
+    "BIOGEN_CATALOG_PATH": "catalog_path",
+    "BIOGEN_RAW_DIR": "raw_dir",
+}
+_KNOWN = {*_INT_KEYS, *_BOOL_KEYS, *_PATH_KEYS, "BIOGEN_MODEL_MAX_TIER"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +42,9 @@ class Settings:
     max_retries: int = 2
     model_max_tier: Tier = Tier.FRONTIER
     audit_path: str = "var/audit.jsonl"
+    ingest_network_enabled: bool = False
+    catalog_path: str = "var/catalog.sqlite"
+    raw_dir: str = "data/raw"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "Settings":
@@ -40,11 +52,12 @@ class Settings:
         if unknown:
             raise ConfigError(f"variáveis desconhecidas: {', '.join(unknown)}")
         kw: dict[str, object] = {}
-        if "BIOGEN_EXTERNAL_API_ENABLED" in env:
-            raw = env["BIOGEN_EXTERNAL_API_ENABLED"].strip().lower()
-            if raw not in {"true", "false"}:
-                raise ConfigError("BIOGEN_EXTERNAL_API_ENABLED deve ser true|false")
-            kw["external_api_enabled"] = raw == "true"
+        for key, attr in _BOOL_KEYS.items():
+            if key in env:
+                raw = env[key].strip().lower()
+                if raw not in {"true", "false"}:
+                    raise ConfigError(f"{key} deve ser true|false")
+                kw[attr] = raw == "true"
         for key, attr in _INT_KEYS.items():
             if key in env:
                 raw = env[key].strip()
@@ -56,8 +69,9 @@ class Settings:
                 kw["model_max_tier"] = Tier[env["BIOGEN_MODEL_MAX_TIER"].strip().upper()]
             except KeyError as exc:
                 raise ConfigError("BIOGEN_MODEL_MAX_TIER inválido") from exc
-        if "BIOGEN_AUDIT_PATH" in env:
-            kw["audit_path"] = env["BIOGEN_AUDIT_PATH"]
+        for key, attr in _PATH_KEYS.items():
+            if key in env:
+                kw[attr] = env[key]
         return cls(**kw)  # type: ignore[arg-type]
 
     def limits(self) -> Limits:

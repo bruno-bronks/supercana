@@ -3,7 +3,7 @@
 import hashlib
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -69,13 +69,13 @@ class AuditLog:
     def __exit__(self, *_exc: object) -> None:
         self.close()
 
-    def append(self, run_id: str, event: str, data: dict[str, object]) -> str:
+    def append(self, run_id: str, event: str, data: Mapping[str, object]) -> str:
         record: dict[str, object] = {
             "seq": self._seq,
             "ts": self.clock(),
             "run_id": run_id,
             "event": event,
-            "data": redact(data),
+            "data": redact(dict(data)),
             "prev_hash": self._prev,
         }
         record["hash"] = _digest(record)
