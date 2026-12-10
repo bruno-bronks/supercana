@@ -26,3 +26,4 @@ var/
 # relatórios e artefatos gerados
 reports/
 graphify-out/
+mutants/

@@ -57,9 +57,28 @@ dev = [
     "bandit>=1.9.4",
     "cyclonedx-bom>=9.0.2",
     "hypothesis>=6.170.40",
+    "mutmut>=3.10.0",
     "mypy>=2.4.1",
     "pip-audit>=2.10.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
+
+[tool.mutmut]
+# Módulos críticos (docs/testing.md): gate de mutation score 80%.
+# Mutados: budget, router, policy, audit, kg. Demais só são copiados.
+source_paths = ["src/biogen/"]
+do_not_mutate = [
+  "src/biogen/__init__.py",
+  "src/biogen/cli.py",
+  "src/biogen/config.py",
+  "src/biogen/observability.py",
+  "src/biogen/tokens.py",
+  "src/biogen/integrations/*",
+]
+pytest_add_cli_args_test_selection = [
+  "tests/unit", "tests/property", "tests/adversarial", "tests/contract",
+]
+# Windows usa spawn (sem fork): 8 filhos paralelos geravam falsos timeouts (medido).
+also_copy = ["docs", "skills", ".claude"]

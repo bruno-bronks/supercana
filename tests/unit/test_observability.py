@@ -1,7 +1,9 @@
 """REQ: RNF05 — logs estruturados com correlação e sem segredos."""
 
+import io
 import json
 import logging
+import sys
 
 import pytest
 
@@ -35,3 +37,17 @@ def test_metrics_counters() -> None:
     assert m.snapshot() == {"runs": 1, "tokens": 15}
     with pytest.raises(ValueError, match="negativ"):
         m.inc("runs", -1)
+
+
+def test_logger_follows_current_stderr(capsys: pytest.CaptureFixture[str]) -> None:
+    """Regressão: handler criado antes de outro capsys gravava no stderr antigo."""
+    get_logger("biogen.reuse", run_id="a").info("primeiro")
+    capsys.readouterr()
+    buf = io.StringIO()
+    old = sys.stderr
+    sys.stderr = buf
+    try:
+        get_logger("biogen.reuse", run_id="b").info("segundo")
+    finally:
+        sys.stderr = old
+    assert '"run_id": "b"' in buf.getvalue()
