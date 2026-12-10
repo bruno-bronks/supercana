@@ -1,9 +1,28 @@
+# segredos
 .env
 .env.*
 !.env.example
+# python / ferramentas
 .venv/
 __pycache__/
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+dist/
+build/
+*.egg-info/
+# dados e estado local
 data/raw/
+var/
 *.sqlite
 *.db
+*.log
+# relatórios e artefatos gerados
+reports/
+graphify-out/

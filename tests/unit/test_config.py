@@ -1,0 +1,50 @@
+"""REQ: RNF01, RF06 — configuração segura por padrão (INV-03, INV-04)."""
+
+import pytest
+
+from biogen.config import ConfigError, Settings
+
+
+def test_defaults_are_safe() -> None:
+    s = Settings.from_env({})
+    assert s.external_api_enabled is False
+    assert s.external_budget_micro_usd == 0
+    assert s.max_agent_steps == 10
+    assert s.max_llm_calls == 3
+    assert s.max_input_tokens_per_call == 8000
+    assert s.max_output_tokens_per_call == 2000
+    assert s.max_retries == 2
+
+
+def test_env_overrides() -> None:
+    s = Settings.from_env({"BIOGEN_EXTERNAL_API_ENABLED": "true", "BIOGEN_MAX_LLM_CALLS": "5"})
+    assert s.external_api_enabled is True
+    assert s.max_llm_calls == 5
+
+
+@pytest.mark.parametrize("value", ["yes", "1", "TRUEISH", ""])
+def test_bool_parsing_is_strict(value: str) -> None:
+    with pytest.raises(ConfigError):
+        Settings.from_env({"BIOGEN_EXTERNAL_API_ENABLED": value})
+
+
+@pytest.mark.parametrize("value", ["-1", "abc", "1.5"])
+def test_ints_must_be_non_negative(value: str) -> None:
+    with pytest.raises(ConfigError):
+        Settings.from_env({"BIOGEN_MAX_AGENT_STEPS": value})
+
+
+def test_unknown_biogen_key_rejected() -> None:
+    with pytest.raises(ConfigError, match="BIOGEN_TYPO"):
+        Settings.from_env({"BIOGEN_TYPO": "1"})
+
+
+def test_non_biogen_keys_ignored() -> None:
+    assert Settings.from_env({"PATH": "x"}).max_agent_steps == 10
+
+
+def test_max_model_tier_parsed() -> None:
+    s = Settings.from_env({"BIOGEN_MODEL_MAX_TIER": "standard"})
+    assert s.model_max_tier.name == "STANDARD"
+    with pytest.raises(ConfigError):
+        Settings.from_env({"BIOGEN_MODEL_MAX_TIER": "ultra"})

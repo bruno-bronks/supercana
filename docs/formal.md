@@ -1,5 +1,38 @@
-# Especificação formal preliminar (estilo Z, não verificada por provador)
-Tipos: EVIDENCE, EDGE, RUN, SOURCE. Estado: evidence ⊆ EVIDENCE; edges ⊆ EDGE; support: EDGE → ℙ EVIDENCE; spent, budget ∈ ℕ; allowedTools ⊆ TOOL.
-Invariantes: ∀ e ∈ edges • support(e) ≠ ∅ ∧ support(e) ⊆ evidence; spent ≤ budget; publishedClaims ⊆ verifiedClaims; executedTools ⊆ allowedTools.
-AddEdge(e,s): pre s ⊆ evidence ∧ s ≠ ∅; post edges′ = edges ∪ {e} ∧ support′(e)=s. Charge(n): pre spent+n ≤ budget; post spent′=spent+n. Caso contrário: negar execução sem alteração de estado. PublishClaim: pre fonte verificável e status aprovado; post registrar versão e auditoria.
-Traduzir invariantes em testes Hypothesis e constraints. Revisar notação e verificar formalmente antes de alegar prova.
+# Especificação formal (estilo Z, revisão Sprint 0 — não verificada por provador)
+Substitui a v0.1 (lacunas L3/L4 em sprint-0/ANALYSIS.md). Cada invariante é verificado por testes de exemplo e de propriedade (Hypothesis); ver [specs/traceability.md](specs/traceability.md). Testes não são prova.
+
+**Tipos:** EVIDENCE, EDGE, TOOL, ROLE, URL, DIM ::= steps | llm_calls | input_tokens | output_tokens | retries | cost_micro_usd; TIER ::= light < standard < advanced < frontier.
+
+**Estado**
+```
+evidence : ID ⇸ EVIDENCE            edges : ID ⇸ EDGE
+support  : dom edges → ℙ dom evidence
+status   : dom edges → {proposed, quarantined, approved, rejected}
+published ⊆ dom edges
+spent, limit : DIM → ℕ
+allowed  : ROLE → ℙ TOOL           executed : seq (ROLE × TOOL)
+audit    : seq RECORD
+```
+**Invariantes**
+- INV-01 ∀ e ∈ dom edges • support(e) ≠ ∅ ∧ support(e) ⊆ dom evidence
+- INV-02 published ⊆ {e | status(e) = approved}
+- INV-03 ∀ d ∈ DIM • spent(d) ≤ limit(d)
+- INV-04 operação negada ⇒ estado′ = estado (sem efeitos parciais)
+- INV-05 ∀ (r,t) ∈ ran executed • t ∈ allowed(r)
+- INV-06 ∀ x ∈ ran evidence • sha256(x.excerpt) = x.sha256 ∧ evidence só cresce (ids existentes imutáveis)
+- INV-07 origem(pedido) = external_content ⇒ pedido negado
+- INV-08 ∀ i • audit(i).prev_hash = hash(audit(i−1)) ∧ audit(i).hash = sha256(canon(audit(i) \ hash)); audit só recebe anexos
+- INV-09 URL de saída aceita ⇒ esquema https ∧ host ∈ allowlist ∧ porta ∈ {443} ∧ todo IP resolvido é global
+- INV-10 nenhum valor sob chave sensível ou padrão de segredo conhecido aparece em audit ou log
+- INV-11 config padrão ⇒ external_enabled = false ∧ limit(cost_micro_usd) = 0
+- INV-R1 mais ambiguidade, risco ou contexto ⇒ tier não diminui
+- INV-R2 tier ≤ teto configurado
+- INV-R3 risco crítico ⇒ tier ≥ advanced, ou negação explícita (sem rebaixamento silencioso)
+- INV-R4 route é determinística
+- INV-R5 chamada externa ⇒ external_enabled ∧ Charge(custo estimado) bem-sucedido
+
+**Operações**
+- AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
+- Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.
+- Publish(e): pré status(e) = approved; pós published′ = published ∪ {e}.
+- Authorize(r,t,o): pré t ∈ allowed(r) ∧ o ≠ external_content; pós executed′ = executed ⁀ ⟨(r,t)⟩.
