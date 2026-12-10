@@ -1,0 +1,17 @@
+# Índice
+
+- [science](science.md)
+- [requirements](requirements.md)
+- [architecture](architecture.md)
+- [graphify](graphify.md)
+- [context](context.md)
+- [security](security.md)
+- [testing](testing.md)
+- [data](data.md)
+- [formal](formal.md)
+- [api](api.md)
+- [operations](operations.md)
+- [roadmap](roadmap.md)
+- [STATUS](STATUS.md)
+- [Catálogo de agentes](agents.md)
+- [Skills](../skills/)
