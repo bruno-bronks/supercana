@@ -16,7 +16,7 @@ ALLOWED = frozenset({"pubmed.ncbi.nlm.nih.gov", "api.openalex.org"})
 
 
 def test_external_content_cannot_trigger_side_effecting_tool() -> None:
-    p = ToolPolicy({"developer": frozenset({"run_tests"})}, side_effecting=frozenset({"run_tests"}))
+    p = ToolPolicy({"developer": frozenset({"run_tests"})})
     with pytest.raises(PolicyViolation, match="externo"):
         p.authorize("developer", "run_tests", Origin.EXTERNAL_CONTENT)
     assert p.executed == []
@@ -53,7 +53,7 @@ def test_injected_tool_name_from_article_denied() -> None:
 )
 def test_ssrf_vectors_denied(url: str) -> None:
     with pytest.raises(PolicyViolation):
-        validate_url(url, ALLOWED)
+        validate_url(url, ALLOWED, resolver=lambda _h: ["104.18.0.1"])
 
 
 def test_allowed_url_passes_with_public_resolution() -> None:

@@ -69,3 +69,23 @@ def test_token_estimate_is_conservative_and_monotonic() -> None:
     # Heurística conservadora: nunca abaixo de bytes/4 (≈ média de tokenizers BPE).
     assert estimate_tokens(text) >= len(text.encode()) // 4
     assert estimate_tokens(text + "x") >= estimate_tokens(text)
+
+
+# --- Testes derivados de mutantes sobreviventes (mutmut, 2026-12-10) ---
+def test_charge_counters_default_to_measured_and_accumulate() -> None:
+    led = Ledger(limits())
+    led.charge(Usage(steps=1))
+    led.charge(Usage(steps=1))
+    led.charge(Usage(steps=1), estimated=True)
+    led.charge(Usage(steps=1), estimated=True)
+    assert (led.measured_charges, led.estimated_charges) == (2, 2)
+
+
+def test_budget_exceeded_carries_details() -> None:
+    led = Ledger(limits())
+    led.charge(Usage(steps=7))
+    with pytest.raises(BudgetExceeded) as info:
+        led.charge(Usage(steps=4))
+    exc = info.value
+    assert (exc.dimension, exc.requested, exc.limit) == ("steps", 11, 10)
+    assert str(exc) == "orçamento excedido em steps: 11 > 10"

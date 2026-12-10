@@ -92,12 +92,32 @@ Teste de mutação (mutmut 3.10.0, Windows, `--max-children 2`, 579 mutantes, ce
 
 Ressalvas: a rodada começou antes das mudanças da Sprint 1. O `policy.py` medido é o anterior ao `resolve_validated`, e os módulos de ingestão e catálogo não entraram. Em policy, 27 sobreviventes estão em `validate_url` e 10 mutantes de `_system_resolver` (DNS real) não têm teste por desenho. **O gate de mutação não foi atingido em 3 dos 5 módulos críticos.**
 
+### 2026-12-10 — Endurecimento por teste de mutação (pendência da Sprint 0)
+Sobreviventes analisados um a um; foram escritos testes que verificam cada regra isoladamente (mensagens exatas, limites `>` × `>=`, formato canônico do hash, ordenação da exportação, contadores). Score final dos módulos críticos (mortos / total, timeouts rodados de novo em série):
+| Módulo | Antes | Depois | Sobreviventes restantes |
+|---|---|---|---|
+| router | 80,5% | 99,4% | 1 equivalente (`bump = 1` no primeiro incremento) |
+| audit | 72,7% | 98,4% | 2 equivalentes (`ensure_ascii=None` ≡ `False`) |
+| policy | 42,2% | 98,1% | 1 equivalente (`rstrip` de `X` maiúsculo em host já minúsculo) + 1 suspeito |
+| kg | 64,2% | 95,3% | 1 equivalente; 4 timeouts |
+| budget | 83,1% | 91,5% | 6 equivalentes (`zip(strict=…)` em tuplas de mesmo tamanho) |
+
+**Gate de mutação de 80% atingido nos 5 módulos críticos.** Linha de base da ingestão, ainda não endurecida: identifiers 93,2%, raw_store 78,8%, openalex 75,6%, catalog 57,3%, http 50,0% (54 mutantes sem teste no transporte de rede real), service 39,3% (48 timeouts a reavaliar em série).
+
+Defeitos e correções desta etapa:
+1. A trilha de auditoria gravava `\r\n` no Windows, então os bytes do log variavam por SO. Agora grava sempre LF; os logs antigos continuam verificáveis.
+2. `ToolPolicy(side_effecting=…)` era guardado e nunca consultado: sugeria um controle inexistente e foi removido. O controle real é INV-07, em que conteúdo externo não aciona nenhuma ferramenta.
+3. Os vetores SSRF sem resolver consultavam o DNS real nos testes. Agora usam um resolver falso.
+4. `_system_resolver` passou a ter teste (com `getaddrinfo` simulado) em vez de `pragma: no cover`.
+
+Remote registrado: `origin = github.com/bruno-bronks/supercana` (**público** e vazio). **Nada foi enviado**: o push aguarda autorização explícita.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
-1. Teste de mutação: ferramenta definida (mutmut 3.10.0 funciona no Windows com `--max-children 2`; com 8 processos, gerava timeouts falsos). Score medido (ver Sprint 1): budget e router aprovados; **audit, kg e policy abaixo de 80%**. Próximo: matar os sobreviventes relevantes e medir de novo, incluindo `catalog` e `ingest`.
+1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
-3. Criar remote privado para executar o CI (requer autorização; nada foi publicado).
+3. Remote: o responsável indicou `github.com/bruno-bronks/supercana`, que é **público**. O push publica todo o histórico (autor `Bruno Bronks <bruno-bronks@github.com>`) e aguarda confirmação. O CI roda após o push.
 4. Especializar as skills na sprint de uso (skills/INDEX.md).
 
 5. Licenças: `cc*` com NC/ND conta como `open`, e `public-domain` conta como `other` (docs/data.md). Refinar antes de reutilizar texto completo.
 
-Próxima tarefa: elevar o score de mutação de audit, kg e policy a 80% ou mais. Depois, a Sprint 2, após aprovação do responsável.
+Próxima tarefa: push (após confirmação) e Sprint 2, após aprovação do responsável.

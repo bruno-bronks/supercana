@@ -21,6 +21,7 @@ _SECRET_PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S),
 ]
 GENESIS = "0" * 64
+ENCODING = "utf-8"  # pragma: no mutate  (variação de caixa é equivalente)
 
 
 def redact(value: object) -> object:
@@ -39,7 +40,7 @@ def redact(value: object) -> object:
 
 def _digest(record: dict[str, object]) -> str:
     body = json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+    return hashlib.sha256(body.encode(ENCODING)).hexdigest()
 
 
 def _utc_now() -> str:
@@ -53,12 +54,12 @@ class AuditLog:
         path.parent.mkdir(parents=True, exist_ok=True)
         self._seq, self._prev = 0, GENESIS
         if path.exists():
-            lines = path.read_text(encoding="utf-8").splitlines()
+            lines = path.read_text(encoding=ENCODING).splitlines()
             if lines:
                 last = json.loads(lines[-1])
                 self._seq, self._prev = int(last["seq"]) + 1, str(last["hash"])
         # Mantido aberto: abrir/fechar por evento custava ~13 ms no Windows (medido).
-        self._fh = path.open("a", encoding="utf-8")
+        self._fh = path.open("a", encoding=ENCODING, newline="\n")  # LF em qualquer SO
 
     def close(self) -> None:
         self._fh.close()
@@ -89,7 +90,7 @@ class AuditLog:
     def verify(path: Path) -> tuple[bool, int | None]:
         """Retorna (ok, índice da primeira linha inválida)."""
         prev = GENESIS
-        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        for i, line in enumerate(path.read_text(encoding=ENCODING).splitlines()):
             try:
                 rec = json.loads(line)
                 claimed = rec.pop("hash")

@@ -9,7 +9,6 @@ POLICY = ToolPolicy(
         "scientific-research": frozenset({"search_catalog", "read_evidence"}),
         "developer": frozenset({"run_tests", "read_evidence"}),
     },
-    side_effecting=frozenset({"run_tests"}),
 )
 
 

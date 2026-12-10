@@ -9,6 +9,8 @@ import json
 from dataclasses import dataclass
 from enum import StrEnum
 
+ENCODING = "utf-8"  # pragma: no mutate  (variação de caixa é equivalente)
+
 
 class GraphError(Exception):
     pass
@@ -69,7 +71,7 @@ class KnowledgeGraph:
         self._published: set[str] = set()
 
     def add_evidence(self, e: Evidence) -> None:
-        if hashlib.sha256(e.excerpt.encode("utf-8")).hexdigest() != e.sha256:
+        if hashlib.sha256(e.excerpt.encode(ENCODING)).hexdigest() != e.sha256:
             raise GraphError(f"hash não confere para evidência {e.id}")
         current = self._evidence.get(e.id)
         if current is not None and current != e:

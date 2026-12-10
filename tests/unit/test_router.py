@@ -150,3 +150,99 @@ def test_zero_money_budget_blocks_call() -> None:
     )
     d = router().route(TaskProfile(kind=TaskKind.CLASSIFY, input_tokens=10))
     assert ModelRouter.authorize_call(d, Ledger(lim), external_enabled=True) is False
+
+
+# --- Testes derivados de mutantes sobreviventes (mutmut, 2026-12-10) ---
+def test_exact_reasons_and_effort_for_single_bumps() -> None:
+    r = router()
+    d = r.route(TaskProfile(TaskKind.CLASSIFY, risk=Risk.HIGH))
+    assert (d.tier, d.effort) == (Tier.STANDARD, "high")
+    assert d.reasons == ("tipo classify → light", "risco high (+1)")
+    d = r.route(TaskProfile(TaskKind.CLASSIFY, ambiguity=Ambiguity.HIGH))
+    assert (d.tier, d.effort) == (Tier.STANDARD, "high")
+    assert d.reasons == ("tipo classify → light", "ambiguidade alta (+1)")
+    d = r.route(TaskProfile(TaskKind.CLASSIFY, ambiguity=Ambiguity.HIGH, risk=Risk.HIGH))
+    assert d.tier == Tier.ADVANCED  # bumps somam
+
+
+def test_critical_reason_only_when_raised() -> None:
+    r = router()
+    d = r.route(TaskProfile(TaskKind.CLASSIFY, risk=Risk.CRITICAL))
+    assert d.reasons == (
+        "tipo classify → light",
+        "risco critical (+1)",
+        "risco crítico exige ≥ advanced",
+    )
+    d = r.route(TaskProfile(TaskKind.CODE_CHANGE, risk=Risk.CRITICAL))
+    assert d.tier == Tier.ADVANCED
+    assert d.reasons == ("tipo code_change → standard", "risco critical (+1)")
+
+
+def test_large_context_boundaries() -> None:
+    r = router()
+    at = r.route(TaskProfile(TaskKind.CLASSIFY, input_tokens=100_000))
+    assert at.tier == Tier.LIGHT
+    above = r.route(TaskProfile(TaskKind.CLASSIFY, input_tokens=100_001))
+    assert above.tier == Tier.STANDARD
+    assert above.reasons[-1] == "contexto > 100000 tokens exige ≥ standard"
+    std = r.route(TaskProfile(TaskKind.CODE_CHANGE, input_tokens=200_000))
+    assert std.reasons == ("tipo code_change → standard",)
+
+
+def test_effort_high_for_advanced_and_frontier_exact() -> None:
+    r = router()
+    assert r.route(TaskProfile(TaskKind.ARCHITECTURE)).effort == "high"
+    assert r.route(TaskProfile(TaskKind.HYPOTHESIS_REVIEW)).effort == "high"
+    assert r.route(TaskProfile(TaskKind.CODE_CHANGE)).effort == "medium"
+
+
+def test_long_input_price_boundary_exact() -> None:
+    haiku = MODELS[Tier.LIGHT]
+    assert haiku.cost_micro_usd(100_000, 1000) == 10_000 + 500  # no limiar: preço base
+    assert haiku.cost_micro_usd(200_000, 1000) == 100_000 + 2_500  # acima: preço longo
+
+
+def test_profile_with_and_decision_dict() -> None:
+    p = TaskProfile(TaskKind.CLASSIFY).with_(risk=Risk.HIGH, input_tokens=5)
+    assert (p.risk, p.input_tokens) == (Risk.HIGH, 5)
+    assert router().route(TaskProfile(TaskKind.CLASSIFY)).as_dict()["tier"] == "light"
+
+
+def test_messages_are_exact() -> None:
+    with pytest.raises(RoutingDenied) as info:
+        router(Tier.STANDARD).route(TaskProfile(TaskKind.THREAT_MODEL, risk=Risk.CRITICAL))
+    assert str(info.value) == (
+        "tarefa crítica exige frontier, acima do teto standard; sem rebaixamento silencioso"
+    )
+    d = router(Tier.STANDARD).route(TaskProfile(TaskKind.ARCHITECTURE))
+    assert d.reasons[-1] == "limitado ao teto standard"
+    with pytest.raises(RoutingDenied) as info:
+        router(Tier.STANDARD).escalate(d, "x")
+    assert str(info.value) == "já no teto standard"
+    up = router().escalate(router().route(TaskProfile(TaskKind.CLASSIFY)), "falhou")
+    assert up.reasons[-1] == "escalonado para standard: falhou"
+
+
+def test_default_escalation_limit_is_two() -> None:
+    r = ModelRouter()
+    d = r.route(TaskProfile(TaskKind.CLASSIFY))
+    d = r.escalate(r.escalate(d, "a"), "b")
+    with pytest.raises(RoutingDenied, match=r"limite de escalonamento \(2\)"):
+        r.escalate(d, "c")
+
+
+def test_authorize_call_reserves_estimated_usage() -> None:
+    led = Ledger(
+        Limits(
+            steps=0,
+            llm_calls=1,
+            input_tokens=1000,
+            output_tokens=1000,
+            retries=0,
+            cost_micro_usd=10**6,
+        )
+    )
+    d = router().route(TaskProfile(TaskKind.CLASSIFY, input_tokens=300, max_output_tokens=200))
+    assert ModelRouter.authorize_call(d, led, external_enabled=True)
+    assert (led.spent.input_tokens, led.spent.output_tokens, led.spent.llm_calls) == (300, 200, 1)
+    assert (led.estimated_charges, led.measured_charges) == (1, 0)

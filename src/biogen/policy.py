@@ -20,17 +20,14 @@ class Origin(StrEnum):
 
 
 class ToolPolicy:
-    def __init__(
-        self,
-        allowed: Mapping[str, frozenset[str]],
-        side_effecting: frozenset[str] = frozenset(),
-    ) -> None:
+    def __init__(self, allowed: Mapping[str, frozenset[str]]) -> None:
+        # Nenhuma ferramenta pode ser acionada por conteúdo externo (INV-07), com ou sem
+        # efeito colateral; por isso não há lista separada de ferramentas "perigosas".
         self._allowed = dict(allowed)
-        self._side_effecting = side_effecting
         self.executed: list[tuple[str, str]] = []
 
     def fresh(self) -> "ToolPolicy":
-        return ToolPolicy(self._allowed, self._side_effecting)
+        return ToolPolicy(self._allowed)
 
     def authorize(self, role: str, tool: str, origin: Origin) -> None:
         if tool not in self._allowed.get(role, frozenset()):
@@ -43,7 +40,7 @@ class ToolPolicy:
         return all(t in self._allowed.get(r, frozenset()) for r, t in self.executed)
 
 
-def _system_resolver(host: str) -> list[str]:  # pragma: no cover - rede real
+def _system_resolver(host: str) -> list[str]:
     return [str(info[4][0]) for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)]
 
 
