@@ -13,5 +13,6 @@
 - [operations](operations.md)
 - [roadmap](roadmap.md)
 - [STATUS](STATUS.md)
+- [Sprint 0 — análise e plano](sprint-0/ANALYSIS.md)
 - [Catálogo de agentes](agents.md)
 - [Skills](../skills/)
