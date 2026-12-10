@@ -92,8 +92,9 @@ class KnowledgeGraph:
         if edge_id in self._published and status is not EdgeStatus.APPROVED:
             raise GraphError("aresta publicada exige processo de retratação")
         old = self._edges[edge_id]
-        self._edges[edge_id] = Edge(old.id, old.subject, old.predicate, old.object,
-                                    old.support, status)
+        self._edges[edge_id] = Edge(
+            old.id, old.subject, old.predicate, old.object, old.support, status
+        )
 
     def publish(self, edge_id: str) -> None:
         edge = self._edges.get(edge_id)
@@ -137,5 +138,10 @@ def _id(x: Evidence | Edge) -> str:
 
 
 def vars_ev(e: Evidence) -> dict[str, str]:
-    return {"id": e.id, "source_id": e.source_id, "locator": e.locator,
-            "excerpt": e.excerpt, "sha256": e.sha256}
+    return {
+        "id": e.id,
+        "source_id": e.source_id,
+        "locator": e.locator,
+        "excerpt": e.excerpt,
+        "sha256": e.sha256,
+    }

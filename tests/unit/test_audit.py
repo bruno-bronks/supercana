@@ -16,13 +16,16 @@ def test_append_and_verify(tmp_path: Path) -> None:
     log = AuditLog(tmp_path / "audit.jsonl", clock=clock)
     log.append("run-1", "research.run.started", {"query": "fibra"})
     log.append("run-1", "research.run.completed", {"tokens": 12})
+    log.close()
     assert AuditLog.verify(tmp_path / "audit.jsonl") == (True, None)
 
 
 def test_chain_resumes_after_reopen(tmp_path: Path) -> None:
     path = tmp_path / "audit.jsonl"
-    AuditLog(path, clock=clock).append("r", "a", {})
-    AuditLog(path, clock=clock).append("r", "b", {})
+    with AuditLog(path, clock=clock) as _log:
+        _log.append("r", "a", {})
+    with AuditLog(path, clock=clock) as _log:
+        _log.append("r", "b", {})
     lines = path.read_text(encoding="utf-8").splitlines()
     assert json.loads(lines[1])["seq"] == 1
     assert AuditLog.verify(path) == (True, None)
@@ -39,6 +42,7 @@ def test_redaction_of_secrets() -> None:
         "input_tokens": 42,
     }
     out = redact(data)
+    assert isinstance(out, dict)
     dumped = json.dumps(out)
     for secret in ("abc", "eyJhbGciOi", "sk-ant-api03", "AKIAABCDEFGHIJKLMNOP", "ghp_0123"):
         assert secret not in dumped
@@ -53,6 +57,7 @@ def test_tampering_detected(tmp_path: Path) -> None:
     log = AuditLog(path, clock=clock)
     for i in range(3):
         log.append("r", "e", {"i": i})
+    log.close()
     lines = path.read_text(encoding="utf-8").splitlines()
     rec = json.loads(lines[1])
     rec["data"]["i"] = 99
@@ -67,6 +72,7 @@ def test_deletion_detected(tmp_path: Path) -> None:
     log = AuditLog(path, clock=clock)
     for i in range(3):
         log.append("r", "e", {"i": i})
+    log.close()
     lines = path.read_text(encoding="utf-8").splitlines()
     del lines[1]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -78,7 +84,19 @@ def test_deletion_detected(tmp_path: Path) -> None:
 @pytest.mark.adversarial
 def test_secret_never_written_to_disk(tmp_path: Path) -> None:
     path = tmp_path / "audit.jsonl"
-    AuditLog(path, clock=clock).append("r", "e", {"password": "s3cr3t", "x": "sk-ant-zzzzzzzzzzzzzzzzzz"})
+    secret_data: dict[str, object] = {"password": "s3cr3t", "x": "sk-ant-zzzzzzzzzzzzzzzzzz"}
+    with AuditLog(path, clock=clock) as _log:
+        _log.append("r", "e", secret_data)
     raw = path.read_text(encoding="utf-8")
     assert "s3cr3t" not in raw
     assert "sk-ant-zzzz" not in raw
+
+
+@pytest.mark.adversarial
+def test_malformed_line_detected(tmp_path: Path) -> None:
+    path = tmp_path / "audit.jsonl"
+    with AuditLog(path, clock=clock) as _log:
+        _log.append("r", "e", {})
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write("{nao-json\n")
+    assert AuditLog.verify(path) == (False, 1)

@@ -69,3 +69,17 @@ def test_export_json_roundtrip_keys() -> None:
     assert set(data) == {"evidence", "edges", "published"}
     assert data["edges"][0]["support"] == ["e1"]
     assert data["edges"][0]["predicate"] == "ASSOCIATED_WITH"
+
+
+def test_published_edge_cannot_be_silently_retracted() -> None:
+    g = KnowledgeGraph()
+    g.add_evidence(ev("e1"))
+    g.add_edge(edge("r1", frozenset({"e1"})))
+    g.set_status("r1", EdgeStatus.APPROVED)
+    g.publish("r1")
+    with pytest.raises(GraphError, match="retratação"):
+        g.set_status("r1", EdgeStatus.REJECTED)
+    with pytest.raises(GraphError, match="não pode ser substituída"):
+        g.add_edge(edge("r1", frozenset({"e1"})))
+    with pytest.raises(GraphError, match="inexistente"):
+        g.set_status("r404", EdgeStatus.APPROVED)

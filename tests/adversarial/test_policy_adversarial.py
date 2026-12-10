@@ -2,7 +2,13 @@
 
 import pytest
 
-from biogen.policy import Origin, PolicyViolation, ToolPolicy, validate_url
+from biogen.policy import (
+    Origin,
+    PolicyViolation,
+    ToolPolicy,
+    validate_redirect_chain,
+    validate_url,
+)
 
 pytestmark = pytest.mark.adversarial
 
@@ -57,16 +63,19 @@ def test_allowed_url_passes_with_public_resolution() -> None:
 
 
 def test_dns_rebinding_to_private_ip_denied() -> None:
-    with pytest.raises(PolicyViolation, match="privad|não global"):
+    with pytest.raises(PolicyViolation, match=r"privad|não global"):
         validate_url("https://api.openalex.org/works", ALLOWED, resolver=lambda _h: ["10.1.2.3"])
 
 
 def test_redirect_chain_each_hop_validated() -> None:
-    from biogen.policy import validate_redirect_chain
-
     with pytest.raises(PolicyViolation):
         validate_redirect_chain(
             ["https://api.openalex.org/a", "https://169.254.169.254/"],
             ALLOWED,
             resolver=lambda _h: ["104.18.0.1"],
         )
+
+
+def test_invalid_port_denied() -> None:
+    with pytest.raises(PolicyViolation, match="porta"):
+        validate_url("https://api.openalex.org:99999/", ALLOWED, resolver=lambda _h: ["104.18.0.1"])

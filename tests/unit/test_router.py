@@ -112,18 +112,31 @@ def test_escalation_limit() -> None:
 
 
 def test_external_disabled_means_no_call_permitted() -> None:
-    lim = Limits(steps=10, llm_calls=3, input_tokens=10_000, output_tokens=2000, retries=2,
-                 cost_micro_usd=10**9)
+    lim = Limits(
+        steps=10,
+        llm_calls=3,
+        input_tokens=10_000,
+        output_tokens=2000,
+        retries=2,
+        cost_micro_usd=10**9,
+    )
     d = router().route(TaskProfile(kind=TaskKind.CODE_CHANGE, input_tokens=100))
     assert ModelRouter.authorize_call(d, Ledger(lim), external_enabled=False) is False
 
 
 def test_authorize_call_charges_budget_atomically() -> None:
-    lim = Limits(steps=10, llm_calls=1, input_tokens=10_000, output_tokens=2000, retries=2,
-                 cost_micro_usd=10**9)
+    lim = Limits(
+        steps=10,
+        llm_calls=1,
+        input_tokens=10_000,
+        output_tokens=2000,
+        retries=2,
+        cost_micro_usd=10**9,
+    )
     ledger = Ledger(lim)
-    d = router().route(TaskProfile(kind=TaskKind.CODE_CHANGE, input_tokens=100,
-                                   max_output_tokens=100))
+    d = router().route(
+        TaskProfile(kind=TaskKind.CODE_CHANGE, input_tokens=100, max_output_tokens=100)
+    )
     assert ModelRouter.authorize_call(d, ledger, external_enabled=True) is True
     assert ledger.spent.llm_calls == 1
     assert ledger.spent.cost_micro_usd == d.estimated_cost_micro_usd
@@ -132,7 +145,8 @@ def test_authorize_call_charges_budget_atomically() -> None:
 
 
 def test_zero_money_budget_blocks_call() -> None:
-    lim = Limits(steps=10, llm_calls=3, input_tokens=10_000, output_tokens=2000, retries=2,
-                 cost_micro_usd=0)
+    lim = Limits(
+        steps=10, llm_calls=3, input_tokens=10_000, output_tokens=2000, retries=2, cost_micro_usd=0
+    )
     d = router().route(TaskProfile(kind=TaskKind.CLASSIFY, input_tokens=10))
     assert ModelRouter.authorize_call(d, Ledger(lim), external_enabled=True) is False

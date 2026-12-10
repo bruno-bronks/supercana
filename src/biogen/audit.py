@@ -57,6 +57,17 @@ class AuditLog:
             if lines:
                 last = json.loads(lines[-1])
                 self._seq, self._prev = int(last["seq"]) + 1, str(last["hash"])
+        # Mantido aberto: abrir/fechar por evento custava ~13 ms no Windows (medido).
+        self._fh = path.open("a", encoding="utf-8")
+
+    def close(self) -> None:
+        self._fh.close()
+
+    def __enter__(self) -> "AuditLog":
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
 
     def append(self, run_id: str, event: str, data: dict[str, object]) -> str:
         record: dict[str, object] = {
@@ -68,8 +79,8 @@ class AuditLog:
             "prev_hash": self._prev,
         }
         record["hash"] = _digest(record)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+        self._fh.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+        self._fh.flush()  # entrega ao SO a cada evento; fsync fica a critério do deploy
         self._seq += 1
         self._prev = str(record["hash"])
         return self._prev

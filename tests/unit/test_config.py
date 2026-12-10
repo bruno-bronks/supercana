@@ -48,3 +48,12 @@ def test_max_model_tier_parsed() -> None:
     assert s.model_max_tier.name == "STANDARD"
     with pytest.raises(ConfigError):
         Settings.from_env({"BIOGEN_MODEL_MAX_TIER": "ultra"})
+
+
+def test_limits_scale_with_calls_and_audit_path() -> None:
+    s = Settings.from_env({"BIOGEN_MAX_LLM_CALLS": "2", "BIOGEN_AUDIT_PATH": "x/a.jsonl"})
+    assert s.audit_path == "x/a.jsonl"
+    lim = s.limits()
+    assert lim.input_tokens == 16000
+    assert lim.output_tokens == 4000
+    assert lim.cost_micro_usd == 0

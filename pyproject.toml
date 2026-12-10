@@ -24,7 +24,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "PL"]
-ignore = ["PLR2004"]
+ignore = ["PLR2004", "RUF001", "RUF002", "RUF003"]  # símbolos ×, →, µ são intencionais em pt-BR
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "PLR0913"]
@@ -36,7 +36,7 @@ files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -W error::ResourceWarning -W error::pytest.PytestUnraisableExceptionWarning"
 markers = [
   "adversarial: entradas maliciosas (SSRF, injeção, adulteração)",
   "property: testes de propriedade Hypothesis",

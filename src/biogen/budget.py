@@ -66,5 +66,6 @@ class Ledger:
             self.measured_charges += 1
 
     def remaining(self) -> Usage:
-        return Usage(*(lim - s for lim, s in zip(astuple(self.limits), astuple(self.spent),
-                                                 strict=True)))
+        return Usage(
+            *(lim - s for lim, s in zip(astuple(self.limits), astuple(self.spent), strict=True))
+        )

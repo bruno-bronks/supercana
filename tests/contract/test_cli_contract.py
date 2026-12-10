@@ -43,12 +43,18 @@ def test_check_invalid_config_returns_2(
 
 
 def test_route_contract(capsys: pytest.CaptureFixture[str]) -> None:
-    code, out = run(capsys, "route", "--kind", "architecture", "--ambiguity", "high",
-                    "--input-tokens", "2000")
+    code, out = run(
+        capsys, "route", "--kind", "architecture", "--ambiguity", "high", "--input-tokens", "2000"
+    )
     assert code == 0
     assert set(out) == {
-        "tier", "model_id", "effort", "reasons", "estimated_cost_micro_usd",
-        "escalations", "call_permitted",
+        "tier",
+        "model_id",
+        "effort",
+        "reasons",
+        "estimated_cost_micro_usd",
+        "escalations",
+        "call_permitted",
     }
     assert out["model_id"] == "claude-fable-5-2"  # advanced + ambiguidade alta → frontier
     assert out["call_permitted"] is False  # API externa desligada por padrão
