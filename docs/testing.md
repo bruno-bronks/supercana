@@ -1,7 +1,7 @@
 # Estratégia de testes e gates
 TDD: red → green → refactor. Execução: `uv run python scripts/check.py [--offline] [--system-certs]`; relatório em `reports/check-<UTC>.json`.
 
-## Camadas (situação em 2026-12-10)
+## Camadas (situação em 2026-12-10, após a Sprint 1)
 | Camada | Ferramenta | Local | Situação |
 |---|---|---|---|
 | Unitário | pytest | `tests/unit` | ativo |
@@ -11,7 +11,7 @@ TDD: red → green → refactor. Execução: `uv run python scripts/check.py [--
 | Performance | pytest + tempo | `tests/performance` | ativo, limites generosos; k6/Locust quando houver API |
 | Cobertura | pytest-cov (linha + branch) | — | gate 90% geral |
 | Estático/segurança | ruff, mypy --strict, bandit, pip-audit, CycloneDX | — | ativo |
-| Mutação | a definir | — | **pendente (S1)**: confirmar suporte do mutmut no Windows ou usar cosmic-ray/WSL |
+| Mutação | mutmut 3.10.0 (`--max-children 2`) | `[tool.mutmut]` | medido em 2026-12-10: budget 83,1%, router 80,5%, audit 72,7%, kg 64,2%, policy 42,2% (gate 80% não atingido em 3 módulos) |
 | Segredos | teste de padrões; gitleaks | — | provisório; gitleaks pendente (imagem Docker por digest) |
 | SAST extra | Semgrep CE | — | pendente: sem binário Windows nativo confirmado; usar no CI Linux |
 | Integração | Testcontainers | — | quando houver banco/serviço (S1+) |

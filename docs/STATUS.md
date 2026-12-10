@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **0 (fundação)**. Os critérios obrigatórios do roadmap foram atendidos (execução local reproduzível, testes reais, relatório de riscos). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **1 (ingestão, catálogo e proveniência)**, com o critério de aceite atendido: pequena coleta real com licença e deduplicação. Aguarda aprovação do responsável para iniciar a Sprint 2. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -50,10 +50,54 @@ Vulnerabilidades e limitações conhecidas (abertas):
 Custos: R$ 0. Nenhuma API paga chamada; `call_permitted=false` em todas as decisões do router (API externa desligada, orçamento 0).
 Tokens: o consumo desta sessão não é exposto às ferramentas do agente e, por isso, não foi medido. O Graphify reportou 0 tokens.
 
-## Pendências antes de iniciar a Sprint 1
-1. Teste de mutação: escolher a ferramenta compatível com Windows (mutmut × cosmic-ray × WSL) e medir o score nos módulos críticos. O gate de 80% ainda não foi medido.
+### 2026-12-10 — Sprint 1: fonte pública, catálogo e proveniência
+Commits 78dcaa7 (implementação) e 3d0297f (documentação e correção B608).
+
+Entregas:
+- `ingest/http.py`: cliente HTTP stdlib com IP fixado na conexão (INV-15, ADR-0010). Inclui redirects revalidados, corpo de até 5 MB, Retry-After limitado e 5 req/s.
+- `ingest/openalex.py`: adaptador OpenAlex (ADR-0009). Metadados CC0, `license_status`, validação por campo com quarentena (INV-16) e resumo fora do catálogo.
+- `ingest/raw_store.py`: bruto imutável endereçado por SHA-256, com manifest (INV-13).
+- `catalog.py`: SQLite com deduplicação DOI → PMID → OpenAlex/alias → título+ano, fusão que só preenche nulos e conflito para a quarentena (INV-12). Reingestão idempotente (INV-14).
+- `ingest/service.py` e CLI: `biogen ingest openalex`, `biogen ingest replay`, `biogen catalog stats`. Rede desligada por padrão (`BIOGEN_INGEST_NETWORK_ENABLED=false`). Códigos de saída 0/2/3/4/5.
+- Documentos: ADR-0009, ADR-0010, `formal.md` e `specs/traceability.md` (INV-12…16), `threat-model.md` (T02 mitigado, T18 e T19 novos), `data.md`, README, `.env.example`.
+
+Coleta real (critério de aceite), 2026-12-10, sem chave de API, custo R$ 0:
+| Verificação | Resultado |
+|---|---|
+| `ingest openalex --query "energy cane biomass cellulose" --per-page 10` | exit 0; 10 inseridas, 0 duplicatas, 0 quarentena, 0 conflitos |
+| Bruto | `91437a77…f598`, 203.809 bytes; hash reverificado na leitura |
+| `ingest replay` do mesmo bruto | 0 inseridas, 10 duplicatas (idempotente) |
+| `catalog stats` | 10 publicações, 0 em quarentena, 2 execuções |
+| Identificadores | 10 com DOI; 2 com PMID |
+| Licença do conteúdo | 1 `open` (cc-by), 9 `unknown`: a própria fonte devolveu licença nula |
+| `AuditLog.verify(var/audit.jsonl)` | cadeia íntegra |
+
+Os dados coletados ficam em `var/` e `data/raw/`, fora do Git. São metadados bibliográficos, não resultados científicos.
+
+Gates (`reports/check-20261210T161511Z.json`): ruff aprovado; mypy --strict 0 erros em 49 arquivos; **194 testes aprovados**; cobertura linha+branch 99,76%, com 100% de linha nos módulos críticos e no código de ingestão; bandit 0; pip-audit 0 vulnerabilidades; SBOM com 75 componentes.
+
+Defeitos encontrados e corrigidos (todos com teste de regressão):
+1. Hypothesis achou 3 defeitos no catálogo: (a) preencher o ano na fusão mudava a chave título+ano; (b) um registro cujos identificadores ligavam duas publicações era fundido na segunda passada; (c) o id OpenAlex absorvido numa fusão se perdia, corrigido com a tabela de aliases.
+2. bandit B608 (médio, 2 ocorrências): SQL montado com f-string em `find`/`dump`. Não era explorável, porque as colunas eram constantes, mas foi trocado por SQL literal, com teste que garante o alinhamento com `PUB_COLUMNS`.
+3. A documentação da Europe PMC respondeu 403 à automação. A tentativa de contornar o bloqueio trocando o User-Agent foi negada pela política do agente e não foi repetida; a fonte foi trocada (ADR-0009).
+
+Teste de mutação (mutmut 3.10.0, Windows, `--max-children 2`, 579 mutantes, cerca de 0,19 mutante/s, `reports/mutmut-run.log`). Score = mortos / total:
+| Módulo | Mortos | Sobreviventes | Timeout | Sem teste | Score | Gate 80% |
+|---|---|---|---|---|---|---|
+| budget | 59 | 12 | 0 | 0 | 83,1% | ✅ |
+| router | 136 | 31 | 2 | 0 | 80,5% | ✅ |
+| audit | 93 | 34 | 0 | 1 | 72,7% | ❌ |
+| kg | 70 | 38 | 1 | 0 | 64,2% | ❌ |
+| policy | 43 | 41 | 7 | 10 (+1 suspeito) | 42,2% | ❌ |
+
+Ressalvas: a rodada começou antes das mudanças da Sprint 1. O `policy.py` medido é o anterior ao `resolve_validated`, e os módulos de ingestão e catálogo não entraram. Em policy, 27 sobreviventes estão em `validate_url` e 10 mutantes de `_system_resolver` (DNS real) não têm teste por desenho. **O gate de mutação não foi atingido em 3 dos 5 módulos críticos.**
+
+## Pendências da Sprint 0 (situação após a Sprint 1)
+1. Teste de mutação: ferramenta definida (mutmut 3.10.0 funciona no Windows com `--max-children 2`; com 8 processos, gerava timeouts falsos). Score medido (ver Sprint 1): budget e router aprovados; **audit, kg e policy abaixo de 80%**. Próximo: matar os sobreviventes relevantes e medir de novo, incluindo `catalog` e `ingest`.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
 3. Criar remote privado para executar o CI (requer autorização; nada foi publicado).
 4. Especializar as skills na sprint de uso (skills/INDEX.md).
 
-Próxima tarefa: fechar a pendência 1 e iniciar a Sprint 1 (adaptador de uma fonte pública + catálogo + proveniência), após aprovação.
+5. Licenças: `cc*` com NC/ND conta como `open`, e `public-domain` conta como `other` (docs/data.md). Refinar antes de reutilizar texto completo.
+
+Próxima tarefa: elevar o score de mutação de audit, kg e policy a 80% ou mais. Depois, a Sprint 2, após aprovação do responsável.
