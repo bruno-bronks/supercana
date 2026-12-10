@@ -1,9 +1,12 @@
 """INV-03 spent ≤ budget; INV-04 negação não altera estado; monotonicidade de spent."""
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from biogen.budget import DIMENSIONS, BudgetExceeded, Ledger, Limits, Usage
+
+pytestmark = pytest.mark.property
 
 nat = st.integers(min_value=0, max_value=10_000)
 usages = st.builds(

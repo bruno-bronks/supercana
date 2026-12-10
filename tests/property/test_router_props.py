@@ -1,9 +1,12 @@
 """INV-R1 monotonicidade, INV-R2 teto, INV-R3 crítico ≥ ADVANCED, INV-R4 determinismo."""
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from biogen.router import Ambiguity, ModelRouter, Risk, RoutingDenied, TaskKind, TaskProfile, Tier
+
+pytestmark = pytest.mark.property
 
 profiles = st.builds(
     TaskProfile,

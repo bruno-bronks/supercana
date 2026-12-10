@@ -15,7 +15,7 @@ EXIT_OK, EXIT_CONFIG, EXIT_DENIED = 0, 2, 3
 
 
 def _emit(obj: dict[str, object]) -> None:
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    sys.stdout.write(json.dumps(obj, ensure_ascii=True) + "\n")  # ASCII: robusto a cp1252
 
 
 def _parser() -> argparse.ArgumentParser:

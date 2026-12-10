@@ -2,10 +2,13 @@
 
 import hashlib
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from biogen.kg import Edge, EdgeStatus, Evidence, GraphError, KnowledgeGraph, Predicate
+
+pytestmark = pytest.mark.property
 
 ids = st.sampled_from([f"e{i}" for i in range(5)])
 ops = st.lists(

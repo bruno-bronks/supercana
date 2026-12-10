@@ -100,3 +100,17 @@ def test_malformed_line_detected(tmp_path: Path) -> None:
     with path.open("a", encoding="utf-8") as fh:
         fh.write("{nao-json\n")
     assert AuditLog.verify(path) == (False, 1)
+
+
+@pytest.mark.adversarial
+def test_known_limitation_tail_truncation_not_detected(tmp_path: Path) -> None:
+    """LIMITAÇÃO CONHECIDA (threat-model T09b): sem âncora externa do último hash,
+    remover registros do FINAL não é detectável. Se este teste falhar, a mitigação
+    foi implementada: atualize o threat model e inverta o assert."""
+    path = tmp_path / "audit.jsonl"
+    with AuditLog(path, clock=clock) as log:
+        for i in range(3):
+            log.append("r", "e", {"i": i})
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+    assert AuditLog.verify(path) == (True, None)

@@ -1,6 +1,9 @@
 """Contrato JSON da CLI (REQ: RNF04)."""
 
 import json
+import os
+import subprocess  # nosec B404
+import sys
 
 import pytest
 
@@ -67,3 +70,18 @@ def test_route_denied_exit_code(
     code, out = run(capsys, "route", "--kind", "code_change", "--risk", "critical")
     assert code == 3
     assert out["status"] == "denied"
+
+
+def test_cli_output_survives_legacy_console_encoding() -> None:
+    """Regressão: no Windows, stdout em pipe usa cp1252 e quebrava com '→' (2026-12-10)."""
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    env.pop("BIOGEN_MODEL_MAX_TIER", None)
+    proc = subprocess.run(  # nosec B603 - interpretador atual, args fixos
+        [sys.executable, "-m", "biogen.cli", "route", "--kind", "code_review", "--risk", "high"],
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+    out = json.loads(proc.stdout.decode("ascii"))
+    assert "→" in " ".join(out["reasons"])
