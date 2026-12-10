@@ -20,6 +20,11 @@ Verificada automaticamente por `tests/unit/test_docs.py`: todo invariante precis
 | INV-R3 | RF09 | `tests/unit/test_router.py::test_critical_task_denied_when_ceiling_too_low_no_silent_downgrade` `tests/property/test_router_props.py::test_ceiling_respected_and_deterministic` |
 | INV-R4 | RF09 | `tests/property/test_router_props.py::test_ceiling_respected_and_deterministic` |
 | INV-R5 | RF09, ADR-0003 | `tests/unit/test_router.py::test_external_disabled_means_no_call_permitted` `tests/unit/test_router.py::test_authorize_call_charges_budget_atomically` `tests/unit/test_router.py::test_zero_money_budget_blocks_call` |
+| INV-12 | RF02 | `tests/property/test_catalog_props.py::test_unique_ids_and_idempotent` `tests/integration/test_catalog.py::test_identifier_conflict_goes_to_quarantine` `tests/integration/test_catalog.py::test_regression_record_linking_two_rows_is_always_conflict` `tests/integration/test_catalog.py::test_absorbed_openalex_id_becomes_alias` |
+| INV-13 | RF01, RNF06 | `tests/unit/test_raw_store.py::test_put_is_content_addressed_and_idempotent` `tests/unit/test_raw_store.py::test_tampered_raw_file_detected` `tests/unit/test_raw_store.py::test_source_name_cannot_escape` |
+| INV-14 | RF01, RF02 | `tests/integration/test_catalog.py::test_reingestion_is_idempotent` `tests/property/test_catalog_props.py::test_unique_ids_and_idempotent` `tests/contract/test_cli_contract.py::test_replay_and_stats_contract` |
+| INV-15 | RNF01 (T02) | `tests/adversarial/test_http_client.py::test_connects_to_the_validated_ip_only` `tests/adversarial/test_http_client.py::test_private_resolution_never_reaches_transport` `tests/adversarial/test_http_client.py::test_redirect_to_disallowed_host_blocked` |
+| INV-16 | RF01 | `tests/unit/test_openalex.py::test_invalid_records_quarantined_with_reason` `tests/unit/test_openalex.py::test_field_level_rejections` `tests/integration/test_catalog.py::test_identifier_conflict_goes_to_quarantine` |
 
 ## Requisitos ainda sem implementação
-RF01 (ingestão), RF02 (catálogo), RF04 (pesquisa híbrida), RF05 (orquestração), RF07 (dashboard) e RF08 (predição) seguem o roadmap (Sprints 1–7).
+RF01 e RF02 têm a primeira fonte (OpenAlex) e o catálogo (Sprint 1). RF04 (pesquisa híbrida), RF05 (orquestração), RF07 (dashboard) e RF08 (predição) seguem o roadmap (Sprints 1–7).

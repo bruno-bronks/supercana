@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from biogen.catalog import Catalog
+from biogen.catalog import PUB_COLUMNS, Catalog
 from biogen.ingest.openalex import PublicationRecord, QuarantinedRecord, parse_works
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "openalex_works_synthetic.json"
@@ -152,3 +152,14 @@ def test_absorbed_openalex_id_becomes_alias(cat: Catalog) -> None:
     assert cat.upsert(rec("W9", title="outro título"), run) == "duplicate"
     assert cat.stats()["publications"] == 1
     assert cat.dump_aliases() == [("W9", 1)]
+
+
+def test_dump_columns_match_declared_columns(cat: Catalog) -> None:
+    """O SQL literal de dump (sem f-string, B608) não pode divergir de PUB_COLUMNS."""
+    ok, _ = parse_works(FIXTURE.read_bytes())
+    run = cat.start_run("openalex", "q", raw_sha256="c" * 64)
+    for r in ok:
+        cat.upsert(r, run)
+    rows = cat.dump()
+    assert rows
+    assert tuple(rows[0]) == PUB_COLUMNS

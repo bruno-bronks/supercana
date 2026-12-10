@@ -89,6 +89,18 @@ PUB_COLUMNS = (
     "first_run_id",
 )
 
+# SQL literal (sem montagem dinâmica): bandit B608 e defesa em profundidade.
+_DUMP_SQL = (
+    "SELECT id, openalex_id, doi, pmid, title, title_key, year, venue, work_type,"
+    " content_license, license_status, is_oa, metadata_license, source, source_url,"
+    " raw_sha256, first_run_id FROM publication ORDER BY id"
+)
+_FIND_SQL = {
+    "doi": "SELECT * FROM publication WHERE doi = ?",
+    "pmid": "SELECT * FROM publication WHERE pmid = ?",
+    "openalex_id": "SELECT * FROM publication WHERE openalex_id = ?",
+}
+
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
@@ -275,15 +287,11 @@ class Catalog:
         if len(keys) != 1:
             raise ValueError("informe exatamente uma chave")
         ((col, val),) = keys.items()
-        row = self.conn.execute(
-            f"SELECT * FROM publication WHERE {col} = ?",  # noqa: S608
-            (val,),
-        ).fetchone()
+        row = self.conn.execute(_FIND_SQL[col], (val,)).fetchone()
         return dict(row) if row else None
 
     def dump(self) -> list[dict[str, Any]]:
-        cols = ", ".join(PUB_COLUMNS)
-        rows = self.conn.execute(f"SELECT {cols} FROM publication ORDER BY id")  # noqa: S608
+        rows = self.conn.execute(_DUMP_SQL)
         return [dict(r) for r in rows]
 
     def dump_aliases(self) -> list[tuple[str, int]]:

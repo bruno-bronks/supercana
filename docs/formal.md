@@ -25,6 +25,11 @@ audit    : seq RECORD
 - INV-09 URL de saída aceita ⇒ esquema https ∧ host ∈ allowlist ∧ porta ∈ {443} ∧ todo IP resolvido é global
 - INV-10 nenhum valor sob chave sensível ou padrão de segredo conhecido aparece em audit ou log
 - INV-11 config padrão ⇒ external_enabled = false ∧ limit(cost_micro_usd) = 0
+- INV-12 cada DOI, PMID e id OpenAlex (inclusive aliases) identifica no máximo uma publicação; registro que ligaria duas publicações vai para a quarentena
+- INV-13 raw(s, h) existe ⇒ sha256(conteúdo) = h; arquivos brutos nunca são sobrescritos
+- INV-14 reingerir o mesmo bruto não altera publicações nem aliases (só anexa run e sighting)
+- INV-15 conexão de saída ⇒ IP de destino ∈ IPs validados para o host (INV-09), sem nova resolução
+- INV-16 registro inválido ⇒ quarentena com motivo; nunca entra em publication
 - INV-R1 mais ambiguidade, risco ou contexto ⇒ tier não diminui
 - INV-R2 tier ≤ teto configurado
 - INV-R3 risco crítico ⇒ tier ≥ advanced, ou negação explícita (sem rebaixamento silencioso)

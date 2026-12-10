@@ -14,7 +14,10 @@ Plataforma de pesquisa computacional para melhoramento vegetal, inicialmente foc
 uv sync --locked                       # Python 3.13, dependências travadas
 uv run biogen check                    # configuração efetiva (defaults seguros)
 uv run biogen route --kind code_review --risk high   # decide modelo Claude, sem chamar API
+uv run biogen catalog stats            # catálogo local
+BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen ingest openalex --query "energy cane biomass" --per-page 10
+uv run biogen ingest replay --raw <sha256>   # reprocessa um bruto, sem rede (idempotente)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 0 em andamento; ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 1 (ingestão, catálogo e proveniência); ver [docs/STATUS.md](docs/STATUS.md).
