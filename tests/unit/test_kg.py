@@ -8,6 +8,8 @@ import pytest
 from biogen.kg import (
     Edge,
     EdgeStatus,
+    Entity,
+    EntityType,
     Evidence,
     GraphError,
     KnowledgeGraph,
@@ -25,8 +27,15 @@ def edge(eid: str, support: frozenset[str]) -> Edge:
     return Edge(eid, "cultivar:X", Predicate.ASSOCIATED_WITH, "trait:fibra", support)
 
 
-def test_edge_requires_existing_non_empty_support() -> None:
+def kg() -> KnowledgeGraph:
     g = KnowledgeGraph()
+    g.add_entity(Entity("cultivar:X", EntityType.CULTIVAR, "X"))
+    g.add_entity(Entity("trait:fibra", EntityType.TRAIT, "fibra"))
+    return g
+
+
+def test_edge_requires_existing_non_empty_support() -> None:
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))
     with pytest.raises(GraphError, match="sem evidência"):
@@ -43,7 +52,7 @@ def test_evidence_hash_must_match_excerpt() -> None:
 
 
 def test_evidence_is_immutable() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_evidence(ev("e1"))  # idempotente
     with pytest.raises(GraphError, match="imutável"):
@@ -51,7 +60,7 @@ def test_evidence_is_immutable() -> None:
 
 
 def test_only_approved_edges_can_be_published() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))
     with pytest.raises(GraphError, match="aprovad"):
@@ -62,17 +71,17 @@ def test_only_approved_edges_can_be_published() -> None:
 
 
 def test_export_json_roundtrip_keys() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))
     data = json.loads(g.export_json())
-    assert set(data) == {"evidence", "edges", "published"}
+    assert set(data) == {"entities", "evidence", "edges", "history", "published"}
     assert data["edges"][0]["support"] == ["e1"]
     assert data["edges"][0]["predicate"] == "ASSOCIATED_WITH"
 
 
 def test_published_edge_cannot_be_silently_retracted() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))
     g.set_status("r1", EdgeStatus.APPROVED)
@@ -87,7 +96,7 @@ def test_published_edge_cannot_be_silently_retracted() -> None:
 
 # --- Testes derivados de mutantes sobreviventes (mutmut, 2026-12-10) ---
 def test_unpublished_edge_status_can_change_and_fields_preserved() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))
     g.set_status("r1", EdgeStatus.REJECTED)  # não publicada: permitido
@@ -99,11 +108,12 @@ def test_unpublished_edge_status_can_change_and_fields_preserved() -> None:
         "object": "trait:fibra",
         "support": ["e1"],
         "status": "rejected",
+        "version": 2,
     }
 
 
 def test_error_messages_are_exact() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))
     with pytest.raises(GraphError, match=r"^somente arestas aprovadas podem ser publicadas$"):
@@ -115,7 +125,7 @@ def test_error_messages_are_exact() -> None:
 
 
 def test_support_checker_accepts_exact_and_detects_corruption() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r1", frozenset({"e1"})))  # suporte == todas as evidências
     assert g.edges_have_valid_support()
@@ -125,7 +135,7 @@ def test_support_checker_accepts_exact_and_detects_corruption() -> None:
 
 
 def test_export_is_sorted_canonical_and_keeps_unicode() -> None:
-    g = KnowledgeGraph()
+    g = kg()
     g.add_evidence(ev("e2", "fibra ção"))
     g.add_evidence(ev("e1"))
     g.add_edge(edge("r2", frozenset({"e2"})))

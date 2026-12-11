@@ -17,7 +17,11 @@ uv run biogen route --kind code_review --risk high   # decide modelo Claude, sem
 uv run biogen catalog stats            # catálogo local
 BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen ingest openalex --query "energy cane biomass" --per-page 10
 uv run biogen ingest replay --raw <sha256>   # reprocessa um bruto, sem rede (idempotente)
+uv run biogen kg build                 # grafo científico a partir do catálogo
+uv run biogen kg query --entity species:saccharum_spp --entity trait:cellulose
+uv run biogen kg export --format graphml --out var/kg.graphml
+uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 1 (ingestão, catálogo e proveniência); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 2 (grafo científico e validação do Graphify); ver [docs/STATUS.md](docs/STATUS.md).

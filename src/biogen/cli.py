@@ -1,4 +1,4 @@
-"""CLI mínima: `biogen version|check|route`. Saída sempre JSON em stdout."""
+"""CLI: `biogen version|check|route|ingest|catalog|kg`. Saída sempre JSON em stdout."""
 
 import argparse
 import json
@@ -16,6 +16,12 @@ from biogen.ingest.http import HttpError, HttpLimits, SafeHttpClient
 from biogen.ingest.openalex import API_HOST
 from biogen.ingest.raw_store import RawStore, RawStoreError
 from biogen.ingest.service import IngestContext, ingest_openalex, replay_raw
+from biogen.kg import GraphError
+from biogen.kg_build import LEXICON_VERSION, build_graph, mentions_are_grounded
+from biogen.kg_query import query_mentions
+from biogen.kg_store import load as kg_load
+from biogen.kg_store import read_meta
+from biogen.kg_store import save as kg_save
 from biogen.policy import PolicyViolation
 from biogen.router import Ambiguity, ModelRouter, Risk, RoutingDenied, TaskKind, TaskProfile
 
@@ -48,6 +54,14 @@ def _parser() -> argparse.ArgumentParser:
     cat = sub.add_parser("catalog", help="consultas ao catálogo")
     csub = cat.add_subparsers(dest="catalog_cmd", required=True)
     csub.add_parser("stats")
+    kg = sub.add_parser("kg", help="grafo científico (Sprint 2)")
+    ksub = kg.add_subparsers(dest="kg_cmd", required=True)
+    ksub.add_parser("build", help="reconstrói o grafo a partir do catálogo")
+    kq = ksub.add_parser("query", help="publicações que mencionam todas as entidades")
+    kq.add_argument("--entity", action="append", required=True)
+    ke = ksub.add_parser("export", help="exporta o grafo (JSON canônico ou GraphML)")
+    ke.add_argument("--format", choices=["json", "graphml"], default="json")
+    ke.add_argument("--out", required=True, help="arquivo de saída")
     return p
 
 
@@ -94,6 +108,50 @@ def _catalog(_args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _kg(args: argparse.Namespace, settings: Settings) -> int:
+    kg_path = Path(settings.kg_path)
+    try:
+        if args.kg_cmd == "build":
+            with Catalog(Path(settings.catalog_path)) as catalog:
+                g = build_graph(catalog.dump())
+            if not mentions_are_grounded(g):  # pragma: no cover - defesa em profundidade
+                _emit({"status": "error", "error": "MENTIONS sem evidência textual (INV-19)"})
+                return EXIT_FAIL
+            kg_save(g, kg_path, {"lexicon_version": LEXICON_VERSION})
+            d = g.to_dict()
+            _emit(
+                {
+                    "status": "completed",
+                    "lexicon_version": LEXICON_VERSION,
+                    "entities": len(d["entities"]),
+                    "evidence": len(d["evidence"]),
+                    "edges": len(d["edges"]),
+                }
+            )
+            return EXIT_OK
+        g = kg_load(kg_path)
+        if args.kg_cmd == "query":
+            result = query_mentions(g, args.entity)
+            _emit({**result, "lexicon_version": read_meta(kg_path).get("lexicon_version")})
+            return EXIT_OK
+        out = Path(args.out)
+        text = g.export_graphml() if args.format == "graphml" else g.export_json()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8", newline="\n")
+        _emit(
+            {
+                "status": "completed",
+                "format": args.format,
+                "out": str(out),
+                "bytes": out.stat().st_size,
+            }
+        )
+        return EXIT_OK
+    except (GraphError, FileNotFoundError, OSError, ValueError) as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.cmd == "version":
@@ -118,6 +176,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "ingest": _ingest,
         "catalog": _catalog,
         "route": _route,
+        "kg": _kg,
     }
     return handlers[args.cmd](args, settings)
 

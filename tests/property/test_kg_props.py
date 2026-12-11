@@ -6,7 +6,16 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from biogen.kg import Edge, EdgeStatus, Evidence, GraphError, KnowledgeGraph, Predicate
+from biogen.kg import (
+    Edge,
+    EdgeStatus,
+    Entity,
+    EntityType,
+    Evidence,
+    GraphError,
+    KnowledgeGraph,
+    Predicate,
+)
 
 pytestmark = pytest.mark.property
 
@@ -25,6 +34,8 @@ ops = st.lists(
 @given(ops)
 def test_graph_invariants_hold(seq: list[tuple[object, ...]]) -> None:
     g = KnowledgeGraph()
+    for n in ("a", "b"):
+        g.add_entity(Entity(n, EntityType.TRAIT, n))
     for op in seq:
         try:
             if op[0] == "ev":
@@ -43,3 +54,6 @@ def test_graph_invariants_hold(seq: list[tuple[object, ...]]) -> None:
             pass
         assert g.edges_have_valid_support()  # INV-01
         assert g.published_within_verified()  # INV-02
+        assert g.edges_have_valid_endpoints()  # INV-17
+        assert g.versions_match_history()  # INV-18
+    assert KnowledgeGraph.from_dict(g.to_dict()).export_json() == g.export_json()  # INV-21

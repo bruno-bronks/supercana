@@ -79,6 +79,7 @@ do_not_mutate = [
 ]
 pytest_add_cli_args_test_selection = [
   "tests/unit", "tests/property", "tests/adversarial", "tests/contract",
+  "tests/integration",
 ]
 # Windows usa spawn (sem fork): 8 filhos paralelos geravam falsos timeouts (medido).
 also_copy = ["docs", "skills", ".claude"]

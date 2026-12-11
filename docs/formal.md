@@ -30,6 +30,12 @@ audit    : seq RECORD
 - INV-14 reingerir o mesmo bruto não altera publicações nem aliases (só anexa run e sighting)
 - INV-15 conexão de saída ⇒ IP de destino ∈ IPs validados para o host (INV-09), sem nova resolução
 - INV-16 registro inválido ⇒ quarentena com motivo; nunca entra em publication
+- INV-17 ∀ e ∈ edges • subject(e), object(e) ∈ dom entities
+- INV-18 version(e) = #history(e); history só recebe anexos
+- INV-19 aresta MENTIONS ⇒ o padrão léxico do objeto casa com o excerto de alguma evidência de suporte
+- INV-20 build é determinístico e independente da ordem do catálogo
+- INV-21 load(save(g)) = g (exportação canônica igual); leitura revalida hashes, endpoints e versões
+- INV-22 resultado de consulta ⇒ ≥ 1 evidência com SHA-256 conferido; entidade desconhecida ⇒ abstenção
 - INV-R1 mais ambiguidade, risco ou contexto ⇒ tier não diminui
 - INV-R2 tier ≤ teto configurado
 - INV-R3 risco crítico ⇒ tier ≥ advanced, ou negação explícita (sem rebaixamento silencioso)

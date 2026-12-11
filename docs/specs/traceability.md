@@ -15,6 +15,12 @@ Verificada automaticamente por `tests/unit/test_docs.py`: todo invariante precis
 | INV-09 | RNF01 (T02) | `tests/adversarial/test_policy_adversarial.py::test_ssrf_vectors_denied` `tests/adversarial/test_policy_adversarial.py::test_dns_rebinding_to_private_ip_denied` `tests/adversarial/test_policy_adversarial.py::test_redirect_chain_each_hop_validated` |
 | INV-10 | RNF01, RNF05 | `tests/unit/test_audit.py::test_secret_never_written_to_disk` `tests/unit/test_observability.py::test_json_log_has_correlation_fields_and_redacts` |
 | INV-11 | ADR-0003 | `tests/unit/test_config.py::test_defaults_are_safe` `tests/contract/test_cli_contract.py::test_check_reports_safe_defaults` |
+| INV-17 | RF03 | `tests/unit/test_kg_graph_v2.py::test_edge_endpoints_must_exist` `tests/property/test_kg_props.py::test_graph_invariants_hold` |
+| INV-18 | RF03 | `tests/unit/test_kg_graph_v2.py::test_versions_and_history` `tests/property/test_kg_props.py::test_graph_invariants_hold` |
+| INV-19 | RF03 | `tests/unit/test_kg_build.py::test_grounding_checker_detects_ungrounded_mentions` `tests/property/test_kg_build_props.py::test_build_grounded_and_deterministic` |
+| INV-20 | RF03 | `tests/unit/test_kg_build.py::test_build_is_deterministic_and_order_independent` `tests/property/test_kg_build_props.py::test_build_grounded_and_deterministic` |
+| INV-21 | RF03 | `tests/integration/test_kg_store.py::test_roundtrip_identity_and_meta` `tests/integration/test_kg_store.py::test_tampering_detected_on_load` `tests/property/test_kg_build_props.py::test_store_roundtrip` `tests/unit/test_kg_graph_v2.py::test_from_dict_rejects_tampering` |
+| INV-22 | RF03, RF04 | `tests/unit/test_kg_query.py::test_tampered_evidence_is_not_returned` `tests/unit/test_kg_query.py::test_abstains_on_unknown_or_empty` `tests/contract/test_cli_kg.py::test_build_query_export` |
 | INV-R1 | RF09 | `tests/property/test_router_props.py::test_more_ambiguity_or_risk_never_lowers_tier` `tests/property/test_router_props.py::test_more_context_never_lowers_tier` |
 | INV-R2 | RF09 | `tests/property/test_router_props.py::test_ceiling_respected_and_deterministic` |
 | INV-R3 | RF09 | `tests/unit/test_router.py::test_critical_task_denied_when_ceiling_too_low_no_silent_downgrade` `tests/property/test_router_props.py::test_ceiling_respected_and_deterministic` |
@@ -27,4 +33,4 @@ Verificada automaticamente por `tests/unit/test_docs.py`: todo invariante precis
 | INV-16 | RF01 | `tests/unit/test_openalex.py::test_invalid_records_quarantined_with_reason` `tests/unit/test_openalex.py::test_field_level_rejections` `tests/integration/test_catalog.py::test_identifier_conflict_goes_to_quarantine` |
 
 ## Requisitos ainda sem implementação
-RF01 e RF02 têm a primeira fonte (OpenAlex) e o catálogo (Sprint 1). RF04 (pesquisa híbrida), RF05 (orquestração), RF07 (dashboard) e RF08 (predição) seguem o roadmap (Sprints 1–7).
+RF01 e RF02 têm a primeira fonte (OpenAlex) e o catálogo (Sprint 1). RF03 tem grafo persistido, exportação JSON/GraphML e consulta com evidência (Sprint 2); faltam predicados científicos revisados. RF04 (pesquisa híbrida), RF05 (orquestração), RF07 (dashboard) e RF08 (predição) seguem o roadmap (Sprints 1–7).

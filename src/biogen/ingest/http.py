@@ -59,7 +59,7 @@ class Transport(Protocol):
     def request(self, req: PreparedRequest) -> HttpResponse: ...
 
 
-class _PinnedHTTPSConnection(http.client.HTTPSConnection):  # pragma: no cover - rede real
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     def __init__(self, host: str, ip: str, timeout: float, context: ssl.SSLContext) -> None:
         super().__init__(host, 443, timeout=timeout, context=context)
         self._pinned_ip = ip
@@ -71,7 +71,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):  # pragma: no cover -
         self.sock = self._ctx.wrap_socket(sock, server_hostname=self.host)
 
 
-class PinnedTransport:  # pragma: no cover - exercitado pelo teste de rede opt-in
+class PinnedTransport:
     def __init__(self, context: ssl.SSLContext | None = None) -> None:
         self.context = context or ssl.create_default_context()
 
