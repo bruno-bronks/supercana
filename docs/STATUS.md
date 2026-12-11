@@ -110,14 +110,14 @@ Defeitos e correções desta etapa:
 3. Os vetores SSRF sem resolver consultavam o DNS real nos testes. Agora usam um resolver falso.
 4. `_system_resolver` passou a ter teste (com `getaddrinfo` simulado) em vez de `pragma: no cover`.
 
-Remote registrado: `origin = github.com/bruno-bronks/supercana` (**público** e vazio). **Nada foi enviado**: o push aguarda autorização explícita.
+Publicação (2026-12-11, autorizada pelo responsável): `main` enviado para `github.com/bruno-bronks/supercana` (público) no commit 0695a0b. Primeiro CI real: job `gates` aprovado no Linux (run 48790333491), com `uv sync --locked`, `scripts/check.py` e upload dos relatórios.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
-3. Remote: o responsável indicou `github.com/bruno-bronks/supercana`, que é **público**. O push publica todo o histórico (autor `Bruno Bronks <bruno-bronks@github.com>`) e aguarda confirmação. O CI roda após o push.
+3. ~~Remote e CI~~: concluído (público, CI aprovado). Pendente: Semgrep/gitleaks no CI Linux, que agora é viável sem Docker local.
 4. Especializar as skills na sprint de uso (skills/INDEX.md).
 
 5. Licenças: `cc*` com NC/ND conta como `open`, e `public-domain` conta como `other` (docs/data.md). Refinar antes de reutilizar texto completo.
 
-Próxima tarefa: push (após confirmação) e Sprint 2, após aprovação do responsável.
+Próxima tarefa: Sprint 2, após aprovação do responsável.
