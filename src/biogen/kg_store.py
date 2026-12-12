@@ -33,6 +33,21 @@ CREATE TABLE IF NOT EXISTS history (
 );
 CREATE TABLE IF NOT EXISTS published (edge_id TEXT PRIMARY KEY REFERENCES edge(id));
 """
+_FK_ON = "PRAGMA foreign_keys = ON"
+_INS_META = "INSERT INTO meta VALUES (?, ?)"
+_INS_ENTITY = "INSERT INTO entity VALUES (?, ?, ?)"
+_INS_EVIDENCE = "INSERT INTO evidence VALUES (?, ?, ?, ?, ?)"
+_INS_EDGE = "INSERT INTO edge VALUES (?, ?, ?, ?, ?, ?)"
+_INS_SUPPORT = "INSERT INTO edge_support VALUES (?, ?)"
+_INS_HISTORY = "INSERT INTO history VALUES (?, ?, ?, ?, ?)"
+_INS_PUBLISHED = "INSERT INTO published VALUES (?)"
+_SEL_SUPPORT = "SELECT edge_id, evidence_id FROM edge_support"
+_SEL_ENTITY = "SELECT id, type, label FROM entity ORDER BY id"
+_SEL_EVIDENCE = "SELECT id, source_id, locator, excerpt, sha256 FROM evidence ORDER BY id"
+_SEL_EDGE = "SELECT id, subject, predicate, object, status, version FROM edge ORDER BY id"
+_SEL_HISTORY = "SELECT edge_id, version, status, reason FROM history ORDER BY seq"
+_SEL_PUBLISHED = "SELECT edge_id FROM published ORDER BY 1"
+_SEL_META = "SELECT key, value FROM meta ORDER BY key"
 _CLEAR = (  # SQL literal (sem montagem dinâmica; bandit B608); ordem respeita as FKs
     "DELETE FROM published",
     "DELETE FROM history",
@@ -46,7 +61,7 @@ _CLEAR = (  # SQL literal (sem montagem dinâmica; bandit B608); ordem respeita 
 
 def _connect(path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(path)
-    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute(_FK_ON)
     conn.executescript(SCHEMA)
     return conn
 
@@ -59,37 +74,37 @@ def save(g: KnowledgeGraph, path: Path, meta: dict[str, str] | None = None) -> N
         with conn:  # transação única: tudo ou nada
             for stmt in _CLEAR:
                 conn.execute(stmt)
-            conn.executemany("INSERT INTO meta VALUES (?, ?)", sorted((meta or {}).items()))
+            conn.executemany(_INS_META, sorted((meta or {}).items()))
             conn.executemany(
-                "INSERT INTO entity VALUES (?, ?, ?)",
+                _INS_ENTITY,
                 [(n["id"], n["type"], n["label"]) for n in d["entities"]],
             )
             conn.executemany(
-                "INSERT INTO evidence VALUES (?, ?, ?, ?, ?)",
+                _INS_EVIDENCE,
                 [
                     (e["id"], e["source_id"], e["locator"], e["excerpt"], e["sha256"])
                     for e in d["evidence"]
                 ],
             )
             conn.executemany(
-                "INSERT INTO edge VALUES (?, ?, ?, ?, ?, ?)",
+                _INS_EDGE,
                 [
                     (e["id"], e["subject"], e["predicate"], e["object"], e["status"], e["version"])
                     for e in d["edges"]
                 ],
             )
             conn.executemany(
-                "INSERT INTO edge_support VALUES (?, ?)",
+                _INS_SUPPORT,
                 [(e["id"], s) for e in d["edges"] for s in e["support"]],
             )
             conn.executemany(
-                "INSERT INTO history VALUES (?, ?, ?, ?, ?)",
+                _INS_HISTORY,
                 [
                     (i, h["edge_id"], h["version"], h["status"], h["reason"])
                     for i, h in enumerate(d["history"])
                 ],
             )
-            conn.executemany("INSERT INTO published VALUES (?)", [(p,) for p in d["published"]])
+            conn.executemany(_INS_PUBLISHED, [(p,) for p in d["published"]])
     finally:
         conn.close()
 
@@ -100,18 +115,15 @@ def load(path: Path) -> KnowledgeGraph:
     conn = _connect(path)
     try:
         support: dict[str, list[str]] = {}
-        for edge_id, ev in conn.execute("SELECT edge_id, evidence_id FROM edge_support"):
+        for edge_id, ev in conn.execute(_SEL_SUPPORT):
             support.setdefault(edge_id, []).append(ev)
         data: dict[str, Any] = {
             "entities": [
-                {"id": i, "type": t, "label": lb}
-                for i, t, lb in conn.execute("SELECT id, type, label FROM entity ORDER BY id")
+                {"id": i, "type": t, "label": lb} for i, t, lb in conn.execute(_SEL_ENTITY)
             ],
             "evidence": [
                 {"id": i, "source_id": s, "locator": lo, "excerpt": x, "sha256": h}
-                for i, s, lo, x, h in conn.execute(
-                    "SELECT id, source_id, locator, excerpt, sha256 FROM evidence ORDER BY id"
-                )
+                for i, s, lo, x, h in conn.execute(_SEL_EVIDENCE)
             ],
             "edges": [
                 {
@@ -123,17 +135,13 @@ def load(path: Path) -> KnowledgeGraph:
                     "status": st,
                     "version": v,
                 }
-                for i, su, p, o, st, v in conn.execute(
-                    "SELECT id, subject, predicate, object, status, version FROM edge ORDER BY id"
-                )
+                for i, su, p, o, st, v in conn.execute(_SEL_EDGE)
             ],
             "history": [
                 {"edge_id": e, "version": v, "status": st, "reason": r}
-                for e, v, st, r in conn.execute(
-                    "SELECT edge_id, version, status, reason FROM history ORDER BY seq"
-                )
+                for e, v, st, r in conn.execute(_SEL_HISTORY)
             ],
-            "published": [p for (p,) in conn.execute("SELECT edge_id FROM published ORDER BY 1")],
+            "published": [p for (p,) in conn.execute(_SEL_PUBLISHED)],
         }
     finally:
         conn.close()
@@ -143,6 +151,6 @@ def load(path: Path) -> KnowledgeGraph:
 def read_meta(path: Path) -> dict[str, str]:
     conn = _connect(path)
     try:
-        return dict(conn.execute("SELECT key, value FROM meta ORDER BY key").fetchall())
+        return dict(conn.execute(_SEL_META).fetchall())
     finally:
         conn.close()

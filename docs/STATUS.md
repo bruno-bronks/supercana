@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **1 (ingestão, catálogo e proveniência)**, com o critério de aceite atendido: pequena coleta real com licença e deduplicação. Aguarda aprovação do responsável para iniciar a Sprint 2. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **2 (grafo científico e validação do Graphify)**, com o critério de aceite atendido: exportação e consulta com evidências sobre o catálogo real. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -111,6 +111,33 @@ Defeitos e correções desta etapa:
 4. `_system_resolver` passou a ter teste (com `getaddrinfo` simulado) em vez de `pragma: no cover`.
 
 Publicação (2026-12-11, autorizada pelo responsável): `main` enviado para `github.com/bruno-bronks/supercana` (público) no commit 0695a0b. Primeiro CI real: job `gates` aprovado no Linux (run 48790333491), com `uv sync --locked`, `scripts/check.py` e upload dos relatórios.
+
+### 2026-12-11 — Sprint 2: grafo científico persistido e validação do Graphify
+Commit b6b2898. Especificação: [specs/scientific-graph.md](specs/scientific-graph.md); ADR-0011.
+
+Entregas:
+- `kg`: entidades (INV-17), versão e histórico por aresta (INV-18), reconstrução revalidada (`from_dict`), GraphML (stdlib) e predicado `MENTIONS` (léxico, sempre `proposed`).
+- `kg_build`: léxico versionado e construção determinística a partir do catálogo (INV-19, INV-20). `kg_store`: SQLite próprio que revalida tudo na leitura (INV-21). `kg_query`: interseção com evidência verificada ou abstenção (INV-22).
+- CLI `biogen kg build|query|export`; `BIOGEN_KG_PATH`.
+- `integrations/graphify_validate.py` e `scripts/graphify_validate.py`: Graphify × oráculo `ast`, com detecção de grafo defasado.
+- Pendência herdada: o transporte HTTP real passou a ter teste (servidor local; conexão ao IP fixado, porta 443 e SNI = hostname), e `tests/integration` entrou na seleção do mutmut.
+
+Aceite com dados reais (catálogo da Sprint 1, 10 publicações OpenAlex):
+| Verificação | Resultado |
+|---|---|
+| `kg build` (léxico 2026-12-11.2) | 13 entidades, 10 evidências (títulos), 16 arestas `MENTIONS` |
+| `kg query --entity species:saccharum_spp --entity trait:biomass` | `answered`, 5 publicações, evidências com SHA-256 conferido |
+| `kg query --entity species:saccharum_spp --entity trait:cellulose` | `answered`, 1 publicação ("…Sugar Cane Bagasse Celluloses…") |
+| `kg query --entity trait:nada` | `abstained` (entidade inexistente) |
+| `kg export` JSON / GraphML | gerados em `var/` (fora do Git) |
+
+Revisão manual dos 10 títulos: o léxico v.1 perdia "Celluloses" (plural), o que foi corrigido na v.2. "cellulosic" fica de fora de propósito (qualifica processo ou produto). Essas menções **não são** associação científica.
+
+Validação do Graphify (grafo recém-gerado, `reports/graphify-validation.json`): precisão 100% nas três categorias; recall de imports 97,6% (280/287), classes 98,3% (57/58) e funções 99,75% (407/408). Todas as perdas foram explicadas: imports repetidos do mesmo módulo, classe aninhada em função e setter de `@property`. Um relatório gerado com o grafo defasado chegou a mostrar 84% em classes, o que motivou a marcação `stale`.
+
+Gates (`reports/check-20261211T205132Z.json`): **313 testes aprovados**, cobertura 99,65%, mypy, ruff, bandit 0 (B405 justificado: só gera XML) e pip-audit 0.
+
+MUTMUT_S2
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.

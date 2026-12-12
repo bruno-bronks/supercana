@@ -29,52 +29,48 @@ class Term:
     entity_id: str
     type: EntityType
     label: str
-    pattern: re.Pattern[str]
-
-
-def _t(entity_id: str, type_: EntityType, label: str, regex: str) -> Term:
-    return Term(entity_id, type_, label, re.compile(regex))
+    regex: str  # aplicado com re.search (cache interno do módulo re)
 
 
 # Padrões sobre o texto normalizado (minúsculas, sem acentos). \b impede, por exemplo,
 # que "hemicellulose" conte como "cellulose".
 LEXICON: tuple[Term, ...] = (
-    _t(
+    Term(
         "species:saccharum_officinarum",
         EntityType.SPECIES,
         "Saccharum officinarum",
         r"\b(saccharum|s\.)\s*officinarum\b",
     ),
-    _t(
+    Term(
         "species:saccharum_spontaneum",
         EntityType.SPECIES,
         "Saccharum spontaneum",
         r"\b(saccharum|s\.)\s*spontaneum\b",
     ),
-    _t(
+    Term(
         "species:saccharum_robustum",
         EntityType.SPECIES,
         "Saccharum robustum",
         r"\b(saccharum|s\.)\s*robustum\b",
     ),
-    _t(
+    Term(
         "species:saccharum_spp",
         EntityType.SPECIES,
         "Saccharum spp. (cana-de-açúcar / cana-energia)",
         r"\b(sugar\s?-?cane|energy\s?-?cane|cana[- ]de[- ]acucar|cana[- ]energia"
         r"|saccharum spp)\b",
     ),
-    _t("trait:biomass", EntityType.TRAIT, "biomassa", r"\bbiomass(a|es)?\b"),
-    _t("trait:cellulose", EntityType.TRAIT, "celulose", r"\b(cellulose|celulose)s?\b"),
-    _t(
+    Term("trait:biomass", EntityType.TRAIT, "biomassa", r"\bbiomass(a|es)?\b"),
+    Term("trait:cellulose", EntityType.TRAIT, "celulose", r"\b(cellulose|celulose)s?\b"),
+    Term(
         "trait:hemicellulose",
         EntityType.TRAIT,
         "hemicelulose",
         r"\b(hemicellulose|hemicelulose)s?\b",
     ),
-    _t("trait:lignin", EntityType.TRAIT, "lignina", r"\b(lignin|lignina)s?\b"),
-    _t("trait:fiber", EntityType.TRAIT, "fibra", r"\b(fiber|fibre|fibra)s?\b"),
-    _t("trait:sucrose", EntityType.TRAIT, "sacarose", r"\b(sucrose|sacarose)\b"),
+    Term("trait:lignin", EntityType.TRAIT, "lignina", r"\b(lignin|lignina)s?\b"),
+    Term("trait:fiber", EntityType.TRAIT, "fibra", r"\b(fiber|fibre|fibra)s?\b"),
+    Term("trait:sucrose", EntityType.TRAIT, "sacarose", r"\b(sucrose|sacarose)\b"),
 )
 
 
@@ -85,7 +81,7 @@ def normalize(text: str) -> str:
 
 def match_terms(text: str) -> list[Term]:
     norm = normalize(text)
-    return [t for t in LEXICON if t.pattern.search(norm)]
+    return [t for t in LEXICON if re.search(t.regex, norm)]
 
 
 def publication_ref(row: Mapping[str, object]) -> tuple[str, str]:
@@ -124,7 +120,7 @@ def build_graph(rows: Iterable[Mapping[str, object]]) -> KnowledgeGraph:
 def mentions_are_grounded(g: KnowledgeGraph) -> bool:
     """INV-19: toda MENTIONS tem evidência cujo texto casa com o termo do objeto."""
     terms = {t.entity_id: t for t in LEXICON}
-    for eid in g.edge_ids():
+    for eid in sorted(g.edge_ids()):  # ordem determinística
         edge = g.edge(eid)
         if edge is None or edge.predicate is not Predicate.MENTIONS:
             continue
@@ -132,6 +128,6 @@ def mentions_are_grounded(g: KnowledgeGraph) -> bool:
         if term is None:
             return False
         excerpts = [ev.excerpt for s in edge.support if (ev := g.evidence(s)) is not None]
-        if not any(term.pattern.search(normalize(x)) for x in excerpts):
+        if not any(re.search(term.regex, normalize(x)) for x in excerpts):
             return False
     return True

@@ -1,4 +1,4 @@
-# Threat model — Sprint 0, revisado na Sprint 1
+# Threat model — Sprint 0, revisado nas Sprints 1 e 2
 Método: STRIDE por fronteira de confiança, mapeado para OWASP LLM Top 10 (2025) e MITRE ATLAS. Ativos: credenciais, código, dados e evidências, orçamento, integridade dos resultados e trilha de auditoria. Fronteiras: TB1 Internet → ingestão; TB2 conteúdo externo → agentes/LLM; TB3 processo → disco; TB4 ferramenta de terceiros → repositório; TB5 desenvolvedor/agente de IA → repositório.
 
 Status: **M** = mitigado com teste; **P** = parcial; **A** = aberto/planejado. Uma ameaça só é M se houver teste executado.
@@ -26,5 +26,7 @@ Status: **M** = mitigado com teste; **P** = parcial; **A** = aberto/planejado. U
 
 | T18 | TB1 | D, R | Abuso da API OpenAlex (cota diária, 429) ou bloqueio da origem | Rede desligada por padrão, `per_page` ≤ 25 na CLI, 5 req/s, Retry-After limitado, retentativas limitadas | `test_ingest_denied_when_network_disabled`, `test_rate_limit_spacing`, `test_retry_after_is_capped_and_retries_bounded` | M |
 | T19 | TB1 | T | Injeção SQL ou de prompt em metadados coletados | SQL parametrizado; texto guardado como dado inerte; nenhuma ferramenta acionada por conteúdo externo (INV-07) | `test_sql_injection_in_fields_is_inert`, `test_injection_text_kept_as_inert_data` | M (armazenamento); A para o uso com LLM |
+| T20 | TB3 | T | Adulteração do grafo persistido (`kg.sqlite`): excerto, versão, status ou suporte alterados | A leitura revalida hashes, endpoints, suporte, versões e publicação (INV-21); chaves estrangeiras | `test_tampering_detected_on_load` (5 vetores), `test_from_dict_rejects_tampering` (7 vetores) | M para adulteração inconsistente; A: reescrita consistente com hash recalculado exige assinatura (ligada a T09b) |
+| T21 | TB2 | T | Menção léxica lida como associação científica (LLM09 Misinformation) | `MENTIONS` sempre `proposed`; nota explícita em toda resposta; abstenção quando a entidade não existe; léxico versionado e revisado | `test_abstains_on_unknown_or_empty`, `test_build_graph_structure`; revisão manual dos 10 títulos reais | P: o léxico precisa de revisão especializada (scientific-validator) |
 
 Fora do escopo da Sprint 0: autenticação/RBAC (não há serviço exposto), DAST e TLS de serviço.
