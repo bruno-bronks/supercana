@@ -68,7 +68,7 @@ def test_query_ignores_non_mentions_and_skips_non_publications_and_missing_evide
     g.add_entity(Entity("a:not-pub", EntityType.TRAIT, "x"))
     g.add_entity(Entity("pub:2", EntityType.PUBLICATION, "P2"))
     g.add_edge(Edge("a", "a:not-pub", Predicate.MENTIONS, "trait:fiber", frozenset({"e1"})))
-    g.add_edge(Edge("s", "pub:2", Predicate.SUPPORTED_BY, "trait:fiber", frozenset({"e1"})))
+    g.add_edge(Edge("s", "pub:2", Predicate.SUPPORTED_BY, "trait:fiber", frozenset({"e2"})))
     del g._evidence["e1"]  # evidência ausente, ordenada antes de e2
     r = query_mentions(g, ["trait:fiber"])
     assert [x["publication"] for x in r["results"]] == ["pub:1"]
