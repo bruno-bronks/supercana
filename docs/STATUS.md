@@ -137,7 +137,31 @@ Validação do Graphify (grafo recém-gerado, `reports/graphify-validation.json`
 
 Gates (`reports/check-20261211T205132Z.json`): **313 testes aprovados**, cobertura 99,65%, mypy, ruff, bandit 0 (B405 justificado: só gera XML) e pip-audit 0.
 
-MUTMUT_S2
+Mutação dos módulos das Sprints 1 e 2 (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`, 2026-12-12/13). O código-fonte é o atual. Os timeouts foram refeitos em série (`--max-children 1`); todos foram eliminados. Os sobreviventes foram rodados de novo depois dos testes novos e classificados um a um. O mutmut zera os status quando os testes mudam, por isso os números abaixo combinam as rodadas registradas em `reports/mutmut-sprint2*.log`.
+
+| Módulo | Mortos/total | Score | Sobreviventes restantes |
+|---|---|---|---|
+| kg | 453/454 | 99,8% | 1 equivalente (`ensure_ascii=None`) |
+| kg_build | 111/112 | 99,1% | 1 equivalente (status explícito = padrão `PROPOSED`) |
+| kg_query | 97/97 | 100% | — |
+| kg_store | 172/172 | 100% | — |
+| ingest.service | 182/183 | 99,5% | 1 equivalente (contador inicial sobrescrito) |
+| ingest.identifiers | 58/59 | 98,3% | 1 equivalente (`lstrip`) |
+| ingest.openalex | 220/225 | 97,8% | 5 equivalentes (padrão de `id`, `datetime.now(None).year`, caixa do codec) |
+| ingest.http | 189/194 | 97,4% | 5 equivalentes (porta `None` = 443, `location`/`retry-after` vazios) |
+| ingest.raw_store | 62/66 | 93,9% | 4 equivalentes (sufixo `.TMP`, codificação de JSON só ASCII) |
+| catalog | 236/302 | 78,1% | 65 equivalentes (62 de caixa de palavra-chave SQL, 2 de `lastrowid or 1`, 1 de `ensure_ascii`) e 1 "suspeito" (`executescript(None)`) |
+| **Total** | **1780/1864** | **95,5%** | todos os sobreviventes são equivalentes |
+
+`integrations/graphify_validate` não é mutado (`do_not_mutate`); a cobertura dele vem dos testes unitários. Lacunas reais encontradas e cobertas por testes:
+- mensagem exata de `from_dict`;
+- URL gravada no manifesto pela ingestão;
+- instantes do catálogo em UTC;
+- no cliente HTTP: requisição preparada exata, ritmo entre requisições, redirects 303/307 versus 300/304, `location` ausente, limite de corpo e porta/contexto da conexão fixada.
+
+Problemas de ferramenta (cache do mutmut, gerado e fora do Git): o `.meta` do `http` estava corrompido pela interrupção de uma rodada anterior, e o mapa teste→função estava incompleto. Os dois foram apagados e regenerados. Sem isso, o `http` aparecia com 76 mutantes "sem teste".
+
+Gates finais da Sprint 2 (`reports/check-20261213T134502Z.json`): **370 testes aprovados**, cobertura 99,94%, ruff, mypy (69 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.

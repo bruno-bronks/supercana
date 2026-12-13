@@ -215,3 +215,14 @@ def test_quarantine_payload_serialization(tmp_path: Path) -> None:
         q = cat.quarantined()
         assert q[0]["payload"] == '{"a": 1, "b": "ç"}'
         assert len(q[1]["payload"]) == MAX_PAYLOAD == 2000
+
+
+def test_run_timestamps_are_utc(tmp_path: Path) -> None:
+    """Instantes do catálogo são ISO-8601 em UTC (comparáveis entre máquinas)."""
+    with Catalog(tmp_path / "c.sqlite") as cat:
+        rid = cat.start_run("openalex", "q", raw_sha256="0" * 64)
+        cat.finish_run(rid, "completed")
+        row = cat.conn.execute(
+            "SELECT started_at, finished_at FROM ingest_run WHERE id = ?", (rid,)
+        ).fetchone()
+    assert all(str(v).endswith("+00:00") for v in row)

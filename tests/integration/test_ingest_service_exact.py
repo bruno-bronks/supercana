@@ -16,7 +16,7 @@ from biogen.ingest.http import (
     SafeHttpClient,
     Timing,
 )
-from biogen.ingest.openalex import API_HOST, parse_works
+from biogen.ingest.openalex import API_HOST, build_search_url, parse_works
 from biogen.ingest.raw_store import RawStore
 from biogen.ingest.service import IngestContext, ingest_openalex, replay_raw
 
@@ -205,3 +205,18 @@ def test_conflicts_are_counted(tmp_path: Path) -> None:
             ctx=ctx,
         )
     assert (rep["conflicts"], rep["inserted"], rep["duplicates"]) == (1, 0, 0)
+
+
+def test_fetch_records_request_url_in_manifest(tmp_path: Path) -> None:
+    """O manifesto guarda a URL exata consultada (proveniência, INV-14)."""
+    store = RawStore(tmp_path / "raw")
+    body = FIXTURE.read_bytes()
+    with Catalog(tmp_path / "c.sqlite") as cat, AuditLog(tmp_path / "a.jsonl") as audit:
+        ingest_openalex(
+            "q1",
+            5,
+            client=client(HttpResponse(200, {}, body)),
+            ctx=IngestContext(store, cat, audit),
+        )
+    lines = (tmp_path / "raw" / "manifest.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(x)["url"] for x in lines] == [build_search_url("q1", per_page=5)]

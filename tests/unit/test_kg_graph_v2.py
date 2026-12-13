@@ -110,11 +110,14 @@ def test_roundtrip_dict_is_identity() -> None:
     assert again.history("m1") == g.history("m1")
 
 
+EXACT_INV = r"^grafo persistido viola invariantes \(INV-02/17/18\)$"
+
+
 @pytest.mark.parametrize(
     ("tamper", "msg"),
     [
         (lambda d: d["evidence"][0].update(excerpt="adulterado"), "hash não confere"),
-        (lambda d: d["edges"][0].update(version=5), "viola invariantes"),
+        (lambda d: d["edges"][0].update(version=5), EXACT_INV),
         (lambda d: d["edges"][0].update(object="fantasma"), "viola invariantes"),
         (lambda d: d["edges"][0].update(status="proposed"), "viola invariantes"),
         (lambda d: d["edges"][0].update(support=[]), "suporte inválido"),
