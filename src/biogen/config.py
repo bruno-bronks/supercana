@@ -28,6 +28,7 @@ _PATH_KEYS = {
     "BIOGEN_CATALOG_PATH": "catalog_path",
     "BIOGEN_RAW_DIR": "raw_dir",
     "BIOGEN_KG_PATH": "kg_path",
+    "BIOGEN_CACHE_PATH": "cache_path",
 }
 _KNOWN = {*_INT_KEYS, *_BOOL_KEYS, *_PATH_KEYS, "BIOGEN_MODEL_MAX_TIER"}
 
@@ -47,6 +48,7 @@ class Settings:
     catalog_path: str = "var/catalog.sqlite"
     raw_dir: str = "data/raw"
     kg_path: str = "var/kg.sqlite"
+    cache_path: str = "var/cache.sqlite"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "Settings":

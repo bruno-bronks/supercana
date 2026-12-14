@@ -10,3 +10,9 @@ Camadas raw imutável → staging/quarentena → curated. Licença desconhecida:
 - Deduplicação nesta ordem: DOI → PMID → id OpenAlex/alias → título normalizado + ano compatível. A fusão só preenche campos nulos; conflito de identificadores vai para a quarentena (INV-12, INV-16).
 - Resumos não entram no catálogo. Ficam só no bruto.
 - `data/raw/` e `var/` não são versionados.
+
+## Sprint 3
+- Catálogo ampliado de 10 para 153 publicações com 6 buscas OpenAlex (`energy cane`, `Saccharum spontaneum`, `sugarcane bagasse lignin`, `sugarcane fiber content`, `sugarcane biomass yield`, `Saccharum officinarum genome`; 25 por página). Foram 143 inserções, 7 duplicatas, nenhuma quarentena e nenhum conflito.
+- Títulos iguais com DOIs diferentes continuam separados por desenho (INV-12): artigo × dataset no figshare e artigo × capítulo de livro são obras distintas.
+- Corpus do benchmark congelado em `benchmarks/sprint3/corpus.jsonl` (153 linhas, SHA-256 `7d96b7ec…9d955`, metadados CC0). Contém id OpenAlex, DOI, PMID, título, ano, tipo, licença dos metadados e URL de origem. Não contém resumo.
+- `var/cache.sqlite` (cache de respostas) é derivado e descartável.

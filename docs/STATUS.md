@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **2 (grafo científico e validação do Graphify)**, com o critério de aceite atendido: exportação e consulta com evidências sobre o catálogo real. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **3 (busca híbrida, GraphRAG, roteamento/cache/orçamento)**, com o critério de aceite atendido: benchmark comparativo real (`reports/benchmark-sprint3.json`). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -165,6 +165,49 @@ Gates finais da Sprint 2 (`reports/check-20261213T134502Z.json`): **370 testes a
 
 Publicação (2026-12-14, autorizada pelo responsável): commits 7da40c4..41f9ed2 enviados para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49337451903).
 
+### 2026-12-14 — Sprint 3: busca híbrida, GraphRAG, cache e orçamento
+Commits 06c085b (benchmark congelado antes da recuperação) e o commit de implementação desta sessão. Especificação: [specs/hybrid-search-graphrag.md](specs/hybrid-search-graphrag.md); ADR-0012.
+
+Entregas:
+- `search`: FTS5/BM25 local (consulta só com termos entre aspas, T22), TF-IDF esparso de n-gramas de caracteres (3–5) com cosseno e fusão RRF (k = 60). Não é busca semântica.
+- `graphrag`: entidades do léxico → busca híbrida → vizinhança limitada no grafo → evidência com SHA-256 conferido → resposta extrativa citada ou abstenção (INV-25). A síntese por LLM é só planejada pelo router e pelo ledger (INV-27): nenhuma API é chamada e nada é cobrado.
+- `cache`: SQLite local, chave = SHA-256 do JSON canônico de consulta, opções e impressões digitais de corpus, grafo, léxico, código e planejador (INV-26); hash do valor conferido na leitura e tamanho limitado.
+- `evaluation`: P@k, R@k, nDCG@k, MRR e percentis. `scripts/benchmark_search.py` confere o SHA-256 do corpus congelado.
+- CLI `biogen search` e `biogen ask` (com `--no-cache`); `BIOGEN_CACHE_PATH`.
+- Ameaças T22–T25 (injeção FTS, envenenamento/defasagem do cache, exaustão de recursos, circularidade do benchmark); invariantes INV-23…27.
+
+Corpus (ingestão real OpenAlex, rede autorizada, metadados CC0): 6 consultas, 143 inserções, 7 duplicatas, 0 quarentena e 0 conflitos. Catálogo: 153 publicações em 8 execuções. O snapshot `benchmarks/sprint3/corpus.jsonl` (SHA-256 `7d96b7ec…9d955`) e 27 consultas (22 no escopo, 96 julgamentos; 5 fora do escopo) foram gravados **antes** de rodar qualquer recuperação. Os julgamentos são provisórios: feitos por Claude, só pelo título, sem revisão humana.
+
+Benchmark (k = 10, latência = mediana de 3 execuções, ms):
+| Modo | P@5 | R@10 | nDCG@10 | MRR | Respondidas (escopo) | Abstenções (fora) | p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| lexical | 0,536 | 0,796 | 0,773 | 0,856 | 20/22 | 5/5 | 0,46 / 0,67 |
+| vector | 0,482 | 0,802 | 0,739 | 0,822 | 20/22 | 5/5 | 2,17 / 3,81 |
+| hybrid | 0,509 | 0,826 | 0,774 | 0,856 | 20/22 | 5/5 | 2,73 / 3,97 |
+| graphrag_d0 | 0,536 | 0,857 | 0,798 | 0,883 | 22/22 | 5/5 | 3,59 / 4,57 |
+| graphrag_d1 | 0,264 | 0,597 | 0,445 | 0,454 | 22/22 | 5/5 | 3,62 / 4,48 |
+| graphrag_d2 | 0,264 | 0,597 | 0,445 | 0,454 | 22/22 | 5/5 | 3,63 / 4,42 |
+
+Leitura: o ganho do GraphRAG sem expansão vem da resolução de entidades nas consultas em português (q21, q22), em que os modos só textuais se abstêm. A expansão por `MENTIONS` piora a qualidade: o grafo vem dos mesmos títulos, não traz informação nova, e `species:saccharum_spp` aparece em 124 dos 153 títulos. Decisão: `DEFAULT_DEPTH = 0`. Os pesos **não** foram ajustados nas mesmas 22 consultas, para não sobreajustar. Esses números valem só para este corpus e estes julgamentos provisórios.
+
+Mutação (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`; logs `reports/mutmut-sprint3*.log`). A primeira rodada matou 737 de 875 mutantes. Os 138 sobreviventes eram em maioria lacunas reais e ganharam testes (`tests/unit/test_search_exact.py`, `tests/unit/test_graphrag_exact.py` e mensagens exatas em `test_evaluation.py`). Depois os sobreviventes foram rodados de novo em série.
+| Módulo | Mortos/total | Score | Sobreviventes restantes |
+|---|---|---|---|
+| search | 212/213 | 99,5% | 1 equivalente (`norm or True`: norma zero só com vetor vazio) |
+| graphrag | 350/355 | 98,6% | 5 equivalentes (guardas defensivas: `add_edge` garante aresta, entidades e evidência existentes; `pub_to_ent` sempre contém a publicação alcançada) |
+| cache | 98/100 | 98,0% | 2 equivalentes (`ensure_ascii=None`, codec `"UTF-8"`) |
+| evaluation | 94/94 | 100% | — |
+| kg_build | 112/113 | 99,1% | 1 equivalente (status explícito = padrão) |
+| **Total** | **866/875** | **99,0%** | todos os sobreviventes são equivalentes |
+
+Os 2 timeouts foram eliminados na rodada em série. Quatro mutantes "suspicious" do finalizador da conexão FTS foram conferidos à mão e falham com `TypeError`. Os dois mutantes que removem o limite de 50 candidatos vetoriais (T24) foram mortos por um teste espião e conferidos à mão. Lacunas reais cobertas: chaves exatas da resposta e da chave do cache, limites inclusivos de `k`, `depth` e `graph_limit`, pontuação arredondada, menções como interseção, evidência só do título e de suporte de aresta, estimativa da síntese no limite exato do orçamento, n-gramas e IDF exatos, e contadores do cache. Um `break` no lugar de `continue` (um documento sem evidência encerraria a resposta) passava pelo teste antigo e agora falha.
+
+Gates finais da Sprint 3 (`reports/check-20261214T214922Z.json`): **480 testes aprovados**, cobertura 99,96%, ruff, mypy (82 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
+
+Segurança: bandit 0 e pip-audit 0. Nenhuma vulnerabilidade nova encontrada. As consultas nunca chegam ao FTS como sintaxe (teste adversarial com 300 exemplos Hypothesis). Um título com instrução injetada é só dado citado.
+
+Custos: rede usada só na ingestão OpenAlex (gratuita e autorizada). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -173,4 +216,6 @@ Publicação (2026-12-14, autorizada pelo responsável): commits 7da40c4..41f9ed
 
 5. Licenças: `cc*` com NC/ND conta como `open`, e `public-domain` conta como `other` (docs/data.md). Refinar antes de reutilizar texto completo.
 
-Próxima tarefa: Sprint 2, após aprovação do responsável.
+6. Sprint 3: conjunto de consultas separado (held-out) com julgamento humano de relevância; sinal de grafo ponderado (IDF por entidade) quando houver relações não textuais; embeddings densos só com autorização.
+
+Próxima tarefa: Sprint 4, após aprovação do responsável.

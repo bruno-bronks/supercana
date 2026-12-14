@@ -1,4 +1,4 @@
-"""CLI: `biogen version|check|route|ingest|catalog|kg`. Saída sempre JSON em stdout."""
+"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask`. Saída sempre JSON em stdout."""
 
 import argparse
 import json
@@ -10,8 +10,17 @@ from pathlib import Path
 from biogen import __version__
 from biogen.audit import AuditLog
 from biogen.budget import Ledger
+from biogen.cache import QueryCache, cache_key
 from biogen.catalog import Catalog
 from biogen.config import ConfigError, Settings
+from biogen.graphrag import (
+    DEFAULT_DEPTH,
+    DEFAULT_GRAPH_LIMIT,
+    Options,
+    SynthesisPlanner,
+    answer,
+    cache_payload,
+)
 from biogen.ingest.http import HttpError, HttpLimits, SafeHttpClient
 from biogen.ingest.openalex import API_HOST
 from biogen.ingest.raw_store import RawStore, RawStoreError
@@ -24,6 +33,7 @@ from biogen.kg_store import read_meta
 from biogen.kg_store import save as kg_save
 from biogen.policy import PolicyViolation
 from biogen.router import Ambiguity, ModelRouter, Risk, RoutingDenied, TaskKind, TaskProfile
+from biogen.search import MODES, HybridSearcher, QueryError, docs_from_rows
 
 EXIT_OK, EXIT_CONFIG, EXIT_DENIED, EXIT_NETWORK_OFF, EXIT_FAIL = 0, 2, 3, 4, 5
 CLI_MAX_PER_PAGE = 25  # coleta pequena por execução (Sprint 1)
@@ -62,6 +72,16 @@ def _parser() -> argparse.ArgumentParser:
     ke = ksub.add_parser("export", help="exporta o grafo (JSON canônico ou GraphML)")
     ke.add_argument("--format", choices=["json", "graphml"], default="json")
     ke.add_argument("--out", required=True, help="arquivo de saída")
+    se = sub.add_parser("search", help="busca nos títulos do catálogo (Sprint 3)")
+    se.add_argument("--query", required=True)
+    se.add_argument("--mode", choices=list(MODES), default="hybrid")
+    se.add_argument("--k", type=int, default=10)
+    ask = sub.add_parser("ask", help="GraphRAG: resposta citada com evidência ou abstenção")
+    ask.add_argument("--query", required=True)
+    ask.add_argument("--k", type=int, default=10)
+    ask.add_argument("--depth", type=int, default=DEFAULT_DEPTH)
+    ask.add_argument("--graph-limit", type=int, default=DEFAULT_GRAPH_LIMIT)
+    ask.add_argument("--no-cache", action="store_true")
     return p
 
 
@@ -152,6 +172,63 @@ def _kg(args: argparse.Namespace, settings: Settings) -> int:
         return EXIT_FAIL
 
 
+def _searcher(settings: Settings) -> HybridSearcher:
+    with Catalog(Path(settings.catalog_path)) as catalog:
+        return HybridSearcher(docs_from_rows(catalog.dump()))
+
+
+def _search(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        searcher = _searcher(settings)
+        hits = searcher.search(args.query, args.k, args.mode)
+    except QueryError as exc:
+        _emit({"status": "error", "error": str(exc)})
+        return EXIT_CONFIG
+    results = [
+        {
+            "rank": i,
+            "publication": h.doc_id,
+            "openalex_id": searcher.docs[h.doc_id].openalex_id,
+            "title": searcher.docs[h.doc_id].title,
+            "score": round(h.score, 6),
+        }
+        for i, h in enumerate(hits, 1)
+    ]
+    _emit({"status": "completed", "mode": args.mode, "query": args.query, "results": results})
+    return EXIT_OK
+
+
+def _ask(args: argparse.Namespace, settings: Settings) -> int:
+    opts = Options(args.k, args.depth, args.graph_limit)
+    planner = SynthesisPlanner(
+        ModelRouter(max_tier=settings.model_max_tier),
+        Ledger(settings.limits()),
+        settings.external_api_enabled,
+    )
+    try:
+        g = kg_load(Path(settings.kg_path))
+        searcher = _searcher(settings)
+        if args.no_cache:
+            _emit({**answer(args.query, g, searcher, opts, planner), "cache": "off"})
+            return EXIT_OK
+        key = cache_key(cache_payload(args.query, g, searcher, opts.validated(), planner))
+        with QueryCache(Path(settings.cache_path)) as cache:
+            hit = cache.get(key)
+            if hit is not None:
+                _emit({**hit, "cache": "hit"})
+                return EXIT_OK
+            result = answer(args.query, g, searcher, opts, planner)
+            cache.put(key, result)
+        _emit({**result, "cache": "miss"})
+        return EXIT_OK
+    except QueryError as exc:
+        _emit({"status": "error", "error": str(exc)})
+        return EXIT_CONFIG
+    except (GraphError, FileNotFoundError, OSError) as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.cmd == "version":
@@ -177,6 +254,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "catalog": _catalog,
         "route": _route,
         "kg": _kg,
+        "search": _search,
+        "ask": _ask,
     }
     return handlers[args.cmd](args, settings)
 

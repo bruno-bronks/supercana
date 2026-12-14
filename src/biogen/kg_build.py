@@ -94,12 +94,16 @@ def publication_ref(row: Mapping[str, object]) -> tuple[str, str]:
     return f"pub:openalex:{oa}", f"https://openalex.org/{oa}"
 
 
+def title_evidence_id(pub_id: str) -> str:
+    return f"ev:{pub_id}:title"
+
+
 def build_graph(rows: Iterable[Mapping[str, object]]) -> KnowledgeGraph:
     g = KnowledgeGraph()
     refs = sorted((publication_ref(r), str(r["title"])) for r in rows)
     for (pub_id, source), title in refs:
         g.add_entity(Entity(pub_id, EntityType.PUBLICATION, title))
-        ev_id = f"ev:{pub_id}:title"
+        ev_id = title_evidence_id(pub_id)
         digest = hashlib.sha256(title.encode(ENCODING)).hexdigest()
         g.add_evidence(Evidence(ev_id, source, "title", title, digest))
         for term in match_terms(title):

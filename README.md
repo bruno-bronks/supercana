@@ -20,8 +20,11 @@ uv run biogen ingest replay --raw <sha256>   # reprocessa um bruto, sem rede (id
 uv run biogen kg build                 # grafo científico a partir do catálogo
 uv run biogen kg query --entity species:saccharum_spp --entity trait:cellulose
 uv run biogen kg export --format graphml --out var/kg.graphml
+uv run biogen search --query "lignin structure" --mode hybrid --k 5   # lexical|vector|hybrid
+uv run biogen ask --query "fiber content QTL"   # GraphRAG: citações com evidência ou abstenção (com cache)
+uv run python scripts/benchmark_search.py      # benchmark comparativo (reports/benchmark-sprint3.json)
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 2 (grafo científico e validação do Graphify); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 3 (busca híbrida, GraphRAG, cache e orçamento); ver [docs/STATUS.md](docs/STATUS.md).

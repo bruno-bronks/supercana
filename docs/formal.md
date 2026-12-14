@@ -42,6 +42,13 @@ audit    : seq RECORD
 - INV-R4 route é determinística
 - INV-R5 chamada externa ⇒ external_enabled ∧ Charge(custo estimado) bem-sucedido
 
+**Sprint 3 (busca e GraphRAG)**
+- INV-23 fts(q) ∈ ("tok" (OR "tok")*)? com tok ∈ [a-z0-9]{2,}; ∀ q • search(q) não levanta erro de sintaxe
+- INV-24 search(C, q) = search(π(C), q) para toda permutação π do corpus; empates ordenados por id
+- INV-25 ∀ r ∈ answer(q) • r ∈ C ∧ ∃ ev ∈ evidence(r) • sha256(excerpt(ev)) = hash(ev); nível(r) ≤ depth ≤ 3; |graph_list| ≤ graph_limit
+- INV-26 get(key(x)) ∈ {⊥, answer(x)}; x ≠ x′ ⇒ key(x) ≠ key(x′) (a menos de colisão SHA-256); sha256(value) ≠ value_sha ⇒ get = ⊥; |cache| ≤ max_entries
+- INV-27 answer(q) ⇒ chamadas_externas′ = chamadas_externas ∧ spent′ = spent
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.

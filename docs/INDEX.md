@@ -3,7 +3,7 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0011 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0012 em docs/adr/
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
 - [context](context.md)
@@ -14,6 +14,7 @@
 - [rastreabilidade](specs/traceability.md)
 - [router de modelos e orçamento de tokens](specs/model-routing.md)
 - [grafo científico e validação do Graphify (Sprint 2)](specs/scientific-graph.md)
+- [busca híbrida, GraphRAG, cache e orçamento (Sprint 3)](specs/hybrid-search-graphrag.md)
 - [api](api.md)
 - [operations](operations.md)
 - [roadmap](roadmap.md)
