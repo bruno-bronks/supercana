@@ -163,6 +163,8 @@ Problemas de ferramenta (cache do mutmut, gerado e fora do Git): o `.meta` do `h
 
 Gates finais da Sprint 2 (`reports/check-20261213T134502Z.json`): **370 testes aprovados**, cobertura 99,94%, ruff, mypy (69 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
 
+Publicação (2026-12-14, autorizada pelo responsável): commits 7da40c4..41f9ed2 enviados para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49337451903).
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
