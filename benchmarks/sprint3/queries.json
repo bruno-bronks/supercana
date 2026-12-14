@@ -1,0 +1,277 @@
+{
+  "version": "2026-12-14.1",
+  "status": "provisional",
+  "labeled_by": "Claude (claude-opus-5-5), sem revisão humana",
+  "labeled_before_retrieval": true,
+  "corpus": {
+    "file": "benchmarks/sprint3/corpus.jsonl",
+    "sha256": "7d96b7ec7669c234957c755e567e3800dfaccdd3090f84dbe41f89829139d955",
+    "publications": 153,
+    "fields": [
+      "title"
+    ],
+    "id": "openalex_id",
+    "license": "CC0-1.0 (metadados OpenAlex)"
+  },
+  "rubric": "Relevância binária julgada só pelo significado do título (sem resumo). Relevante = o título trata diretamente do tema da consulta. Erratas, temas apenas vizinhos e títulos ambíguos ficam como não relevantes. Consultas em português têm os mesmos critérios das equivalentes em inglês. Consultas fora de escopo (out_of_scope) não têm documento relevante; a resposta correta é a abstenção.",
+  "queries": [
+    {
+      "id": "q01",
+      "text": "energy cane breeding and clone selection",
+      "relevant": [
+        "W2566558059",
+        "W2587182138",
+        "W2768872766",
+        "W2987952361",
+        "W2991554207",
+        "W3043955709",
+        "W4394191445"
+      ]
+    },
+    {
+      "id": "q02",
+      "text": "biomass yield of energy cane",
+      "relevant": [
+        "W2041434013",
+        "W2601321430",
+        "W2794251098",
+        "W3012193585",
+        "W4310016442"
+      ]
+    },
+    {
+      "id": "q03",
+      "text": "cellulosic ethanol from energy cane",
+      "relevant": [
+        "W1966331585",
+        "W1995992379",
+        "W2044140376",
+        "W2105506766",
+        "W2154998437",
+        "W2796895665"
+      ]
+    },
+    {
+      "id": "q04",
+      "text": "Saccharum spontaneum genome assembly",
+      "relevant": [
+        "W2895074862",
+        "W4281648773",
+        "W7159604236",
+        "W7160891095"
+      ]
+    },
+    {
+      "id": "q05",
+      "text": "genetic linkage map of sugarcane",
+      "relevant": [
+        "W1988412905",
+        "W2036431396",
+        "W2136973632"
+      ]
+    },
+    {
+      "id": "q06",
+      "text": "lignin structure of sugarcane bagasse",
+      "relevant": [
+        "W1985521551",
+        "W2090361588",
+        "W2090675372",
+        "W2404639235"
+      ]
+    },
+    {
+      "id": "q07",
+      "text": "lignin inhibition of cellulase enzymatic hydrolysis",
+      "relevant": [
+        "W2211614715",
+        "W2734934994"
+      ]
+    },
+    {
+      "id": "q08",
+      "text": "carbon materials from bagasse lignin",
+      "relevant": [
+        "W2971778992",
+        "W3177329140",
+        "W7140147795"
+      ]
+    },
+    {
+      "id": "q09",
+      "text": "adsorption of pollutants using modified lignin",
+      "relevant": [
+        "W2001352878",
+        "W3048713345"
+      ]
+    },
+    {
+      "id": "q10",
+      "text": "QTL mapping for fiber content in sugarcane",
+      "relevant": [
+        "W2095789657",
+        "W2183952433",
+        "W2189086624",
+        "W4414421890"
+      ]
+    },
+    {
+      "id": "q11",
+      "text": "near-infrared spectroscopy prediction of fiber",
+      "relevant": [
+        "W3033686762",
+        "W4416763452"
+      ]
+    },
+    {
+      "id": "q12",
+      "text": "sugarcane fiber reinforced composites",
+      "relevant": [
+        "W1996281987",
+        "W2146845701",
+        "W2951326000",
+        "W3101492425",
+        "W4407591574"
+      ]
+    },
+    {
+      "id": "q13",
+      "text": "effect of fertilization on sugarcane biomass yield",
+      "relevant": [
+        "W2606446489",
+        "W2800959753",
+        "W2804696372",
+        "W2991120302",
+        "W972784890"
+      ]
+    },
+    {
+      "id": "q14",
+      "text": "drought and water stress effects on sugarcane growth",
+      "relevant": [
+        "W2038605723",
+        "W2054962939",
+        "W2059229010"
+      ]
+    },
+    {
+      "id": "q15",
+      "text": "chloroplast genome of Saccharum officinarum",
+      "relevant": [
+        "W2106850544",
+        "W2158492424",
+        "W2474141294",
+        "W2618703165",
+        "W2964703707",
+        "W4394071382"
+      ]
+    },
+    {
+      "id": "q16",
+      "text": "microRNA identification in sugarcane",
+      "relevant": [
+        "W2759145087",
+        "W4205292313"
+      ]
+    },
+    {
+      "id": "q17",
+      "text": "gene family genome-wide identification in sugarcane",
+      "relevant": [
+        "W2940741017",
+        "W4378648345",
+        "W4405451410",
+        "W4406222535",
+        "W7241980140",
+        "W7242012552"
+      ]
+    },
+    {
+      "id": "q18",
+      "text": "thermal decomposition and pyrolysis of cane biomass",
+      "relevant": [
+        "W2755765060",
+        "W2904133338",
+        "W7140147795"
+      ]
+    },
+    {
+      "id": "q19",
+      "text": "polyploidy and chromosome number in sugarcane",
+      "relevant": [
+        "W2043225952",
+        "W2074346650",
+        "W2895074862",
+        "W2996254034",
+        "W4281648773"
+      ]
+    },
+    {
+      "id": "q20",
+      "text": "economic cost of energy cane production",
+      "relevant": [
+        "W2044408836",
+        "W2796895665",
+        "W287885697"
+      ]
+    },
+    {
+      "id": "q21",
+      "text": "melhoramento de cana-energia",
+      "relevant": [
+        "W2566558059",
+        "W2587182138",
+        "W2768872766",
+        "W2987952361",
+        "W2991554207",
+        "W3043955709",
+        "W4394191445"
+      ]
+    },
+    {
+      "id": "q22",
+      "text": "teor de fibra da cana-de-açúcar",
+      "relevant": [
+        "W1972043286",
+        "W2183952433",
+        "W2189086624",
+        "W2256396303",
+        "W2352948723",
+        "W2967182125",
+        "W3033686762",
+        "W4414421890",
+        "W4416763452"
+      ]
+    },
+    {
+      "id": "o01",
+      "text": "deep learning for protein structure prediction",
+      "relevant": [],
+      "out_of_scope": true
+    },
+    {
+      "id": "o02",
+      "text": "maize kernel oil content",
+      "relevant": [],
+      "out_of_scope": true
+    },
+    {
+      "id": "o03",
+      "text": "coffee rust resistance genes",
+      "relevant": [],
+      "out_of_scope": true
+    },
+    {
+      "id": "o04",
+      "text": "malaria vaccine clinical trial",
+      "relevant": [],
+      "out_of_scope": true
+    },
+    {
+      "id": "o05",
+      "text": "rice blast fungus resistance",
+      "relevant": [],
+      "out_of_scope": true
+    }
+  ]
+}
