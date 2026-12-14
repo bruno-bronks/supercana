@@ -206,6 +206,8 @@ Gates finais da Sprint 3 (`reports/check-20261214T214922Z.json`): **480 testes a
 
 Segurança: bandit 0 e pip-audit 0. Nenhuma vulnerabilidade nova encontrada. As consultas nunca chegam ao FTS como sintaxe (teste adversarial com 300 exemplos Hypothesis). Um título com instrução injetada é só dado citado.
 
+Publicação (2026-12-14, autorizada pelo responsável): commits 06c085b e 556001d enviados para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49403637482).
+
 Custos: rede usada só na ingestão OpenAlex (gratuita e autorizada). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
