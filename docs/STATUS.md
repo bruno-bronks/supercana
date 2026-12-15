@@ -211,7 +211,7 @@ Publicação (2026-12-14, autorizada pelo responsável): commits 06c085b e 55600
 Custos: rede usada só na ingestão OpenAlex (gratuita e autorizada). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
 ### 2026-12-15 — Sprint 4: inventário genômico e fenotípico
-Commit desta sessão. Especificação: [specs/genomic-phenotypic-inventory.md](specs/genomic-phenotypic-inventory.md); ADR-0013 (ENA, só metadados; NCBI adiado). Rede liberada pelo responsável só para a ENA Portal API.
+Commit 6102768. Especificação: [specs/genomic-phenotypic-inventory.md](specs/genomic-phenotypic-inventory.md); ADR-0013 (ENA, só metadados; NCBI adiado). Rede liberada pelo responsável só para a ENA Portal API.
 
 Entregas:
 - `ingest.ena` e `ingest.ena_service`: busca `tax_tree(4546)` (gênero *Saccharum*) para taxon, study, sample, read_run e assembly; lista fechada de campos (nenhum campo de arquivo), accession validada por tipo, texto ≤ 500, corpo ≤ 20 MB, sem redirecionamento, 1 requisição por tipo com ≥ 1 s entre elas; bruto gravado com SHA-256 antes da interpretação; `ingest ena-replay` reprocessa sem rede (INV-28, INV-29).
@@ -241,6 +241,8 @@ Um mutante "suspicious" (`executescript(None)`) foi conferido à mão e falha. L
 Gates finais da Sprint 4 (`reports/check-20261215T143050Z.json`): **647 testes aprovados**, cobertura 99,97%, ruff, mypy (98 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
 
 Segurança: nenhuma vulnerabilidade nova encontrada. Metadados hostis (instrução, SQL, Markdown, bidi) são guardados como texto inerte e escapados no relatório (testes adversariais e de propriedade). O `.gitignore` ignorava `docs/reports/` por engano (padrão `reports/` sem âncora); corrigido para `/reports/`.
+
+Publicação (2026-12-15, autorizada pelo responsável): commit 6102768 enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49565229399).
 
 Custos: rede usada só na ENA (gratuita, autorizada, 5 requisições na coleta). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
