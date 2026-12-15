@@ -1,4 +1,4 @@
-"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory`.
+"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory|baseline`.
 
 Saída sempre JSON em stdout.
 """
@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from biogen import __version__
+from biogen import __version__, baseline_gate
 from biogen.audit import AuditLog
 from biogen.budget import Ledger
 from biogen.cache import QueryCache, cache_key
@@ -97,6 +97,11 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--graph-limit", type=int, default=DEFAULT_GRAPH_LIMIT)
     ask.add_argument("--no-cache", action="store_true")
     _add_inventory(sub)
+    bl = sub.add_parser("baseline", help="gate de suficiência e decisão de baseline (Sprint 5)")
+    bsub = bl.add_subparsers(dest="baseline_cmd", required=True)
+    ba = bsub.add_parser("assess", help="avalia o gate e grava a decisão (sem rede, sem treino)")
+    ba.add_argument("--json-out", default="reports/baseline-sprint5.json")
+    ba.add_argument("--md-out", default="docs/reports/baseline-decision-sprint5.md")
     return p
 
 
@@ -219,6 +224,46 @@ def _inventory(args: argparse.Namespace, settings: Settings) -> int:
     except OSError as exc:
         _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
         return EXIT_FAIL
+
+
+def _baseline(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        with (
+            Inventory(Path(settings.inventory_path)) as inv,
+            Catalog(Path(settings.catalog_path)) as catalog,
+        ):
+            rec = baseline_gate.assess(build_report(inv, catalog.dump()), inv.observations())
+        for out, text in (
+            (Path(args.json_out), json.dumps(rec, ensure_ascii=False, indent=2) + "\n"),
+            (Path(args.md_out), baseline_gate.render_markdown(rec)),
+        ):
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
+        dec = rec["decision"]
+        with AuditLog(Path(settings.audit_path)) as audit:
+            audit.append(
+                f"baseline-{rec['input_sha256'][:12]}",
+                "baseline.assessed",
+                {
+                    "input_sha256": rec["input_sha256"],
+                    "protocol": baseline_gate.PROTOCOL_VERSION,
+                    "train": dec["train"],
+                    "outcome": dec["outcome"],
+                },
+            )
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    _emit(
+        {
+            "status": "completed",
+            "json": args.json_out,
+            "markdown": args.md_out,
+            "input_sha256": rec["input_sha256"],
+            "decision": dec,
+        }
+    )
+    return EXIT_OK
 
 
 def _catalog(_args: argparse.Namespace, settings: Settings) -> int:
@@ -356,6 +401,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "search": _search,
         "ask": _ask,
         "inventory": _inventory,
+        "baseline": _baseline,
     }
     return handlers[args.cmd](args, settings)
 

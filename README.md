@@ -26,8 +26,9 @@ uv run python scripts/benchmark_search.py      # benchmark comparativo (reports/
 BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen ingest ena --kind all   # metadados ENA de Saccharum (rede)
 uv run biogen inventory observe --file curadoria.jsonl   # observações curadas com evidência
 uv run biogen inventory report   # compatibilidade e lacunas (docs/reports/inventory-sprint4.md)
+uv run biogen baseline assess    # gate de suficiência e decisão (docs/reports/baseline-decision-sprint5.md)
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 4 (inventário genômico e fenotípico); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 5 (gate de baseline: decisão de não treinar); ver [docs/STATUS.md](docs/STATUS.md).

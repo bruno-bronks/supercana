@@ -3,7 +3,7 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0013 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0014 em docs/adr/
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
 - [context](context.md)
@@ -17,6 +17,8 @@
 - [busca híbrida, GraphRAG, cache e orçamento (Sprint 3)](specs/hybrid-search-graphrag.md)
 - [inventário genômico e fenotípico (Sprint 4)](specs/genomic-phenotypic-inventory.md)
 - [relatório de compatibilidade e lacunas (Sprint 4)](reports/inventory-sprint4.md)
+- [gate de baseline pré-registrado (Sprint 5)](specs/baseline-gate.md)
+- [decisão de baseline (Sprint 5)](reports/baseline-decision-sprint5.md)
 - [api](api.md)
 - [operations](operations.md)
 - [roadmap](roadmap.md)

@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **4 (inventário genômico e fenotípico)**, com o critério de aceite atendido: relatório real de compatibilidade e lacunas ([reports/inventory-sprint4.md](reports/inventory-sprint4.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **5 (baseline preditivo somente se dados suficientes)**, com o critério de aceite atendido: decisão auditável de não treinar ([reports/baseline-decision-sprint5.md](reports/baseline-decision-sprint5.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -246,6 +246,28 @@ Publicação (2026-12-15, autorizada pelo responsável): commit 6102768 enviado 
 
 Custos: rede usada só na ENA (gratuita, autorizada, 5 requisições na coleta). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
+### 2026-12-15 — Sprint 5: gate de suficiência e decisão de baseline
+Commit desta sessão. Especificação: [specs/baseline-gate.md](specs/baseline-gate.md); ADR-0014. Sem rede.
+
+Escolha de escopo: o aceite permite "validação independente ou decisão de não treinar". Com 0 observações fenotípicas, a sprint seguiu o caminho conservador: protocolo pré-registrado, gate implementado e decisão registrada. A curadoria fenotípica não foi feita por Claude sozinho (T29: a veracidade do trecho exige revisão humana) e ficou como pendência.
+
+Entregas:
+- `baseline_gate`: função pura e determinística sobre o relatório da Sprint 4, as observações verificadas e as cultivares com marcadores. Grupo = (característica, unidade, base). O gate passa com ≥ 30 cultivares com genótipo e fenótipo, ≥ 3 publicações, ≥ 2 publicações-dobra com ≥ 5 cultivares e ≥ 30 cultivares com marcadores. Validação pré-registrada: leave-one-publication-out contra a média do treino (RMSE, Spearman). Limites provisórios, de engenharia, para revisão científica na Sprint 6 (INV-33…36).
+- Registro de decisão em JSON e Markdown com SHA-256 das entradas (fixado em teste) e evento de auditoria `baseline.assessed`. CLI `biogen baseline assess`.
+- Lista de 25 cultivares com genótipo a priorizar na curadoria fenotípica.
+- Sem código de treino (ADR-0014): ele só será escrito, com nova ADR e revisão, quando o gate abrir. Achado: "genótipo" no inventário é metadado (há sequência na ENA), não genótipo chamado; nenhuma fonte de marcadores existe localmente.
+- Ameaça T30 (gate aberto indevidamente).
+
+Decisão real ([reports/baseline-decision-sprint5.md](reports/baseline-decision-sprint5.md); `input_sha256` 6834cc93…0c15): **não treinar**. Biomassa e celulose (t/ha/yr e %, base seca): 0/30 cultivares com genótipo e fenótipo, 0/3 publicações, 0/2 dobras, 0/30 com marcadores; nenhuma matriz de marcadores local. Entradas: 1412 cultivares nomeadas, 343 com genótipo (metadado), 0 observações. Prioridades de curadoria (evidência genômica = montagens + corridas WGS/WXS/GBS/RAD-Seq GENOMIC): LAPURPLE 109, GXS8716 62, R570 49, SP803280 38 (Brasil), GT42 6, KQ228 6, …
+
+Mutação (`baseline_gate`; logs `reports/mutmut-sprint5*.log`): a primeira rodada matou 330/408. As lacunas reais ganharam testes (`tests/unit/test_baseline_gate_exact.py` e Markdown dourado revisado em `tests/fixtures/baseline_decision_golden.md`): protocolo exato, hash fixado e sensível ao conteúdo das observações, dobra com 4 × 5 cultivares, ordem das prioridades, razão de marcadores, contagens e linha "passa". Resultado final: **406/408 (99,5%)**; 2 equivalentes (`ensure_ascii=None`, codec `"UTF-8"`).
+
+Gates finais da Sprint 5 (`reports/check-20261215T152823Z.json`): **679 testes aprovados**, cobertura 99,97%, ruff, mypy (104 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
+
+Segurança: nenhuma vulnerabilidade nova. Testes adversariais: fonte repetida não cria independência, trecho adulterado é excluído, massa fresca não preenche alvo de base seca.
+
+Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -258,4 +280,6 @@ Custos: rede usada só na ENA (gratuita, autorizada, 5 requisições na coleta).
 
 7. Sprint 4: curadoria humana de observações fenotípicas (biomassa, fibra, lignina, base seca) com trecho e publicação; revisão das grafias próximas (ex.: RB8677515 × RB867515); mais literatura com códigos de cultivar; NCBI só com termos verificados e sem o e-mail do responsável; Semgrep/gitleaks no CI.
 
-Próxima tarefa: Sprint 5, após aprovação do responsável.
+8. Sprint 5: o gate só abre com (a) curadoria humana de fenótipos com fonte para ≥ 30 cultivares genotipadas em ≥ 3 publicações e (b) uma fonte local de marcadores com licença compatível. Revisar os limites do protocolo na Sprint 6 (nova versão se mudarem).
+
+Próxima tarefa: Sprint 6, após aprovação do responsável.

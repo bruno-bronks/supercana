@@ -56,6 +56,12 @@ audit    : seq RECORD
 - INV-31 add(B) ⇒ ∀ o ∈ B • pub(o) ∈ catálogo ∧ trecho(o) ≠ ∅ ∧ trait(o) ∈ léxico ∧ unit(o) ∈ U(trait(o)) ∧ base(o) ∈ {dry, fresh}; ∃ o ∈ B inválida ⇒ observações′ = observações
 - INV-32 report(I, C) = report(I, π(C)); par(c, t, u, b) ⇒ genótipo(c) ∧ ∃ o verificada • (trait, unit, base)(o) = (t, u, b); base dry nunca agregada com fresh
 
+**Sprint 5 (gate de baseline)**
+- INV-33 assess(R, O, M) = assess(R, π(O), M) para toda permutação π; input_sha256 = sha256(canon(R, sort(O), sort(M)))
+- INV-34 train ⇒ ∃ g • |elig(g)| ≥ 30 ∧ |pub(g)| ≥ 3 ∧ |dobras(g)| ≥ 2 ∧ |elig(g) ∩ M| ≥ 30; elig(g) só com observação verificada e genótipo; dry nunca agregado com fresh
+- INV-35 O ⊆ O′ ∧ M ⊆ M′ (O′ \ O verificadas) ⇒ passa(g, O, M) ⇒ passa(g, O′, M′)
+- INV-36 assess(R, O ⁀ O, M).groups = assess(R, O, M).groups (repetir fonte não cria independência)
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.
