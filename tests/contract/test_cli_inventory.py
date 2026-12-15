@@ -172,7 +172,7 @@ def test_observe_and_report(
     assert [x["publication"] for x in rep["cultivars"]["SP803280"]["literature"]] == [
         "pub:openalex:W1"
     ]
-    assert "## 6. Decisão para a Sprint 5" in mo.read_text("utf-8")
+    assert "## 6. Decisão para o baseline" in mo.read_text("utf-8")
 
 
 def test_observe_rejects_invalid_batch(capsys: pytest.CaptureFixture[str], env: Path) -> None:

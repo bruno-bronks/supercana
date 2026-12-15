@@ -1,4 +1,4 @@
-# Inventário genômico e fenotípico — compatibilidade e lacunas (Sprint 4)
+# Inventário genômico e fenotípico — compatibilidade e lacunas
 
 Gerado por `biogen inventory report` a partir do inventário local e do catálogo, sem rede. Fonte genômica: ENA/EMBL-EBI (metadados INSDC); cada linha é rastreável às accessions no JSON do relatório.
 
@@ -34,7 +34,7 @@ Cultivares nomeadas: 4. Tabela com as 40 de maior volume de dados; a matriz comp
 | RB867515 | RB867515 | 1 | RNA-Seq (TRANSCRIPTOMIC) 1 | 0 | não | sim | 1 | 0 |
 
 ## 4. Compatibilidade
-Genótipo = montagem ou corrida de genoma amplo (WGS, WXS, GBS, RAD-Seq) com origem GENOMIC; AMPLICON (dirigido, muitas vezes microbioma) não conta. Expressão = RNA-Seq ou miRNA-Seq com origem TRANSCRIPTOMIC. Par comparável = genótipo e observação curada verificada da mesma característica, unidade e base (seca e fresca separadas).
+Genótipo = montagem ou corrida de genoma amplo (WGS, WXS, GBS, RAD-Seq) com origem GENOMIC; AMPLICON (sequenciamento dirigido, não genoma amplo) não conta. Expressão = RNA-Seq ou miRNA-Seq com origem TRANSCRIPTOMIC. Par comparável = genótipo e observação curada verificada da mesma característica, unidade e base (seca e fresca separadas).
 
 | Indicador | Cultivares |
 |---|---|
@@ -58,7 +58,7 @@ Títulos do catálogo que citam um código de cultivar: 2.
 - Prefixo IAC (Brasil): 0 — nenhuma.
 - Prefixo CTC (Brasil): 0 — nenhuma.
 
-## 6. Decisão para a Sprint 5
+## 6. Decisão para o baseline
 Pares comparáveis: **1**. Elegível para baseline: **sim** — há pares comparáveis: baseline possível na Sprint 5, sujeito a volume suficiente e validação independente.
 
 ## Ressalvas

@@ -10,7 +10,8 @@ import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 
-_MISSING_PREFIXES = ("missing", "unknown")
+# prefixos do vocabulário de ausência do INSDC (aceitam grafias reais como "not applicaple")
+_MISSING_PREFIXES = ("missing", "unknown", "not applic", "not provid", "not collect")
 _MISSING_EXACT = frozenset(
     {
         "not collected",
@@ -32,6 +33,12 @@ _MISSING_EXACT = frozenset(
         "cana-de-acucar",
         "cana de acucar",
         "energy cane",
+        "hybrid cultivar",
+        # material misturado não identifica um clone (revisão científica R-06, R-07)
+        "pool",
+        "pooled",
+        "bulk",
+        "mix",
     }
 )
 _PREFIX = re.compile(r"^(sugar ?cane cultivar|cultivar|cv\.?|var\.)\s+")
@@ -39,6 +46,11 @@ MAX_WORDS = 6  # acima disso o campo é descrição livre, não nome
 _EPITHETS = frozenset({"officinarum", "spontaneum", "robustum", "barberi", "sinense", "edule"})
 _SPECIES = re.compile(r"^(saccharum\b|s\.\s)")
 _CROSS = re.compile(r"\sx\s|×")
+_SEPARATORS = re.compile(r"[\s/,;+&]+")
+_CODE_GROUP = re.compile(r"[A-Z]+\d+")
+SHORT_NAME = 4  # chave só de letras com até 4 caracteres: sigla ou prefixo de série (R-06)
+# Nomes curtos aceitos só após revisão humana (versionado; vazio até haver revisão).
+REVIEWED_SHORT_NAMES: frozenset[str] = frozenset()
 _TAXON_CULTIVAR = re.compile(r"^Saccharum hybrid cultivar (.+)$")
 _TOKEN = re.compile(r"[A-Z0-9]+")
 MIN_CODE = 4
@@ -93,12 +105,16 @@ def classify(text: str | None) -> tuple[CultivarClass, str | None]:
     low = _PREFIX.sub("", _plain(text or "").strip().casefold())
     if _is_missing(low):
         return CultivarClass.MISSING, None
-    if _CROSS.search(low) or sum(is_code(cultivar_key(t)) for t in low.split()) > 1:
+    tokens = [t for t in _SEPARATORS.split(low) if t]
+    codes = sum(is_code(cultivar_key(t)) for t in tokens)
+    if _CROSS.search(low) or codes > 1 or len(_CODE_GROUP.findall(cultivar_key(low))) > 1:
         return CultivarClass.COMPOSITE, None
     if _SPECIES.match(low) or low in _EPITHETS:
         return CultivarClass.SPECIES, None
     key = cultivar_key(low)
     if not key or key.isdigit() or len(low.split()) > MAX_WORDS:
+        return CultivarClass.UNRESOLVED, None
+    if key.isalpha() and len(key) <= SHORT_NAME and key not in REVIEWED_SHORT_NAMES:
         return CultivarClass.UNRESOLVED, None
     return CultivarClass.NAMED, key
 

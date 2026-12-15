@@ -20,6 +20,10 @@ REPORT = {"cultivars": {k: {"genotype": i % 4 != 0, "assemblies": [], "runs": {}
                         for i, k in enumerate(KEYS)}}  # fmt: skip
 
 
+CONTEXT = {"cycle": "planta", "age_months": 12, "irrigation": "não", "site": "s",
+           "year": 2020, "replicates": 4, "trial": "t"}  # fmt: skip
+
+
 def _flat(d: dict[str, Any]) -> dict[str, Any]:
     trait, unit, basis = d["group"]
     return {
@@ -30,6 +34,7 @@ def _flat(d: dict[str, Any]) -> dict[str, Any]:
         "publication": d["publication"],
         "value": 1.0,
         "verified": d["verified"],
+        **(CONTEXT if d["context"] else {}),
     }
 
 
@@ -39,6 +44,7 @@ obs_st = st.fixed_dictionaries(
         "group": st.sampled_from(GROUPS),
         "publication": st.sampled_from([f"pub{i}" for i in range(6)]),
         "verified": st.booleans(),
+        "context": st.booleans(),
     }
 ).map(_flat)
 obs_list = st.lists(obs_st, max_size=120)
@@ -58,12 +64,23 @@ def test_assess_is_deterministic_and_order_free(
     assert assess(REPORT, obs, markers) == assess(REPORT, shuffled, sorted(markers))
 
 
+def _group(o: dict[str, Any]) -> tuple[str, str, str]:
+    return (o["trait"], o["unit"], o["basis"])
+
+
 @given(obs_list, obs_list, markers_st, markers_st)
 def test_more_evidence_never_closes_an_open_gate(
     obs: list[dict[str, Any]], extra: list[dict[str, Any]], markers: set[str], more: set[str]
 ) -> None:
+    """INV-35 (v2): marcadores novos e cultivares novas no grupo nunca fecham o gate.
+
+    Nova observação de cultivar já presente pode revelar que ela não é exclusiva de uma
+    publicação e fechar uma dobra: isso é correto e fica fora da monotonia.
+    """
+    present = {(_group(o), o["cultivar_key"]) for o in obs if o["verified"]}
+    new = [o for o in extra if o["verified"] and (_group(o), o["cultivar_key"]) not in present]
     before = assess(REPORT, obs, markers)
-    after = assess(REPORT, obs + [o for o in extra if o["verified"]], markers | more)
+    after = assess(REPORT, obs + new, markers | more)
     assert passing(before) <= passing(after)
     assert before["decision"]["train"] <= after["decision"]["train"]
     for b, a in zip(before["groups"], after["groups"], strict=False):
@@ -102,3 +119,24 @@ def test_dry_and_fresh_are_never_pooled(obs: list[dict[str, Any]], markers: set[
             and (o["trait"], o["unit"], o["basis"]) == (g["trait"], g["unit"], g["basis"])
         }
         assert g["cultivars_with_phenotype"] == len(expected)
+
+
+def _dense() -> list[dict[str, Any]]:
+    genotyped = [k for i, k in enumerate(KEYS) if i % 4 != 0]
+    return [
+        _flat({"cultivar_key": k, "group": GROUPS[0], "publication": f"pub{i % 3}",
+               "verified": True, "context": True})
+        for i, k in enumerate(genotyped)
+    ]  # fmt: skip
+
+
+@given(st.lists(obs_st, max_size=30), markers_st)
+def test_open_gate_stays_open_with_new_cultivars_and_markers(
+    extra: list[dict[str, Any]], more: set[str]
+) -> None:
+    base = _dense()
+    markers = set(KEYS)
+    assert assess(REPORT, base, markers)["decision"]["train"] is True
+    present = {(_group(o), o["cultivar_key"]) for o in base}
+    new = [o for o in extra if o["verified"] and (_group(o), o["cultivar_key"]) not in present]
+    assert assess(REPORT, base + new, markers | more)["decision"]["train"] is True

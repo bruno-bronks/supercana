@@ -58,9 +58,16 @@ audit    : seq RECORD
 
 **Sprint 5 (gate de baseline)**
 - INV-33 assess(R, O, M) = assess(R, π(O), M) para toda permutação π; input_sha256 = sha256(canon(R, sort(O), sort(M)))
-- INV-34 train ⇒ ∃ g • |elig(g)| ≥ 30 ∧ |pub(g)| ≥ 3 ∧ |dobras(g)| ≥ 2 ∧ |elig(g) ∩ M| ≥ 30; elig(g) só com observação verificada e genótipo; dry nunca agregado com fresh
-- INV-35 O ⊆ O′ ∧ M ⊆ M′ (O′ \ O verificadas) ⇒ passa(g, O, M) ⇒ passa(g, O′, M′)
+- INV-34 train ⇒ ∃ g • |elig(g)| ≥ 30 ∧ |pub(g)| ≥ 3 ∧ |dobras(g)| ≥ 2 ∧ |elig(g) ∩ M| ≥ 30 ∧ |elig(g) ∩ ctx(g)| ≥ 30; elig(g) só com observação verificada e genótipo; dry nunca agregado com fresh
+- INV-35 (v2) M ⊆ M′ ∧ O′ \ O só com cultivares ausentes do grupo ⇒ passa(g, O, M) ⇒ passa(g, O′, M′); dobra = publicação com ≥ 10 cultivares exclusivas; contexto de ensaio obrigatório
 - INV-36 assess(R, O ⁀ O, M).groups = assess(R, O, M).groups (repetir fonte não cria independência)
+
+**Sprint 6 (hipóteses e priorização)**
+- INV-37 validate(H) ⇒ ∀ h ∈ H • ∀ r ∈ evidence(h) • r ∈ catálogo ∪ inventário; ∃ h inválida ⇒ registro rejeitado inteiro
+- INV-38 class(h) = associação ⇒ |pubs(h)| ≥ 2; (documentado ∨ associação) ∧ pubs(h) ≠ ∅ ⇒ "só título" ∈ incerteza(h); validação experimental ⇒ status = accepted ∧ revisor = humano
+- INV-39 status = accepted ⇒ revisor = humano; status = reviewed-ia ⇔ revisor = ia (para estes dois estados); proposed ⇒ revisor = none; enumerados comparados sem normalização
+- INV-40 prioritize(R, s) = prioritize(π(R), s); 1 ≤ p5 ≤ p95 ≤ n; 1 ≤ média ≤ n; 0 ≤ P(top k) ≤ 1
+- INV-41 x′ᵢ(c) ≥ xᵢ(c) ∧ demais fixos ⇒ posto_iguais(c, x′) ≤ posto_iguais(c, x)
 
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.

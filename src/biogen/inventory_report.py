@@ -23,6 +23,15 @@ EXPRESSION = frozenset({"RNA-Seq", "miRNA-Seq"})
 GENOMIC, TRANSCRIPTOMIC = "GENOMIC", "TRANSCRIPTOMIC"
 LINKED_KINDS = ("sample", "read_run", "assembly")
 BRAZIL_PREFIXES = ("RB", "SP", "IAC", "CTC")
+# Prefixo seguido de dígito; IAC inclui a série IACSP (revisão científica R-27).
+_BRAZIL = {p: re.compile(rf"{p}(SP)?\d" if p == "IAC" else rf"{p}\d") for p in BRAZIL_PREFIXES}
+
+
+def brazil_program(key: str) -> str | None:
+    """Programa brasileiro da chave (RB, SP, IAC, CTC) ou None; um só critério no projeto."""
+    return next((p for p, rx in _BRAZIL.items() if rx.match(key)), None)
+
+
 MATRIX_ROWS = 40
 NO_TRAIN = (
     "nenhum par genótipo × fenótipo comparável: não treinar modelo preditivo "
@@ -164,7 +173,7 @@ def build_report(inv: Inventory, catalog: Iterable[Mapping[str, object]]) -> dic
             "traits_without_observations": sorted(set(UNITS) - observed_traits),
             "records_without_cultivar": dict(sorted(without.items())),
         },
-        "brazil": {p: [k for k in cultivars if re.match(rf"{p}\d", k)] for p in BRAZIL_PREFIXES},
+        "brazil": {p: [k for k in cultivars if brazil_program(k) == p] for p in BRAZIL_PREFIXES},
         "decision": {
             "comparable_pairs": pairs,
             "baseline_eligible": pairs > 0,
@@ -187,7 +196,7 @@ def _cell(items: Iterable[str]) -> str:
 def render_markdown(rep: Mapping[str, Any]) -> str:
     snap, summ, gaps = rep["snapshot"], rep["summary"], rep["gaps"]
     lines = [
-        "# Inventário genômico e fenotípico — compatibilidade e lacunas (Sprint 4)",
+        "# Inventário genômico e fenotípico — compatibilidade e lacunas",
         "",
         "Gerado por `biogen inventory report` a partir do inventário local e do catálogo, "
         "sem rede. Fonte genômica: ENA/EMBL-EBI (metadados INSDC); cada linha é "
@@ -237,7 +246,8 @@ def render_markdown(rep: Mapping[str, Any]) -> str:
         "",
         "## 4. Compatibilidade",
         "Genótipo = montagem ou corrida de genoma amplo (WGS, WXS, GBS, RAD-Seq) com origem "
-        "GENOMIC; AMPLICON (dirigido, muitas vezes microbioma) não conta. Expressão = RNA-Seq "
+        "GENOMIC; AMPLICON (sequenciamento dirigido, não genoma amplo) não conta. "
+        "Expressão = RNA-Seq "
         "ou miRNA-Seq com origem TRANSCRIPTOMIC. Par comparável = genótipo e observação curada "
         "verificada da mesma característica, unidade e base (seca e fresca separadas).",
         "",
@@ -265,7 +275,7 @@ def render_markdown(rep: Mapping[str, Any]) -> str:
     dec = rep["decision"]
     lines += [
         "",
-        "## 6. Decisão para a Sprint 5",
+        "## 6. Decisão para o baseline",
         f"Pares comparáveis: **{dec['comparable_pairs']}**. Elegível para baseline: "
         f"**{'sim' if dec['baseline_eligible'] else 'não'}** — {dec['reason']}.",
         "",

@@ -25,10 +25,12 @@ uv run biogen ask --query "fiber content QTL"   # GraphRAG: citações com evid�
 uv run python scripts/benchmark_search.py      # benchmark comparativo (reports/benchmark-sprint3.json)
 BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen ingest ena --kind all   # metadados ENA de Saccharum (rede)
 uv run biogen inventory observe --file curadoria.jsonl   # observações curadas com evidência
-uv run biogen inventory report   # compatibilidade e lacunas (docs/reports/inventory-sprint4.md)
-uv run biogen baseline assess    # gate de suficiência e decisão (docs/reports/baseline-decision-sprint5.md)
+uv run biogen inventory report   # compatibilidade e lacunas (docs/reports/inventory-sprint6.md)
+uv run biogen baseline assess    # gate de suficiência e decisão (docs/reports/baseline-decision-v2.md)
+uv run biogen hypotheses check   # valida data/hypotheses/registry.jsonl contra catálogo e inventário
+uv run biogen prioritize         # alvos de curadoria sob incerteza (docs/reports/priorities-sprint6.md)
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 5 (gate de baseline: decisão de não treinar); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 6 (hipóteses, incerteza e revisão científica); ver [docs/STATUS.md](docs/STATUS.md).

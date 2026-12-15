@@ -19,7 +19,7 @@ from biogen.inventory import (
     _now,
     parse_observations,
 )
-from biogen.inventory_report import _cell, build_report, render_markdown
+from biogen.inventory_report import _cell, brazil_program, build_report, render_markdown
 
 PUB = "pub:doi:10.1/a"
 
@@ -127,3 +127,33 @@ def test_markdown_defaults_for_missing_harvest_and_negative_decision(inv: Invent
     md = render_markdown(rep)
     assert "| sample | 1 | — | `—` |" in md
     assert "Elegível para baseline: **não** — " in md
+
+
+@pytest.mark.parametrize(
+    ("key", "program"),
+    [
+        ("RB867515", "RB"),
+        ("SP803280", "SP"),
+        ("IACSP933046", "IAC"),
+        ("IAC911099", "IAC"),
+        ("CTC4", "CTC"),
+        ("RB", None),
+        ("SPONT10", None),
+        ("SPXYZ", None),
+        ("IACSPX", None),
+        ("XRB867515", None),
+    ],
+)
+def test_brazil_program_single_criterion(key: str, program: str | None) -> None:
+    assert brazil_program(key) == program
+
+
+def test_markdown_lists_several_brazilian_keys(inv: Inventory) -> None:
+    rows = [
+        {"sample_accession": f"SAMN{i}", "tax_id": "1", "cultivar": c}
+        for i, c in enumerate(["RB72454", "RB867515", "SP80-3280"])
+    ]
+    load(inv, "sample", rows)
+    md = render_markdown(build_report(inv, []))
+    assert "- Prefixo RB (Brasil): 2 — RB72454, RB867515." in md
+    assert "- Prefixo SP (Brasil): 1 — SP803280." in md

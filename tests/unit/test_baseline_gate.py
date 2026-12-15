@@ -10,6 +10,7 @@ import pytest
 from biogen.baseline_gate import (
     MAX_PRIORITIES,
     MIN_CULTIVARS,
+    NO_CONTEXT,
     NO_MARKERS,
     NO_TRAIN,
     TRAIN,
@@ -36,12 +37,22 @@ def report(n: int, **kw: Any) -> dict[str, Any]:
     return {"cultivars": {f"C{i:03d}": cultivar(**kw) for i in range(n)}}
 
 
+CONTEXT = {"cycle": "planta", "age_months": 12, "irrigation": "não", "site": "s",
+           "year": 2020, "replicates": 4, "trial": "t"}  # fmt: skip
+
+
 def ob(
-    key: str, pub: str, group: tuple[str, str, str] = BIO, *, verified: bool = True
+    key: str,
+    pub: str,
+    group: tuple[str, str, str] = BIO,
+    *,
+    verified: bool = True,
+    context: bool = True,
 ) -> dict[str, Any]:
     trait, unit, basis = group
-    return {"cultivar_key": key, "trait": trait, "unit": unit, "basis": basis,
+    base = {"cultivar_key": key, "trait": trait, "unit": unit, "basis": basis,
             "publication": pub, "value": 1.0, "verified": verified}  # fmt: skip
+    return {**base, **(CONTEXT if context else {})}
 
 
 def spread(n: int, pubs: int, group: tuple[str, str, str] = BIO) -> list[dict[str, Any]]:
@@ -64,10 +75,11 @@ def test_empty_inventory_means_do_not_train_with_numeric_reasons() -> None:
         "outcome": NO_TRAIN,
         "reasons": [
             "trait:biomass (t/ha/yr, dry): 0/30 cultivares com genótipo e fenótipo; "
-            "0/3 publicações; 0/2 dobras; 0/30 com marcadores",
+            "0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio",
             "trait:cellulose (%, dry): 0/30 cultivares com genótipo e fenótipo; "
-            "0/3 publicações; 0/2 dobras; 0/30 com marcadores",
+            "0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio",
             NO_MARKERS,
+            NO_CONTEXT,
         ],
     }
     assert [(g["trait"], g["primary"], g["passes"]) for g in rec["groups"]] == [
@@ -98,7 +110,14 @@ def test_sufficient_data_opens_the_gate() -> None:
         "publications": 3,
         "folds": 3,
         "cultivars_with_markers": 30,
-        "checks": {"cultivars": True, "publications": True, "folds": True, "markers": True},
+        "cultivars_with_context": 30,
+        "checks": {
+            "cultivars": True,
+            "publications": True,
+            "folds": True,
+            "markers": True,
+            "context": True,
+        },
         "passes": True,
     }
     assert rec["decision"] == {"train": True, "outcome": TRAIN, "reasons": []}
@@ -107,7 +126,7 @@ def test_sufficient_data_opens_the_gate() -> None:
 @pytest.mark.parametrize(
     ("n", "pubs", "markers", "failed"),
     [
-        (29, 3, 30, ["cultivars", "markers"]),  # marcadas ⊆ elegíveis
+        (29, 3, 30, ["cultivars", "markers", "context"]),  # marcadas e contexto ⊆ elegíveis
         (30, 2, 30, ["publications"]),
         (30, 3, 29, ["markers"]),
     ],
@@ -120,15 +139,29 @@ def test_each_threshold_is_inclusive_and_independent(
     assert g["passes"] is False
 
 
-def test_folds_need_two_publications_with_five_cultivars() -> None:
-    obs = [ob(f"C{i:03d}", "big") for i in range(26)]
-    obs += [ob("C026", "a"), ob("C027", "b"), ob("C028", "c"), ob("C029", "d")]
+def test_folds_count_only_cultivars_exclusive_to_the_publication() -> None:
+    obs = [ob(f"C{i:03d}", "big") for i in range(20)]
+    obs += [ob(f"C{i:03d}", "second") for i in range(20, 30)]
+    obs += [ob("C000", "third")]
     g = bio(assess(report(30), obs, keys(30)))
-    assert (g["publications"], g["folds"]) == (5, 1)
+    assert (g["publications"], g["folds"], g["passes"]) == (3, 2, True)
+    obs.append(ob("C020", "big"))  # C020 deixa de ser exclusiva de "second": 9 < 10
+    g = bio(assess(report(30), obs, keys(30)))
+    assert (g["publications"], g["folds"]) == (3, 1)
     assert [k for k, ok in g["checks"].items() if not ok] == ["folds"]
-    obs[-4:] = [ob(f"C{i:03d}", "second") for i in range(25, 30)]
-    g = bio(assess(report(30), obs, keys(30)))
-    assert (g["folds"], g["checks"]["publications"]) == (2, False)
+
+
+def test_context_is_required_per_cultivar() -> None:
+    obs = spread(30, 3)
+    obs[0] = ob("C000", "pub0", context=False)
+    obs[1] = {**ob("C001", "pub1"), "trial": ""}
+    rec = assess(report(30), obs, keys(30))
+    g = bio(rec)
+    assert g["cultivars_with_context"] == 28
+    assert [k for k, ok in g["checks"].items() if not ok] == ["context"]
+    assert NO_CONTEXT not in rec["decision"]["reasons"]
+    no_ctx = assess(report(30), [ob("C000", "p", context=False)], keys(30))
+    assert no_ctx["decision"]["reasons"][-1] == NO_CONTEXT
 
 
 def test_unverified_fresh_and_ungenotyped_never_count() -> None:
@@ -190,10 +223,10 @@ def test_fingerprint_ignores_order_and_tracks_content() -> None:
 
 def test_markdown_states_decision_reasons_and_tables() -> None:
     md = render_markdown(assess(report(2, assemblies=1), []))
-    assert md.startswith("# Decisão de baseline preditivo (Sprint 5)\n")
+    assert md.startswith("# Decisão de baseline preditivo (protocolo v2)\n")
     assert "**não treinar** (treinar: não)." in md
     assert f"- {NO_MARKERS}" in md
-    assert "| trait:biomass (t/ha/yr, dry) | sim | 0 | 0 | 0 | 0 | 0 | não |" in md
+    assert "| trait:biomass (t/ha/yr, dry) | sim | 0 | 0 | 0 | 0 | 0 | 0 | não |" in md
     assert "| C000 | 1 | não | 0 |" in md
     assert md.endswith("\n")
     open_md = render_markdown(assess(report(30), spread(30, 3), keys(30)))

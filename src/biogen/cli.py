@@ -1,4 +1,5 @@
-"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory|baseline`.
+"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory|baseline|
+hypotheses|prioritize`.
 
 Saída sempre JSON em stdout.
 """
@@ -10,7 +11,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from biogen import __version__, baseline_gate
+from biogen import __version__, baseline_gate, hypotheses, prioritize
 from biogen.audit import AuditLog
 from biogen.budget import Ledger
 from biogen.cache import QueryCache, cache_key
@@ -97,12 +98,23 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--graph-limit", type=int, default=DEFAULT_GRAPH_LIMIT)
     ask.add_argument("--no-cache", action="store_true")
     _add_inventory(sub)
+    _add_evidence(sub)
+    return p
+
+
+def _add_evidence(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     bl = sub.add_parser("baseline", help="gate de suficiência e decisão de baseline (Sprint 5)")
     bsub = bl.add_subparsers(dest="baseline_cmd", required=True)
     ba = bsub.add_parser("assess", help="avalia o gate e grava a decisão (sem rede, sem treino)")
-    ba.add_argument("--json-out", default="reports/baseline-sprint5.json")
-    ba.add_argument("--md-out", default="docs/reports/baseline-decision-sprint5.md")
-    return p
+    ba.add_argument("--json-out", default="reports/baseline-v2.json")
+    ba.add_argument("--md-out", default="docs/reports/baseline-decision-v2.md")
+    hy = sub.add_parser("hypotheses", help="registro de hipóteses (Sprint 6)")
+    hsub = hy.add_subparsers(dest="hypotheses_cmd", required=True)
+    hc = hsub.add_parser("check", help="valida o registro contra catálogo e inventário")
+    hc.add_argument("--file", default="data/hypotheses/registry.jsonl")
+    pr = sub.add_parser("prioritize", help="alvos de curadoria sob incerteza (Sprint 6)")
+    pr.add_argument("--json-out", default="reports/priorities-sprint6.json")
+    pr.add_argument("--md-out", default="docs/reports/priorities-sprint6.md")
 
 
 def _add_ena(isub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -120,8 +132,8 @@ def _add_inventory(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -
     ob = vsub.add_parser("observe", help="registra observações curadas (JSONL)")
     ob.add_argument("--file", required=True)
     rr = vsub.add_parser("report", help="relatório de compatibilidade e lacunas (sem rede)")
-    rr.add_argument("--json-out", default="reports/inventory-sprint4.json")
-    rr.add_argument("--md-out", default="docs/reports/inventory-sprint4.md")
+    rr.add_argument("--json-out", default="reports/inventory-sprint6.json")
+    rr.add_argument("--md-out", default="docs/reports/inventory-sprint6.md")
 
 
 def _per_page(value: str) -> int:
@@ -266,6 +278,65 @@ def _baseline(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _hypotheses(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        text = Path(args.file).read_text(encoding="utf-8")
+        with (
+            Inventory(Path(settings.inventory_path)) as inv,
+            Catalog(Path(settings.catalog_path)) as catalog,
+        ):
+            pubs = {publication_ref(r)[0] for r in catalog.dump()}
+            accessions = {(k, r["accession"]) for k in ena.KINDS for r in inv.records(k)}
+        items = hypotheses.validate(hypotheses.parse(text), pubs, accessions)
+    except hypotheses.HypothesisError as exc:
+        _emit({"status": "invalid", "error": str(exc)})
+        return EXIT_CONFIG
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    _emit({"status": "valid", **hypotheses.summary(items)})
+    return EXIT_OK
+
+
+def _prioritize(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        with (
+            Inventory(Path(settings.inventory_path)) as inv,
+            Catalog(Path(settings.catalog_path)) as catalog,
+        ):
+            rec = prioritize.prioritize(build_report(inv, catalog.dump()))
+        for out, text in (
+            (Path(args.json_out), json.dumps(rec, ensure_ascii=False, indent=2) + "\n"),
+            (Path(args.md_out), prioritize.render_markdown(rec)),
+        ):
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
+        with AuditLog(Path(settings.audit_path)) as audit:
+            audit.append(
+                f"prioritize-{rec['input_sha256'][:12]}",
+                "prioritize.completed",
+                {
+                    "input_sha256": rec["input_sha256"],
+                    "seed": rec["method"]["seed"],
+                    "samples": rec["method"]["samples"],
+                    "stable_top": rec["stable_top"],
+                },
+            )
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    _emit(
+        {
+            "status": "completed",
+            "json": args.json_out,
+            "markdown": args.md_out,
+            "candidates": rec["candidates"],
+            "stable_top": rec["stable_top"],
+        }
+    )
+    return EXIT_OK
+
+
 def _catalog(_args: argparse.Namespace, settings: Settings) -> int:
     with Catalog(Path(settings.catalog_path)) as catalog:
         _emit(dict(catalog.stats()))
@@ -402,6 +473,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "ask": _ask,
         "inventory": _inventory,
         "baseline": _baseline,
+        "hypotheses": _hypotheses,
+        "prioritize": _prioritize,
     }
     return handlers[args.cmd](args, settings)
 

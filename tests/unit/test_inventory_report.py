@@ -217,7 +217,7 @@ def test_markdown_has_sections_caveats_and_attribution(inv: Inventory) -> None:
         "## 3. Matriz por cultivar",
         "## 4. Compatibilidade",
         "## 5. Lacunas",
-        "## 6. Decisão para a Sprint 5",
+        "## 6. Decisão para o baseline",
         "## Ressalvas",
     ):
         assert heading in md

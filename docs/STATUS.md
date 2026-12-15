@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **5 (baseline preditivo somente se dados suficientes)**, com o critério de aceite atendido: decisão auditável de não treinar ([reports/baseline-decision-sprint5.md](reports/baseline-decision-sprint5.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **6 (otimização de hipóteses, incerteza e revisão científica)**, com o critério de aceite proposto atendido: registro com 6 hipóteses reais validadas, priorização reproduzível com incerteza ([reports/priorities-sprint6.md](reports/priorities-sprint6.md)) e revisão científica com todos os achados tratados ([reports/scientific-review-sprint6.md](reports/scientific-review-sprint6.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -270,6 +270,32 @@ Publicação (2026-12-15, autorizada pelo responsável): commit a87a1a8 enviado 
 
 Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
+### 2026-12-15 — Sprint 6: hipóteses, incerteza e revisão científica
+Especificação: [specs/hypotheses-uncertainty-review.md](specs/hypotheses-uncertainty-review.md); ADR-0015. Sem rede. O roadmap não traz critério de aceite para esta sprint; o critério foi proposto na especificação: (1) registro com ≥ 3 hipóteses reais, (2) priorização reproduzível com incerteza, (3) revisão científica com todos os achados tratados. "Otimização" aqui é escolher o que investigar primeiro, não otimização genética.
+
+Entregas:
+- `hypotheses`: registro JSONL versionado (`data/hypotheses/registry.jsonl`) com classe (documentado, associação, hipótese, validação experimental), evidência resolvível (`pub:` no catálogo ou `ena:<tipo>:<accession>` no inventário), incerteza de vocabulário fixo, refutação, status e revisor. A IA chega no máximo a `reviewed-ia`; `accepted` exige revisor `humano`. Campos enumerados são comparados exatamente (um teste adversarial achou `"humano "` aceito por aparar espaços; corrigido). Validação atômica (INV-37…39). CLI `biogen hypotheses check`.
+- `prioritize`: ordena as cultivares com genótipo (metadado) por evidência genômica, expressão, programa brasileiro e literatura. A incerteza dos pesos é medida com 2000 amostras Dirichlet de semente fixa: posto médio, intervalo 5–95% e P(top 10). Critérios constantes ficam fora da amostragem, e o relatório mede a correlação de Spearman entre genômica e expressão (INV-40, INV-41). CLI `biogen prioritize`. Não é previsão de fenótipo.
+- Revisão científica pelo subagente `scientific-validator` (R-01…R-34; cerca de 85 mil tokens do subagente) e tabela de tratamento do autor no mesmo relatório.
+- Protocolo do gate v2 (R-11…R-19): dobra conta só cultivares exclusivas da publicação, `MIN_FOLD_CULTIVARS` 5 → 10, contexto de ensaio obrigatório (ciclo, idade, irrigação, local, ano, repetições, ensaio), unidade de análise e regra de vitória pré-registradas. O relatório v1 da Sprint 5 fica como histórico.
+- Classificador de cultivar revisado (R-06, R-07, R-09): chave só alfabética de até 4 letras vira `unresolved` (lista de revisão humana vazia); termos genéricos ("hybrid cultivar", "pool", "not applic…") viram ausência; separadores e múltiplos grupos código-número viram `composite`. Critério Brasil único (`brazil_program`, R-27). Ameaça T31 (referência forjada, autoaceite por IA ou lavagem de classe no registro).
+
+Resultados reais (sem rede; brutos ENA reprocessados com `ena-replay`, idempotente: segunda passada sem mudanças):
+- Reclassificação: 137 amostras, 106 corridas e 1 montagem mudaram. Cultivares nomeadas 1412 → 1337; com genótipo (metadado) 343 → 338; com expressão 292 → 283. RB, VMC, USDA, SOXZ, LEHU, UBA, POOL, HYBRIDCULTIVAR e NOTAPPLICAPLE deixaram de ser cultivares ([reports/inventory-sprint6.md](reports/inventory-sprint6.md); o de Sprint 4 fica como histórico).
+- Gate v2 ([reports/baseline-decision-v2.md](reports/baseline-decision-v2.md); `input_sha256` 80afa82f…9a5f): **não treinar**. 0/30 cultivares com genótipo e fenótipo, 0 marcadores, 0 observações com contexto de ensaio.
+- Priorização ([reports/priorities-sprint6.md](reports/priorities-sprint6.md); entradas 8dd8de20…585f): 338 candidatas; top 10 estável (P ≥ 0,9): SP803280, LAPURPLE, R570, GT42, KQ228, SP701143, ROC22. Spearman genômica × expressão = 0,242. Critério literatura inativo (constante).
+- Registro: 6 hipóteses (3 documentado, 3 hipótese; 3 `reviewed-ia`, 3 `proposed`; nenhuma aceita, pois falta revisão humana).
+- Resultado negativo: a suposição "AMPLICON é sobretudo microbioma" foi refutada nos dados (131 de 1167 são METAGENOMIC; 1033 GENOMIC). Registrada em H-005; o texto do relatório de inventário foi corrigido.
+- Conflito registrado: LAPURPLE aparece como S. officinarum e S. spontaneum (H-006).
+
+Mutação (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`; logs `reports/mutmut-sprint6*.log`). A primeira rodada deixou 145 mutantes não mortos (119 sobreviventes e 26 timeouts), 102 deles em `prioritize` (Markdown, hash e campos exatos). Lacunas reais ganharam testes (`tests/unit/test_prioritize_exact.py` com valores conferidos à mão e Markdown dourado `tests/fixtures/priorities_golden.md`; mensagens exatas em `test_hypotheses.py`; dois códigos iniciados por dígito em `test_cultivar.py`; lista Brasil em `test_inventory_exact.py`). Sobreviventes e timeouts foram rodados de novo em série. Resultado: hypotheses 323/323 (100%), inventory_report 669/670 (99,9%), baseline_gate 468/470 (99,6%), cultivar 143/146 (97,9%), prioritize 455/471 (96,6%); **total 2058/2080 (98,9%)**. Os 22 restantes: 2 laços infinitos detectados por timeout e 20 equivalentes (escala de pesos e da exponencial não muda Dirichlet nem postos; peso em critério constante; Σ(b − my) = 0 na covariância; `zip` estrito com séries de tamanho igual; `ensure_ascii=None` e `"UTF-8"`; padrões de `max` em dicionário vazio; `find_codes` com n = 0; título vazio trocado por chave alfabética curta que o classificador nunca gera).
+
+Gates finais da Sprint 6 (`reports/check-20261215T175815Z.json`): **805 testes aprovados**, cobertura 99,97%, ruff, mypy (112 arquivos), bandit 0 (B311 justificado: gerador com semente para amostragem reprodutível, sem uso criptográfico), pip-audit 0 e SBOM gerado.
+
+Segurança: nenhuma vulnerabilidade nova de dependência. Achado e corrigido pelos testes adversariais: revisor `"humano "` (com espaço) aceitava hipótese. Referências forjadas (`pub:` e `ena:` inexistentes), lavagem de título como fato e texto de injeção no registro são rejeitados ou tratados como dado inerte.
+
+Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão (o subagente de revisão reportou cerca de 85 mil tokens).
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -284,4 +310,6 @@ Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não men
 
 8. Sprint 5: o gate só abre com (a) curadoria humana de fenótipos com fonte para ≥ 30 cultivares genotipadas em ≥ 3 publicações e (b) uma fonte local de marcadores com licença compatível. Revisar os limites do protocolo na Sprint 6 (nova versão se mudarem).
 
-Próxima tarefa: Sprint 6, após aprovação do responsável.
+9. Sprint 6: revisão humana das hipóteses H-001…H-006 (só humano aceita); lista revisada de nomes curtos; descritor colado a código (IJ76418APINKSTALK, R-09 parcial); conflito cultivar × táxon (R-08); níveis de evidência por profundidade (R-02); léxico do grafo v2 com novo benchmark (R-31…R-34); esquema de observação v2 com contexto de ensaio e método analítico.
+
+Próxima tarefa: Sprint 7, após aprovação do responsável.

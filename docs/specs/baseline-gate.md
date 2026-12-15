@@ -14,7 +14,24 @@ Roadmap: "baseline preditivo somente se dados suficientes; aceite: validação i
 - `observations`: `Inventory.observations()`; só as com `verified = true` contam.
 - `markers`: chaves de cultivar com matriz de marcadores local e versionada. **Hoje nenhuma fonte de marcadores está implementada**: o valor é sempre vazio. Metadado ENA indica que existe sequência, não que exista genótipo chamado; chamar variantes em cana poliploide exige baixar leituras e um pipeline revisado (fora do escopo e do orçamento local).
 
-## Protocolo pré-registrado (versão 1)
+## Protocolo vigente: versão 2 (Sprint 6, pré-registrada antes de haver dado elegível)
+Motivo: revisão científica da Sprint 6 (`docs/reports/scientific-review-sprint6.md`, R-11 a R-18). A decisão "não treinar" não muda (0 observações, 0 marcadores). A v1 abaixo fica registrada como substituída; nada nela foi editado.
+
+| Mudança v1 → v2 | Regra v2 | Achado |
+|---|---|---|
+| vazamento por cultivar | validação leave-one-publication-out **agrupada por publicação e cultivar**: toda cultivar presente na publicação de teste sai do treino; dobra = publicação com ≥ `MIN_FOLD_CULTIVARS` cultivares elegíveis **exclusivas** dela no grupo; leave-one-cultivar-out só como análise secundária | R-11 |
+| contexto do ensaio | campos obrigatórios por observação: `cycle` (planta, soca n), `age_months`, `irrigation`, `site`, `year`, `replicates`, `trial`; check `context` = ≥ 30 cultivares elegíveis com ao menos uma observação completa. O esquema atual de observação (Sprint 4) **não tem** esses campos: na v2 nenhuma observação atual é elegível até o esquema v2 de observação | R-12, R-18 |
+| unidade de análise | cultivar × publicação × ambiente; média dentro da publicação, ponderada pelo n informado; nenhuma publicação domina o treino sem ponderação declarada | R-13 |
+| Spearman por dobra | `MIN_FOLD_CULTIVARS` 5 → 10 (com n = 5 o ρ só assume passos de 0,1; com n = 10 o passo fica ≈ 0,012: justificativa combinatória); Spearman principal sobre as previsões agrupadas de todas as dobras | R-14 |
+| marcadores | matriz aceita só com dosagem ou presença/ausência declarada, fração de ausentes e pipeline versionados, e registro de que a accession sequenciada é o mesmo clone fenotipado; os números serão fixados na especificação de marcadores antes de qualquer uso | R-15 |
+| regra de vitória | RMSE menor que o da média do treino em ≥ 2/3 das dobras **e** Spearman agrupado com IC 95% por bootstrap acima de 0; reportar também o RMSE após centralizar pela média da publicação de teste (separa ambiente de genótipo). Limites de engenharia, sem calibração | R-16 |
+| método de celulose | observações de `trait:cellulose` só se agrupam com o mesmo método analítico, de vocabulário controlado revisado por humano (a criar com a curadoria); até lá o campo `method` é registrado e conferido no treino | R-17 |
+| independência por ensaio | o mesmo `trial` em várias publicações conta uma vez; aplicado quando o esquema v2 de observação existir (o check `context` já exige `trial`) | R-18 |
+| pisos | 30 cultivares, 3 publicações, 2 dobras mantidos como pisos provisórios, sem calibração empírica; não ajustar depois de ver resultados | R-19 |
+
+Monotonia (INV-35, v2): marcadores novos e cultivares novas no grupo nunca fecham um gate aberto. Nova observação de cultivar já presente pode revelar que ela não é exclusiva de uma publicação e fechar uma dobra: isso é desejado.
+
+## Protocolo pré-registrado (versão 1 — substituída pela v2)
 Limites provisórios: são decisões de engenharia conservadoras, **não** derivadas de literatura, e ficam sujeitos à revisão científica da Sprint 6. Mudar um limite exige nova versão do protocolo.
 
 | Parâmetro | Valor | Motivo |
@@ -46,7 +63,7 @@ Prioridades de curadoria: cultivares com `genotype = true` e sem observação ve
 ## Invariantes
 - INV-33 assess é determinístico e puro: mesma entrada ⇒ mesmo registro; `input_sha256` = SHA-256 do JSON canônico de (report, observations, markers ordenados); independente da ordem das observações.
 - INV-34 train ⇒ ∃ g • g passa; observação não verificada nunca conta; base dry nunca agregada com fresh.
-- INV-35 monotonia: acrescentar observação verificada ou marcador nunca fecha um gate aberto; remover nunca abre.
+- INV-35 monotonia (v1): acrescentar observação verificada ou marcador nunca fecha um gate aberto; remover nunca abre. Na v2, ver a regra acima.
 - INV-36 independência: repetir observações da mesma publicação não aumenta |publicações| nem |dobras|.
 
 ## Saídas

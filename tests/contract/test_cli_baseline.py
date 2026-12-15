@@ -38,7 +38,7 @@ def test_assess_writes_decision_files_and_audit(
     rec = json.loads(js.read_text("utf-8"))
     assert rec["input_sha256"] == out["input_sha256"]
     assert rec["decision"] == out["decision"]
-    assert md.read_text("utf-8").startswith("# Decisão de baseline preditivo (Sprint 5)")
+    assert md.read_text("utf-8").startswith("# Decisão de baseline preditivo (protocolo v2)")
     [event] = [json.loads(x) for x in (env / "a.jsonl").read_text("utf-8").splitlines()]
     assert event["run_id"] == f"baseline-{out['input_sha256'][:12]}"
     assert event["event"] == "baseline.assessed"

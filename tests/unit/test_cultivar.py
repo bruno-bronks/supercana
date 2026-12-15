@@ -3,6 +3,8 @@
 import pytest
 
 from biogen.cultivar import (
+    REVIEWED_SHORT_NAMES,
+    SHORT_NAME,
     CultivarClass,
     classify,
     cultivar_key,
@@ -115,3 +117,55 @@ def test_word_limit_is_inclusive() -> None:
 def test_codes_join_at_most_three_tokens() -> None:
     assert find_codes("R 86 7", {"R867"}) == {"R867"}
     assert find_codes("R 8 6 7", {"R867"}) == set()
+
+
+@pytest.mark.parametrize(
+    ("raw", "cls"),
+    [
+        # revisão científica da Sprint 6: grafias reais do ENA
+        ("RB", C.UNRESOLVED),  # prefixo de série (R-06)
+        ("VMC", C.UNRESOLVED),
+        ("USDA", C.UNRESOLVED),
+        ("S.B.", C.UNRESOLVED),
+        ("Uba", C.UNRESOLVED),  # nome curto: só com revisão humana
+        ("Pool", C.MISSING),
+        ("Pooled", C.MISSING),
+        ("bulk", C.MISSING),
+        ("Hybrid cultivar", C.MISSING),  # R-07
+        ("not applicaple", C.MISSING),
+        ("not provided by submitter", C.MISSING),
+        ("IJ 76-477 IJ 76-447 on pot", C.COMPOSITE),  # R-09
+        ("BS 3058/BSN 3058", C.COMPOSITE),
+        ("Co 93009, CoC 671", C.COMPOSITE),
+        ("SP80-3280;RB867515", C.COMPOSITE),
+    ],
+)
+def test_review_regressions(raw: str, cls: CultivarClass) -> None:
+    assert classify(raw) == (cls, None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "key"),
+    [
+        ("Badila", "BADILA"),
+        ("Narenga", "NARENGA"),
+        ("LA Purple", "LAPURPLE"),
+        ("IACSP93-3046", "IACSP933046"),
+        ("Zhongzhe No.2", "ZHONGZHENO2"),
+        ("ROC22", "ROC22"),
+    ],
+)
+def test_review_keeps_legitimate_names(raw: str, key: str) -> None:
+    assert classify(raw) == (C.NAMED, key)
+
+
+def test_reviewed_short_names_start_empty() -> None:
+    assert frozenset() == REVIEWED_SHORT_NAMES
+    assert SHORT_NAME == 4
+    assert classify("Badil") == (C.NAMED, "BADIL")  # 5 letras
+    assert classify("Bad1") == (C.NAMED, "BAD1")  # código com dígito
+
+
+def test_two_digit_first_codes_are_composite() -> None:
+    # dois códigos que começam por dígito formam chave com um só grupo letra-dígito
+    assert classify("1234a 5678b") == (CultivarClass.COMPOSITE, None)
