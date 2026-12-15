@@ -247,7 +247,7 @@ Publicação (2026-12-15, autorizada pelo responsável): commit 6102768 enviado 
 Custos: rede usada só na ENA (gratuita, autorizada, 5 requisições na coleta). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
 ### 2026-12-15 — Sprint 5: gate de suficiência e decisão de baseline
-Commit desta sessão. Especificação: [specs/baseline-gate.md](specs/baseline-gate.md); ADR-0014. Sem rede.
+Commit a87a1a8. Especificação: [specs/baseline-gate.md](specs/baseline-gate.md); ADR-0014. Sem rede.
 
 Escolha de escopo: o aceite permite "validação independente ou decisão de não treinar". Com 0 observações fenotípicas, a sprint seguiu o caminho conservador: protocolo pré-registrado, gate implementado e decisão registrada. A curadoria fenotípica não foi feita por Claude sozinho (T29: a veracidade do trecho exige revisão humana) e ficou como pendência.
 
@@ -265,6 +265,8 @@ Mutação (`baseline_gate`; logs `reports/mutmut-sprint5*.log`): a primeira roda
 Gates finais da Sprint 5 (`reports/check-20261215T152823Z.json`): **679 testes aprovados**, cobertura 99,97%, ruff, mypy (104 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
 
 Segurança: nenhuma vulnerabilidade nova. Testes adversariais: fonte repetida não cria independência, trecho adulterado é excluído, massa fresca não preenche alvo de base seca.
+
+Publicação (2026-12-15, autorizada pelo responsável): commit a87a1a8 enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49576652012).
 
 Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
