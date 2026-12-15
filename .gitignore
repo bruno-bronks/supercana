@@ -24,6 +24,6 @@ var/
 *.db
 *.log
 # relatórios e artefatos gerados
-reports/
+/reports/
 graphify-out/
 mutants/

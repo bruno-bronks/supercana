@@ -49,6 +49,13 @@ audit    : seq RECORD
 - INV-26 get(key(x)) ∈ {⊥, answer(x)}; x ≠ x′ ⇒ key(x) ≠ key(x′) (a menos de colisão SHA-256); sha256(value) ≠ value_sha ⇒ get = ⊥; |cache| ≤ max_entries
 - INV-27 answer(q) ⇒ chamadas_externas′ = chamadas_externas ∧ spent′ = spent
 
+**Sprint 4 (inventário genômico e fenotípico)**
+- INV-28 url(k) = https://www.ebi.ac.uk/ena/portal/api/search?… com k ∈ KINDS ∧ fields(k) ⊆ FIELDS(k) ∧ ∀ f ∈ fields(k) • f ∉ *_ftp ∪ *_aspera ∪ *_galaxy; put(raw) precede parse(raw)
+- INV-29 ∀ r ∈ parse(k, b) • accession(r) ∈ L(regex_k) ∧ |campo| ≤ 500; |ok| + |quarentena| = |linhas|; upsert(parse(b)) ∘ upsert(parse(b)) = upsert(parse(b))
+- INV-30 classe(x) ∈ {missing, composite, species, unresolved} ⇒ key(x) = ⊥; key(x) = key(y) ⇔ alnum(upper(nfkd(x))) = alnum(upper(nfkd(y))); variants(k) = {x | key(x) = k}
+- INV-31 add(B) ⇒ ∀ o ∈ B • pub(o) ∈ catálogo ∧ trecho(o) ≠ ∅ ∧ trait(o) ∈ léxico ∧ unit(o) ∈ U(trait(o)) ∧ base(o) ∈ {dry, fresh}; ∃ o ∈ B inválida ⇒ observações′ = observações
+- INV-32 report(I, C) = report(I, π(C)); par(c, t, u, b) ⇒ genótipo(c) ∧ ∃ o verificada • (trait, unit, base)(o) = (t, u, b); base dry nunca agregada com fresh
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.

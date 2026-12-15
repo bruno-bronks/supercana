@@ -16,3 +16,10 @@ Camadas raw imutável → staging/quarentena → curated. Licença desconhecida:
 - Títulos iguais com DOIs diferentes continuam separados por desenho (INV-12): artigo × dataset no figshare e artigo × capítulo de livro são obras distintas.
 - Corpus do benchmark congelado em `benchmarks/sprint3/corpus.jsonl` (153 linhas, SHA-256 `7d96b7ec…9d955`, metadados CC0). Contém id OpenAlex, DOI, PMID, título, ano, tipo, licença dos metadados e URL de origem. Não contém resumo.
 - `var/cache.sqlite` (cache de respostas) é derivado e descartável.
+
+## Sprint 4
+- Fonte genômica: ENA Portal API, só metadados (ADR-0013). Coleta de 2026-12-14 para `tax_tree(4546)`: 151 táxons, 831 estudos, 8308 amostras, 8623 corridas e 39 montagens; nenhuma quarentena. Brutos em `data/raw/ena/` (SHA-256 no relatório).
+- Inventário em `var/inventory.sqlite` (`BIOGEN_INVENTORY_PATH`): coletas, registros, quarentena e observações curadas. Derivado e reprodutível pelo `ingest ena-replay`; fora do Git.
+- O campo `cultivar` é texto livre: 1412 chaves nomeadas, 106 delas com mais de uma grafia; 3347 amostras sem cultivar identificada. Regras em [specs/genomic-phenotypic-inventory.md](specs/genomic-phenotypic-inventory.md).
+- Observações fenotípicas: formato JSONL de curadoria humana; nenhuma registrada até agora. Nenhum valor é extraído ou criado pelo assistente.
+- Relatório versionado: [reports/inventory-sprint4.md](reports/inventory-sprint4.md). O JSON completo (`reports/inventory-sprint4.json`) é gerado e fica fora do Git.

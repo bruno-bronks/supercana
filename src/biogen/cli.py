@@ -1,4 +1,7 @@
-"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask`. Saída sempre JSON em stdout."""
+"""CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory`.
+
+Saída sempre JSON em stdout.
+"""
 
 import argparse
 import json
@@ -21,12 +24,22 @@ from biogen.graphrag import (
     answer,
     cache_payload,
 )
+from biogen.ingest import ena
+from biogen.ingest.ena_service import ENA_LIMITS, EnaContext, ingest_ena, replay_ena
 from biogen.ingest.http import HttpError, HttpLimits, SafeHttpClient
 from biogen.ingest.openalex import API_HOST
 from biogen.ingest.raw_store import RawStore, RawStoreError
 from biogen.ingest.service import IngestContext, ingest_openalex, replay_raw
-from biogen.kg import GraphError
-from biogen.kg_build import LEXICON_VERSION, build_graph, mentions_are_grounded
+from biogen.inventory import Inventory, InventoryError, parse_observations
+from biogen.inventory_report import build_report, render_markdown
+from biogen.kg import EntityType, GraphError
+from biogen.kg_build import (
+    LEXICON,
+    LEXICON_VERSION,
+    build_graph,
+    mentions_are_grounded,
+    publication_ref,
+)
 from biogen.kg_query import query_mentions
 from biogen.kg_store import load as kg_load
 from biogen.kg_store import read_meta
@@ -61,6 +74,7 @@ def _parser() -> argparse.ArgumentParser:
     oa.add_argument("--per-page", type=_per_page, default=10)
     rp = isub.add_parser("replay", help="reprocessa raw armazenado (sem rede)")
     rp.add_argument("--raw", required=True)
+    _add_ena(isub)
     cat = sub.add_parser("catalog", help="consultas ao catálogo")
     csub = cat.add_subparsers(dest="catalog_cmd", required=True)
     csub.add_parser("stats")
@@ -82,7 +96,27 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--depth", type=int, default=DEFAULT_DEPTH)
     ask.add_argument("--graph-limit", type=int, default=DEFAULT_GRAPH_LIMIT)
     ask.add_argument("--no-cache", action="store_true")
+    _add_inventory(sub)
     return p
+
+
+def _add_ena(isub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    en = isub.add_parser("ena", help="metadados ENA de Saccharum (rede; ADR-0013)")
+    en.add_argument("--kind", required=True, choices=[*ena.KINDS, "all"])
+    er = isub.add_parser("ena-replay", help="reprocessa bruto ENA armazenado (sem rede)")
+    er.add_argument("--kind", required=True, choices=list(ena.KINDS))
+    er.add_argument("--raw", required=True)
+
+
+def _add_inventory(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    inv = sub.add_parser("inventory", help="inventário genômico e fenotípico (Sprint 4)")
+    vsub = inv.add_subparsers(dest="inventory_cmd", required=True)
+    vsub.add_parser("stats")
+    ob = vsub.add_parser("observe", help="registra observações curadas (JSONL)")
+    ob.add_argument("--file", required=True)
+    rr = vsub.add_parser("report", help="relatório de compatibilidade e lacunas (sem rede)")
+    rr.add_argument("--json-out", default="reports/inventory-sprint4.json")
+    rr.add_argument("--md-out", default="docs/reports/inventory-sprint4.md")
 
 
 def _per_page(value: str) -> int:
@@ -93,7 +127,7 @@ def _per_page(value: str) -> int:
 
 
 def _ingest(args: argparse.Namespace, settings: Settings) -> int:
-    if args.ingest_cmd == "openalex" and not settings.ingest_network_enabled:
+    if args.ingest_cmd in {"openalex", "ena"} and not settings.ingest_network_enabled:
         _emit(
             {
                 "status": "denied",
@@ -102,6 +136,8 @@ def _ingest(args: argparse.Namespace, settings: Settings) -> int:
         )
         return EXIT_NETWORK_OFF
     store = RawStore(Path(settings.raw_dir))
+    if args.ingest_cmd in {"ena", "ena-replay"}:
+        return _ingest_ena(args, settings, store)
     with (
         Catalog(Path(settings.catalog_path)) as catalog,
         AuditLog(Path(settings.audit_path)) as audit,
@@ -120,6 +156,69 @@ def _ingest(args: argparse.Namespace, settings: Settings) -> int:
             return EXIT_FAIL
     _emit(report)
     return EXIT_OK if report["status"] == "completed" else EXIT_FAIL
+
+
+def _ingest_ena(args: argparse.Namespace, settings: Settings, store: RawStore) -> int:
+    with (
+        Inventory(Path(settings.inventory_path)) as inv,
+        AuditLog(Path(settings.audit_path)) as audit,
+    ):
+        ctx = EnaContext(store, inv, audit)
+        try:
+            if args.ingest_cmd == "ena-replay":
+                reports = [replay_ena(args.kind, args.raw, ctx=ctx)]
+            else:
+                client = SafeHttpClient(frozenset({ena.API_HOST}), limits=ENA_LIMITS)
+                kinds = ena.KINDS if args.kind == "all" else (args.kind,)
+                reports = [ingest_ena(k, client=client, ctx=ctx) for k in kinds]
+        except (HttpError, PolicyViolation, RawStoreError, OSError) as exc:
+            _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+            return EXIT_FAIL
+    ok = all(r["status"] == "completed" for r in reports)
+    _emit({"status": "completed" if ok else "failed", "harvests": reports})
+    return EXIT_OK if ok else EXIT_FAIL
+
+
+def _inventory(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        with (
+            Inventory(Path(settings.inventory_path)) as inv,
+            Catalog(Path(settings.catalog_path)) as catalog,
+        ):
+            rows = catalog.dump()
+            if args.inventory_cmd == "stats":
+                _emit({"status": "completed", **inv.stats()})
+                return EXIT_OK
+            if args.inventory_cmd == "observe":
+                batch = parse_observations(Path(args.file).read_text(encoding="utf-8"))
+                pubs = {publication_ref(r)[0] for r in rows}
+                traits = {t.entity_id for t in LEXICON if t.type is EntityType.TRAIT}
+                added = inv.add_observations(batch, pubs, traits)
+                _emit({"status": "completed", "read": len(batch), "inserted": added})
+                return EXIT_OK
+            rep = build_report(inv, rows)
+        for out, text in (
+            (Path(args.json_out), json.dumps(rep, ensure_ascii=False, indent=2) + "\n"),
+            (Path(args.md_out), render_markdown(rep)),
+        ):
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
+        _emit(
+            {
+                "status": "completed",
+                "json": args.json_out,
+                "markdown": args.md_out,
+                "summary": rep["summary"],
+                "decision": rep["decision"],
+            }
+        )
+        return EXIT_OK
+    except InventoryError as exc:
+        _emit({"status": "error", "error": str(exc)})
+        return EXIT_CONFIG
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
 
 
 def _catalog(_args: argparse.Namespace, settings: Settings) -> int:
@@ -256,6 +355,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "kg": _kg,
         "search": _search,
         "ask": _ask,
+        "inventory": _inventory,
     }
     return handlers[args.cmd](args, settings)
 

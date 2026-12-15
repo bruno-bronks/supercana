@@ -23,8 +23,11 @@ uv run biogen kg export --format graphml --out var/kg.graphml
 uv run biogen search --query "lignin structure" --mode hybrid --k 5   # lexical|vector|hybrid
 uv run biogen ask --query "fiber content QTL"   # GraphRAG: citações com evidência ou abstenção (com cache)
 uv run python scripts/benchmark_search.py      # benchmark comparativo (reports/benchmark-sprint3.json)
+BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen ingest ena --kind all   # metadados ENA de Saccharum (rede)
+uv run biogen inventory observe --file curadoria.jsonl   # observações curadas com evidência
+uv run biogen inventory report   # compatibilidade e lacunas (docs/reports/inventory-sprint4.md)
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 3 (busca híbrida, GraphRAG, cache e orçamento); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 4 (inventário genômico e fenotípico); ver [docs/STATUS.md](docs/STATUS.md).

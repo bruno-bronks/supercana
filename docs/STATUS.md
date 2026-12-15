@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **3 (busca híbrida, GraphRAG, roteamento/cache/orçamento)**, com o critério de aceite atendido: benchmark comparativo real (`reports/benchmark-sprint3.json`). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **4 (inventário genômico e fenotípico)**, com o critério de aceite atendido: relatório real de compatibilidade e lacunas ([reports/inventory-sprint4.md](reports/inventory-sprint4.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -210,6 +210,40 @@ Publicação (2026-12-14, autorizada pelo responsável): commits 06c085b e 55600
 
 Custos: rede usada só na ingestão OpenAlex (gratuita e autorizada). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
+### 2026-12-15 — Sprint 4: inventário genômico e fenotípico
+Commit desta sessão. Especificação: [specs/genomic-phenotypic-inventory.md](specs/genomic-phenotypic-inventory.md); ADR-0013 (ENA, só metadados; NCBI adiado). Rede liberada pelo responsável só para a ENA Portal API.
+
+Entregas:
+- `ingest.ena` e `ingest.ena_service`: busca `tax_tree(4546)` (gênero *Saccharum*) para taxon, study, sample, read_run e assembly; lista fechada de campos (nenhum campo de arquivo), accession validada por tipo, texto ≤ 500, corpo ≤ 20 MB, sem redirecionamento, 1 requisição por tipo com ≥ 1 s entre elas; bruto gravado com SHA-256 antes da interpretação; `ingest ena-replay` reprocessa sem rede (INV-28, INV-29).
+- `cultivar`: resolução conservadora (named, missing, composite, species, unresolved). Só caixa, acento e pontuação fundem grafias; cruzamentos, espécies, termos genéricos e descrições nunca viram cultivar (INV-30).
+- `inventory`: SQLite local com coletas, registros (detecção de mudança por SHA-256), quarentena e observações fenotípicas curadas: publicação do catálogo, trecho com SHA-256, unidade e base (seca/fresca) obrigatórias; lote atômico (INV-31).
+- `inventory_report`: matriz por cultivar (genótipo, expressão, literatura, observações), qualidade do campo cultivar, lacunas, recorte Brasil (RB, SP, IAC, CTC) e decisão para a Sprint 5 (INV-32). CLI `biogen ingest ena`, `biogen inventory stats|observe|report`; `BIOGEN_INVENTORY_PATH`.
+- Ameaças T26–T29 (metadados hostis, ligação falsa por nome, download inadvertido, valor fenotípico sem fonte).
+
+Coleta real (ENA, 2026-12-14; 0 quarentena em todos os tipos): taxon 151, study 831, sample 8308, read_run 8623, assembly 39. O replay do bruto de sample devolveu 8308 inalterados. Sequências (376 378) não foram baixadas.
+
+Correção durante a sprint: a primeira regra de genótipo contava corridas AMPLICON. As 120 corridas AMPLICON de SP80-3280 são METAGENOMIC (microbioma rotulado com a cultivar hospedeira). Genótipo passou a exigir montagem ou WGS/WXS/GBS/RAD-Seq com origem GENOMIC: cultivares com genótipo caíram de 1010 para 343. Expressão exige RNA-Seq/miRNA-Seq com origem TRANSCRIPTOMIC.
+
+Relatório real ([reports/inventory-sprint4.md](reports/inventory-sprint4.md)): 1412 cultivares nomeadas; 343 com genótipo; 292 com expressão; 1 com literatura no catálogo (SES208); **0 com observação fenotípica e 0 pares genótipo × fenótipo comparáveis**. Decisão: **não elegível para baseline**; não treinar modelo preditivo (docs/science.md, critério de parada). Sem cultivar: 3717 amostras, 3760 corridas e 19 montagens. 106 chaves têm mais de uma grafia de origem. Brasil: RB 9 chaves (inclui RB8677515, provável erro de digitação mantido separado), SP 8, CTC 3, IAC 0.
+
+Mutação (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`, sobreviventes rodados de novo em série; logs `reports/mutmut-sprint4*.log`). A primeira rodada deixou 351 mutantes não mortos. As lacunas reais ganharam testes (`test_ena_exact.py`, `test_inventory_exact.py`, `test_ena_service_exact.py`, Markdown dourado revisado em `tests/fixtures/inventory_report_golden.md`, limites em `test_cultivar.py`). Mais três rodadas em série.
+| Módulo | Mortos/total | Score | Sobreviventes restantes |
+|---|---|---|---|
+| cultivar | 133/136 | 97,8% | 3 equivalentes (`"XXXX"` não casa a regex do táxon; `range(0, …)` junta zero tokens; `i - n` só repete fatias já vistas) |
+| ingest.ena | 175/181 | 96,7% | 6 equivalentes (padrões `"XXXX"`/`None`/omitido nunca casam accession, tax_id ou nome de campo; codec `"UTF-8"`) |
+| ingest.ena_service | 181/181 | 100% | — |
+| inventory | 259/305 | 84,9% | 46 equivalentes: 31 de caixa SQL e chaves de `sqlite3.Row`; 14 renomeações de chave e 8 opções de `_canonical` que mudam só a impressão digital interna de modo consistente; `"UTF-8"`; `lastrowid or 1`; `or`→`and` em `_check` (classe não nomeada sempre vem com chave `None`) |
+| inventory_report | 664/665 | 99,8% | 1 equivalente (título padrão `"XXXX"` não tem código) |
+| **Total** | **1412/1468** | **96,2%** | todos os sobreviventes são equivalentes |
+
+Um mutante "suspicious" (`executescript(None)`) foi conferido à mão e falha. Lacunas reais cobertas: mensagens exatas de quarentena e erro, limites inclusivos (`MAX_FIELD`, `MAX_TEXT`, `tax_root`, 6 palavras, 3 tokens), resumo gravado em quarentena, `variety`, relógio em UTC, status `running`, característica do léxico sem unidade, trilha de auditoria exata (coleta, replay, falha de rede e de parsing), URL no manifesto do bruto, células e padrões do Markdown e a decisão negativa.
+
+Gates finais da Sprint 4 (`reports/check-20261215T143050Z.json`): **647 testes aprovados**, cobertura 99,97%, ruff, mypy (98 arquivos), bandit 0, pip-audit 0 e SBOM gerado.
+
+Segurança: nenhuma vulnerabilidade nova encontrada. Metadados hostis (instrução, SQL, Markdown, bidi) são guardados como texto inerte e escapados no relatório (testes adversariais e de propriedade). O `.gitignore` ignorava `docs/reports/` por engano (padrão `reports/` sem âncora); corrigido para `/reports/`.
+
+Custos: rede usada só na ENA (gratuita, autorizada, 5 requisições na coleta). Nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -220,4 +254,6 @@ Custos: rede usada só na ingestão OpenAlex (gratuita e autorizada). Nenhuma AP
 
 6. Sprint 3: conjunto de consultas separado (held-out) com julgamento humano de relevância; sinal de grafo ponderado (IDF por entidade) quando houver relações não textuais; embeddings densos só com autorização.
 
-Próxima tarefa: Sprint 4, após aprovação do responsável.
+7. Sprint 4: curadoria humana de observações fenotípicas (biomassa, fibra, lignina, base seca) com trecho e publicação; revisão das grafias próximas (ex.: RB8677515 × RB867515); mais literatura com códigos de cultivar; NCBI só com termos verificados e sem o e-mail do responsável; Semgrep/gitleaks no CI.
+
+Próxima tarefa: Sprint 5, após aprovação do responsável.
