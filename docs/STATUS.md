@@ -271,7 +271,7 @@ Publicação (2026-12-15, autorizada pelo responsável): commit a87a1a8 enviado 
 Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
 
 ### 2026-12-15 — Sprint 6: hipóteses, incerteza e revisão científica
-Especificação: [specs/hypotheses-uncertainty-review.md](specs/hypotheses-uncertainty-review.md); ADR-0015. Sem rede. O roadmap não traz critério de aceite para esta sprint; o critério foi proposto na especificação: (1) registro com ≥ 3 hipóteses reais, (2) priorização reproduzível com incerteza, (3) revisão científica com todos os achados tratados. "Otimização" aqui é escolher o que investigar primeiro, não otimização genética.
+Commit 45a292f. Especificação: [specs/hypotheses-uncertainty-review.md](specs/hypotheses-uncertainty-review.md); ADR-0015. Sem rede. O roadmap não traz critério de aceite para esta sprint; o critério foi proposto na especificação: (1) registro com ≥ 3 hipóteses reais, (2) priorização reproduzível com incerteza, (3) revisão científica com todos os achados tratados. "Otimização" aqui é escolher o que investigar primeiro, não otimização genética.
 
 Entregas:
 - `hypotheses`: registro JSONL versionado (`data/hypotheses/registry.jsonl`) com classe (documentado, associação, hipótese, validação experimental), evidência resolvível (`pub:` no catálogo ou `ena:<tipo>:<accession>` no inventário), incerteza de vocabulário fixo, refutação, status e revisor. A IA chega no máximo a `reviewed-ia`; `accepted` exige revisor `humano`. Campos enumerados são comparados exatamente (um teste adversarial achou `"humano "` aceito por aparar espaços; corrigido). Validação atômica (INV-37…39). CLI `biogen hypotheses check`.
@@ -295,6 +295,8 @@ Gates finais da Sprint 6 (`reports/check-20261215T175815Z.json`): **805 testes a
 Segurança: nenhuma vulnerabilidade nova de dependência. Achado e corrigido pelos testes adversariais: revisor `"humano "` (com espaço) aceitava hipótese. Referências forjadas (`pub:` e `ena:` inexistentes), lavagem de título como fato e texto de injeção no registro são rejeitados ou tratados como dado inerte.
 
 Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão (o subagente de revisão reportou cerca de 85 mil tokens).
+
+Publicação (2026-12-16, autorizada pelo responsável): commit 45a292f enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49854449488).
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
