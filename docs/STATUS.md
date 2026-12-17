@@ -299,7 +299,7 @@ Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não men
 Publicação (2026-12-16, autorizada pelo responsável): commit 45a292f enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49854449488).
 
 ### 2026-12-16 — Sprint 7: dashboard, API e contrato de integração
-Especificação: [specs/api-dashboard-export.md](specs/api-dashboard-export.md); ADR-0016. Sem rede externa (servidor só em loopback). O roadmap não traz critério de aceite; o proposto na especificação é: (1) API somente leitura com autenticação e contrato OpenAPI 3.1 conferido por teste, (2) painel com as seções do RF07 sem script nem recurso externo, (3) envelope de exportação versionado com esquema e verificação de integridade, (4) nenhuma transmissão para fora da máquina.
+Commit 964e19c. Especificação: [specs/api-dashboard-export.md](specs/api-dashboard-export.md); ADR-0016. Sem rede externa (servidor só em loopback). O roadmap não traz critério de aceite; o proposto na especificação é: (1) API somente leitura com autenticação e contrato OpenAPI 3.1 conferido por teste, (2) painel com as seções do RF07 sem script nem recurso externo, (3) envelope de exportação versionado com esquema e verificação de integridade, (4) nenhuma transmissão para fora da máquina.
 
 Decisões do responsável (2026-12-16): só biblioteca padrão (sem FastAPI nem dependência nova de execução); AgroShield sem descrição no repositório, então o contrato é neutro e nada da API dele foi presumido.
 
@@ -330,6 +330,8 @@ Gates finais da Sprint 7 (`reports/check-20261217T112952Z.json`): **1036 testes 
 Segurança: nenhuma vulnerabilidade nova de dependência (nenhuma dependência nova). Testes adversariais cobrem desvio de autenticação (9 variantes), token na consulta, cookie ou `x-api-key`, travessia de caminho, sobrescrita de método, XSS no painel, recursos externos, texto bruto na exportação e ausência de código de rede na exportação.
 
 Custos: nenhuma rede externa, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
+
+Publicação (2026-12-17, autorizada pelo responsável): commit 964e19c enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 50143697250).
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
