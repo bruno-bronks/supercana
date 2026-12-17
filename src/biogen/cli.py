@@ -1,5 +1,5 @@
 """CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory|baseline|
-hypotheses|prioritize`.
+hypotheses|prioritize|api|dashboard|export`.
 
 Saída sempre JSON em stdout.
 """
@@ -12,6 +12,10 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from biogen import __version__, baseline_gate, hypotheses, prioritize
+from biogen import api as api_mod
+from biogen import dashboard as dashboard_mod
+from biogen import export as export_mod
+from biogen import snapshot as snapshot_mod
 from biogen.audit import AuditLog
 from biogen.budget import Ledger
 from biogen.cache import QueryCache, cache_key
@@ -99,6 +103,7 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--no-cache", action="store_true")
     _add_inventory(sub)
     _add_evidence(sub)
+    _add_delivery(sub)
     return p
 
 
@@ -115,6 +120,24 @@ def _add_evidence(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     pr = sub.add_parser("prioritize", help="alvos de curadoria sob incerteza (Sprint 6)")
     pr.add_argument("--json-out", default="reports/priorities-sprint6.json")
     pr.add_argument("--md-out", default="docs/reports/priorities-sprint6.md")
+
+
+def _add_delivery(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    ap = sub.add_parser("api", help="API local somente leitura (Sprint 7; ADR-0016)")
+    asub = ap.add_subparsers(dest="api_cmd", required=True)
+    sv = asub.add_parser("serve", help="serve /v1 em loopback; exige BIOGEN_API_TOKEN")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8765)
+    db = sub.add_parser("dashboard", help="dashboard estático (Sprint 7; RF07)")
+    dsub = db.add_subparsers(dest="dashboard_cmd", required=True)
+    dsub.add_parser("build", help="gera HTML sem script").add_argument(
+        "--out", default="reports/dashboard.html"
+    )
+    ex = sub.add_parser("export", help="envelope de exportação v1, sem transmissão (Sprint 7)")
+    esub = ex.add_subparsers(dest="export_cmd", required=True)
+    esub.add_parser("bundle", help="grava o envelope em disco").add_argument(
+        "--out", default="reports/export-v1.json"
+    )
 
 
 def _add_ena(isub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -475,6 +498,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "baseline": _baseline,
         "hypotheses": _hypotheses,
         "prioritize": _prioritize,
+        "api": _api,
+        "dashboard": _dashboard,
+        "export": _export,
     }
     return handlers[args.cmd](args, settings)
 
@@ -497,6 +523,84 @@ def _route(args: argparse.Namespace, settings: Settings) -> int:
         decision, Ledger(settings.limits()), external_enabled=settings.external_api_enabled
     )
     _emit({**decision.as_dict(), "call_permitted": permitted})
+    return EXIT_OK
+
+
+def _api(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        api_mod.check_host(args.host)
+        token = api_mod.check_token(os.environ.get("BIOGEN_API_TOKEN"))
+    except ValueError as exc:
+        _emit({"status": "error", "error": str(exc)})
+        return EXIT_CONFIG
+    try:
+        snap = snapshot_mod.build(settings)
+        server = api_mod.make_server(snap, token, args.host, args.port)
+        with AuditLog(Path(settings.audit_path)) as audit:
+            audit.append(
+                f"api-{snap.snapshot_id[:12]}",
+                "api.started",
+                {"snapshot_id": snap.snapshot_id, "host": args.host, "port": args.port},
+            )
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    port = server.server_address[1]
+    url = f"http://{args.host}:{port}/v1/"
+    _emit({"status": "serving", "url": url, "snapshot_id": snap.snapshot_id})
+    sys.stdout.flush()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return EXIT_OK
+
+
+def _write(path: str, text: str) -> None:
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _dashboard(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        snap = snapshot_mod.build(settings)
+        _write(args.out, dashboard_mod.render(snap))
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    _emit({"status": "completed", "html": args.out, "snapshot_id": snap.snapshot_id})
+    return EXIT_OK
+
+
+def _export(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        snap = snapshot_mod.build(settings)
+        env = export_mod.envelope(snap, occurred_at=snap.built_at)
+        _write(args.out, json.dumps(env, ensure_ascii=False, indent=2) + "\n")
+        with AuditLog(Path(settings.audit_path)) as audit:
+            audit.append(
+                env["run_id"],
+                "export.written",
+                {
+                    "payload_sha256": env["payload_sha256"],
+                    "path": args.out,
+                    "schema_version": env["schema_version"],
+                },
+            )
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    _emit(
+        {
+            "status": "completed",
+            "json": args.out,
+            "payload_sha256": env["payload_sha256"],
+            "transmitted": False,
+        }
+    )
     return EXIT_OK
 
 

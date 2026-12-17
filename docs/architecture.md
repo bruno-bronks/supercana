@@ -4,7 +4,7 @@ Legenda: **[implementado]** existe em `src/` com testes; **[planejado]** ainda n
 ## Nível 1 — Contexto
 ```mermaid
 flowchart LR
-  P[Pesquisador] -->|CLI hoje / API futura| B[BioGen AI]
+  P[Pesquisador] -->|CLI, API local e dashboard| B[BioGen AI]
   C[Parceiro científico] -->|revisa hipóteses| B
   B -->|HTTPS allowlist| F[(Fontes públicas: PubMed, OpenAlex, GenBank…)]
   B -.->|opcional, orçamento > 0, autorizado| A[Claude API]
@@ -17,7 +17,8 @@ Fronteiras de confiança: TB1 Internet → ingestão; TB2 conteúdo externo → 
 ```mermaid
 flowchart TD
   CLI["CLI biogen [implementado]"] --> CORE
-  API["API FastAPI /v1 [planejado S7]"] --> CORE
+  API["API /v1 somente leitura, stdlib, loopback [implementado S7]"] --> CORE
+  DASH["Dashboard estático [implementado S7]"] --> CORE
   subgraph CORE["Núcleo Python (monólito modular)"]
     CFG[config] --> RT[router de modelos]
     RT --> BUD[budget/ledger]

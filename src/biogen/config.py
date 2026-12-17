@@ -31,7 +31,9 @@ _PATH_KEYS = {
     "BIOGEN_CACHE_PATH": "cache_path",
     "BIOGEN_INVENTORY_PATH": "inventory_path",
 }
-_KNOWN = {*_INT_KEYS, *_BOOL_KEYS, *_PATH_KEYS, "BIOGEN_MODEL_MAX_TIER"}
+# Segredos lidos direto do ambiente por quem os usa; nunca entram em Settings (repr, logs).
+_SECRET_KEYS = {"BIOGEN_API_TOKEN"}
+_KNOWN = {*_INT_KEYS, *_BOOL_KEYS, *_PATH_KEYS, *_SECRET_KEYS, "BIOGEN_MODEL_MAX_TIER"}
 
 
 @dataclass(frozen=True, slots=True)

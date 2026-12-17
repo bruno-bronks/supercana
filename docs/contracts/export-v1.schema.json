@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:biogen:supercana:export:v1",
+  "title": "Envelope de exportação v1 (integração futura; destino não definido)",
+  "description": "Gerado por `biogen export bundle`, sem transmissão. payload_sha256 = SHA-256 do JSON canônico do payload (chaves ordenadas, separadores ',' e ':', UTF-8 sem escape ASCII). Especificação: docs/specs/api-dashboard-export.md (INV-47).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "event_type", "producer", "run_id", "occurred_at", "payload_sha256", "payload"],
+  "properties": {
+    "schema_version": {"type": "string", "enum": ["1"]},
+    "event_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "event_type": {"type": "string", "enum": ["supercana.snapshot.exported"]},
+    "producer": {"type": "string", "enum": ["biogen"]},
+    "run_id": {"type": "string"},
+    "occurred_at": {"type": "string"},
+    "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot_id", "cultivars", "hypotheses", "priorities", "baseline", "caveats"],
+      "properties": {
+        "snapshot_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "cultivars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "genotype", "expression", "literature", "observations"],
+            "properties": {
+              "key": {"type": "string", "pattern": "^[A-Z0-9]+$"},
+              "genotype": {"type": "boolean"},
+              "expression": {"type": "boolean"},
+              "literature": {"type": "integer"},
+              "observations": {"type": "integer"}
+            }
+          }
+        },
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "class", "status", "reviewer", "statement", "evidence"],
+            "properties": {
+              "id": {"type": "string"},
+              "class": {"type": "string", "enum": ["documentado", "associação", "hipótese", "validação experimental"]},
+              "status": {"type": "string", "enum": ["proposed", "reviewed-ia", "accepted", "rejected"]},
+              "reviewer": {"type": "string", "enum": ["none", "ia", "humano"]},
+              "statement": {"type": "string"},
+              "evidence": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "priorities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input_sha256", "stable_top", "method"],
+          "properties": {
+            "input_sha256": {"type": "string"},
+            "stable_top": {"type": "array", "items": {"type": "string"}},
+            "method": {"type": "object"}
+          }
+        },
+        "baseline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input_sha256", "train", "outcome"],
+          "properties": {
+            "input_sha256": {"type": "string"},
+            "train": {"type": "boolean"},
+            "outcome": {"type": "string"}
+          }
+        },
+        "caveats": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

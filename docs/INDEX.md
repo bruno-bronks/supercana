@@ -3,7 +3,7 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0015 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0016 em docs/adr/
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
 - [context](context.md)
@@ -24,7 +24,9 @@
 - [hipóteses, incerteza e revisão (Sprint 6)](specs/hypotheses-uncertainty-review.md)
 - [priorização sob incerteza (Sprint 6)](reports/priorities-sprint6.md)
 - [revisão científica (Sprint 6)](reports/scientific-review-sprint6.md)
-- [api](api.md)
+- [api (desenho original)](api.md)
+- [API local, dashboard e exportação (Sprint 7)](specs/api-dashboard-export.md)
+- [contrato de exportação v1](contracts/export-v1.schema.json)
 - [operations](operations.md)
 - [roadmap](roadmap.md)
 - [STATUS](STATUS.md)

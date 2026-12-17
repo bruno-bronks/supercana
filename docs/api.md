@@ -1,3 +1,5 @@
 # Contratos propostos
 API futura /v1: GET /cultivars; GET /cultivars/{id}; GET /evidence/{id}; POST /research-runs (idempotency-key); GET /research-runs/{id}; GET /graph?entity_id=...; POST /queries; GET /runs/{id}/metrics. Erros RFC 9457, paginação por cursor, limites de tamanho e autorização. Não expor endpoint de shell.
 Eventos futuros: research.run.started/completed/failed; evidence.ingested/quarantined; budget.exceeded. Envelope: event_id, schema_version, run_id, occurred_at, payload_ref; consumidores idempotentes. Sem broker na Sprint 0. Gerar OpenAPI/AsyncAPI válidos e testes de contrato quando implementar; este arquivo é desenho, não contrato executável.
+
+Situação (Sprint 7, ADR-0016): implementada a parte somente leitura em `/v1`, só com biblioteca padrão, em loopback e com token portador; contrato executável em `src/biogen/openapi.json`, conferido por teste. `POST /research-runs` e `POST /queries` continuam só desenho (escrita, LLM, orçamento e idempotência). Eventos: só o envelope de exportação v1 (`docs/contracts/export-v1.schema.json`), sem broker nem transmissão. Especificação: [specs/api-dashboard-export.md](specs/api-dashboard-export.md).

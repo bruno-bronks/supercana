@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **6 (otimização de hipóteses, incerteza e revisão científica)**, com o critério de aceite proposto atendido: registro com 6 hipóteses reais validadas, priorização reproduzível com incerteza ([reports/priorities-sprint6.md](reports/priorities-sprint6.md)) e revisão científica com todos os achados tratados ([reports/scientific-review-sprint6.md](reports/scientific-review-sprint6.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **7 (dashboard, API e integração futura AgroShield)**, com o critério de aceite proposto atendido: API somente leitura local com contrato OpenAPI conferido em dados reais, painel estático sem script e envelope de exportação neutro verificável (especificação [specs/api-dashboard-export.md](specs/api-dashboard-export.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -298,6 +298,39 @@ Custos: nenhuma rede, nenhuma API paga; consumo de tokens do assistente não men
 
 Publicação (2026-12-16, autorizada pelo responsável): commit 45a292f enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 49854449488).
 
+### 2026-12-16 — Sprint 7: dashboard, API e contrato de integração
+Especificação: [specs/api-dashboard-export.md](specs/api-dashboard-export.md); ADR-0016. Sem rede externa (servidor só em loopback). O roadmap não traz critério de aceite; o proposto na especificação é: (1) API somente leitura com autenticação e contrato OpenAPI 3.1 conferido por teste, (2) painel com as seções do RF07 sem script nem recurso externo, (3) envelope de exportação versionado com esquema e verificação de integridade, (4) nenhuma transmissão para fora da máquina.
+
+Decisões do responsável (2026-12-16): só biblioteca padrão (sem FastAPI nem dependência nova de execução); AgroShield sem descrição no repositório, então o contrato é neutro e nada da API dele foi presumido.
+
+Entregas:
+- `snapshot`: instantâneo imutável montado na partida (inventário, catálogo, grafo, hipóteses, priorização, gate de baseline e métricas da trilha de auditoria). `snapshot_id` é o hash canônico dos hashes de entrada científicos; a auditoria fica fora do hash.
+- `api` + `biogen api serve`: `http.server` da biblioteca padrão, só GET/HEAD, 12 rotas `/v1`, token portador de `BIOGEN_API_TOKEN` (≥ 32 caracteres ASCII visíveis, comparação em tempo constante, nunca gravado em configuração, log ou auditoria), só endereço literal de loopback (IPv4 e IPv6), erros RFC 9457 `application/problem+json`, paginação por cursor canônico, cabeçalhos de segurança em toda resposta, `Server: biogen`, log JSON por requisição sem a consulta (INV-42…45).
+- `openapi.json` (OpenAPI 3.1) escrito à mão e conferido por um validador mínimo de JSON Schema nos testes de contrato.
+- `dashboard` + `biogen dashboard build`: HTML estático sem script, CSP `default-src 'none'` com hash do estilo, tudo escapado; seções busca, grafo, evidências, lacunas e custos (INV-46).
+- `export` + `biogen export bundle`: envelope v1 (`supercana.snapshot.exported`) com lista de campos permitidos, ressalvas e hash do conteúdo; só escreve em disco (`transmitted: false`); esquema em [contracts/export-v1.schema.json](contracts/export-v1.schema.json) (INV-47).
+- Ameaças T32 (acesso local e token), T33 (XSS no painel) e T34 (exfiltração pela exportação); fronteira TB6.
+
+Resultados reais (dados locais da Sprint 6, sem rede):
+- Instantâneo `snapshot_id` 42e5f742…8e6b: 1337 cultivares, 153 publicações, 6 hipóteses válidas; montagem em cerca de 2,8 s.
+- Contrato em dados reais: 1500 respostas (todas as cultivares e publicações) conformes ao OpenAPI, 0 erros; paginação completa devolve 1337 chaves únicas e ordenadas.
+- Ponta a ponta com servidor real em 127.0.0.1:8765 e token aleatório só no shell: todas as rotas 200 com token, 401 sem token, 405 em POST, 400 em cursor inválido, 404 em rota desconhecida; latência observada de cerca de 3 a 12 ms por requisição. O token não aparece no stderr nem em `var/audit.jsonl`.
+- Exportação real verificada (`verify` verdadeiro, 1337 cultivares); painel real com as 5 seções e nenhum `<script>`.
+
+Defeitos achados e corrigidos nesta sprint:
+- **Busca devolvia 500 no servidor real**: o índice léxico SQLite em memória era criado numa thread e usado nas threads do servidor (`ProgrammingError`). Correção: `check_same_thread=False` com trava, e teste com thread.
+- Alvo em forma absoluta (`http://evil.example/v1/metrics`) era aceito; agora só a forma de origem.
+- Requisição HTTP/0.9 recebia resposta sem cabeçalhos (sem os de segurança); agora é rejeitada com linha de status e cabeçalhos completos.
+- Cabeçalho `Server` com espaço sobrando; dica do painel sem `--query`.
+
+Mutação (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`; logs `reports/mutmut-sprint7*.log`). A primeira rodada deixou 312 mutantes não mortos. Parte era lacuna real e ganhou testes: mensagens exatas, limite de campos da consulta, cursor de todos os comprimentos, modo e arredondamento da busca, log JSON do servidor, `Connection: close`, `Content-Length` inválido, contrato servido por padrão, IPv6 sem pulo indevido, painel e exportação exatos (`tests/unit/test_api_exact.py`, `tests/unit/test_dashboard_exact.py`), e `build` com bases locais preenchidas e referência ENA de tipo errado. Os mutantes marcados como suspeitos vinham do instantâneo de teste montado na importação, que a mutação não atribui a nenhum teste; cada um foi rodado à mão em série com o subconjunto da Sprint 7 (a linha de base sem mutante passa). Resultado: api 776/812 (95,6%), dashboard 436/439 (99,3%), export 127/129 (98,4%), search 216/218 (99,1%), snapshot 213/217 (98,2%); **total 1768/1815 (97,4%)**. Os 47 restantes são equivalentes: 13 grafias de codec (`"UTF-8"`, `"ASCII"`); 4 `ensure_ascii=None`; 11 caixa de nome de cabeçalho HTTP (insensível por RFC 9110); 5 `server_version`/`sys_version` sobrepostos por `version_string`; 3 `request_version` no ramo HTTP/0.9 (a linha de status usa `protocol_version`); 7 valores falsos ou padrões iguais (`ok = None`, `head` sempre passado, `length` 1 → 2, preenchimento base64 tolerante com reconferência canônica, `quote` padrão, `check_same_thread=None`, norma nula impossível); 2 em `load_openapi` (`files(None)` resolve o pacote chamador; nome em caixa alta só é equivalente no NTFS, e o CI Linux o mataria); 2 escala do campo `ms` (tempo não observável em teste).
+
+Gates finais da Sprint 7 (`reports/check-20261217T112952Z.json`): **1036 testes aprovados**, cobertura 99,75%, ruff, mypy (129 arquivos), bandit 0 (um `assert` de B101 em `cli._api` foi trocado pelo valor devolvido por `check_token`), pip-audit 0 e SBOM gerado.
+
+Segurança: nenhuma vulnerabilidade nova de dependência (nenhuma dependência nova). Testes adversariais cobrem desvio de autenticação (9 variantes), token na consulta, cookie ou `x-api-key`, travessia de caminho, sobrescrita de método, XSS no painel, recursos externos, texto bruto na exportação e ausência de código de rede na exportação.
+
+Custos: nenhuma rede externa, nenhuma API paga; consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -314,4 +347,6 @@ Publicação (2026-12-16, autorizada pelo responsável): commit 45a292f enviado 
 
 9. Sprint 6: revisão humana das hipóteses H-001…H-006 (só humano aceita); lista revisada de nomes curtos; descritor colado a código (IJ76418APINKSTALK, R-09 parcial); conflito cultivar × táxon (R-08); níveis de evidência por profundidade (R-02); léxico do grafo v2 com novo benchmark (R-31…R-34); esquema de observação v2 com contexto de ensaio e método analítico.
 
-Próxima tarefa: Sprint 7, após aprovação do responsável.
+10. Sprint 7: descrição do AgroShield pelo responsável (eventos, transporte e autenticação) antes de qualquer integração; exposição fora do loopback exige TLS e OIDC; teste de carga com conexões lentas no CI Linux.
+
+Próxima tarefa: Sprint 8, após aprovação do responsável.

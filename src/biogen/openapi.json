@@ -1,0 +1,358 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BioGen AI — SuperCana, API local somente leitura",
+    "version": "1",
+    "description": "API local (loopback) somente leitura sobre um instantâneo imutável. Sem LLM, sem escrita. Especificação: docs/specs/api-dashboard-export.md; ADR-0016."
+  },
+  "servers": [{"url": "http://127.0.0.1:8765"}],
+  "security": [{"bearer": []}],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "security": [],
+        "responses": {
+          "200": {"description": "Vivo", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Health"}}}}
+        }
+      }
+    },
+    "/v1/cultivars": {
+      "get": {
+        "parameters": [
+          {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}},
+          {"name": "cursor", "in": "query", "schema": {"type": "string"}},
+          {"name": "genotype", "in": "query", "schema": {"type": "string", "enum": ["true", "false"]}}
+        ],
+        "responses": {
+          "200": {"description": "Página de cultivares", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CultivarPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/cultivars/{key}": {
+      "get": {
+        "parameters": [{"name": "key", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Z0-9]+$"}}],
+        "responses": {
+          "200": {"description": "Cultivar", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CultivarDetailEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/evidence/{pub_id}": {
+      "get": {
+        "parameters": [{"name": "pub_id", "in": "path", "required": true, "description": "Identificador da publicação com '/' codificado como %2F (ex.: pub:doi:10.1%2Fx)", "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Publicação com proveniência", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublicationEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/graph": {
+      "get": {
+        "parameters": [{"name": "entity_id", "in": "query", "required": true, "style": "form", "explode": true, "schema": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"type": "string", "minLength": 1, "maxLength": 200}}}],
+        "responses": {
+          "200": {"description": "Publicações que mencionam todas as entidades", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GraphEnvelope"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/search": {
+      "get": {
+        "parameters": [
+          {"name": "q", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1}},
+          {"name": "k", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10}},
+          {"name": "mode", "in": "query", "schema": {"type": "string", "enum": ["hybrid", "lexical", "vector"], "default": "hybrid"}}
+        ],
+        "responses": {
+          "200": {"description": "Resultados da busca local", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SearchResult"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/hypotheses": {
+      "get": {
+        "responses": {
+          "200": {"description": "Registro de hipóteses validado", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HypothesesEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/priorities": {
+      "get": {
+        "responses": {
+          "200": {"description": "Priorização sob incerteza", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PrioritiesEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/baseline": {
+      "get": {
+        "responses": {
+          "200": {"description": "Decisão do gate de baseline", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BaselineEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/gaps": {
+      "get": {
+        "responses": {
+          "200": {"description": "Lacunas do inventário", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GapsEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/metrics": {
+      "get": {
+        "responses": {
+          "200": {"description": "Custos e auditoria", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MetricsEnvelope"}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "responses": {
+          "200": {"description": "Este documento", "content": {"application/json": {"schema": {"type": "object", "required": ["openapi", "paths"]}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {"type": "http", "scheme": "bearer", "description": "Token de BIOGEN_API_TOKEN, só no cabeçalho Authorization"}
+    },
+    "responses": {
+      "Problem": {"description": "Erro RFC 9457", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "detail"],
+        "properties": {
+          "type": {"type": "string"},
+          "title": {"type": "string"},
+          "status": {"type": "integer"},
+          "detail": {"type": "string"}
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "api_version"],
+        "properties": {"status": {"type": "string", "enum": ["ok"]}, "api_version": {"type": "string"}}
+      },
+      "CultivarSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "variants", "samples", "assemblies", "runs", "genotype", "expression", "literature", "observations", "brazil_program"],
+        "properties": {
+          "key": {"type": "string"},
+          "variants": {"type": "array", "items": {"type": "string"}},
+          "samples": {"type": "integer"},
+          "assemblies": {"type": "integer"},
+          "runs": {"type": "integer"},
+          "genotype": {"type": "boolean"},
+          "expression": {"type": "boolean"},
+          "literature": {"type": "integer"},
+          "observations": {"type": "integer"},
+          "brazil_program": {"type": ["string", "null"]}
+        }
+      },
+      "CultivarPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "total", "items", "next_cursor"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "total": {"type": "integer"},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/CultivarSummary"}},
+          "next_cursor": {"type": ["string", "null"]}
+        }
+      },
+      "CultivarDetailEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {
+            "type": "object",
+            "required": ["key", "genotype", "expression", "detail"],
+            "properties": {"detail": {"type": "object", "required": ["variants", "species", "samples", "studies", "assemblies", "runs", "literature", "observations", "comparable"]}}
+          }
+        }
+      },
+      "Publication": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "year", "venue", "work_type", "doi", "pmid", "openalex_id", "source", "source_url", "content_license", "license_status", "metadata_license", "is_oa", "raw_sha256", "cited_by_hypotheses"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "year": {"type": ["integer", "null"]},
+          "venue": {"type": ["string", "null"]},
+          "work_type": {"type": ["string", "null"]},
+          "doi": {"type": ["string", "null"]},
+          "pmid": {"type": ["string", "null"]},
+          "openalex_id": {"type": ["string", "null"]},
+          "source": {"type": "string"},
+          "source_url": {"type": "string"},
+          "content_license": {"type": ["string", "null"]},
+          "license_status": {"type": ["string", "null"]},
+          "metadata_license": {"type": ["string", "null"]},
+          "is_oa": {"type": ["integer", "null"]},
+          "raw_sha256": {"type": "string"},
+          "cited_by_hypotheses": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "PublicationEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {"snapshot_id": {"type": "string"}, "data": {"$ref": "#/components/schemas/Publication"}}
+      },
+      "GraphEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {
+            "type": "object",
+            "required": ["query", "missing_entities", "note", "status", "results"],
+            "properties": {
+              "status": {"type": "string", "enum": ["answered", "no_results", "abstained"]},
+              "results": {"type": "array", "items": {"type": "object"}}
+            }
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "mode", "results"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "mode": {"type": "string", "enum": ["hybrid", "lexical", "vector"]},
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rank", "publication", "title", "score"],
+              "properties": {
+                "rank": {"type": "integer"},
+                "publication": {"type": "string"},
+                "title": {"type": "string"},
+                "score": {"type": "number"}
+              }
+            }
+          }
+        }
+      },
+      "HypothesesEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "items"],
+            "properties": {
+              "status": {"type": "string"},
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "statement", "class", "evidence", "uncertainty", "refutation", "status", "reviewer", "notes"],
+                  "properties": {
+                    "id": {"type": "string"},
+                    "statement": {"type": "string"},
+                    "class": {"type": "string", "enum": ["documentado", "associação", "hipótese", "validação experimental"]},
+                    "evidence": {"type": "array", "items": {"type": "string"}},
+                    "uncertainty": {"type": "array", "items": {"type": "string"}},
+                    "refutation": {"type": "string"},
+                    "status": {"type": "string", "enum": ["proposed", "reviewed-ia", "accepted", "rejected"]},
+                    "reviewer": {"type": "string", "enum": ["none", "ia", "humano"]},
+                    "notes": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PrioritiesEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {"type": "object", "required": ["method", "input_sha256", "candidates", "genomic_expression_spearman", "stable_top", "top"]}
+        }
+      },
+      "BaselineEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {"type": "object", "required": ["protocol", "input_sha256", "decision"]}
+        }
+      },
+      "GapsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary", "gaps", "caveats"],
+            "properties": {
+              "summary": {"type": "object"},
+              "gaps": {"type": "object", "required": ["genotype_without_phenotype", "traits_without_observations", "records_without_cultivar"]},
+              "caveats": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        }
+      },
+      "MetricsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "data"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["audit_events", "audit_events_by_type", "audit_chain_ok", "audit_first_invalid_line", "paid_llm_events", "external_api_enabled", "external_budget_micro_usd", "note", "snapshot_built_at"],
+            "properties": {
+              "audit_events": {"type": "integer"},
+              "audit_events_by_type": {"type": "object"},
+              "audit_chain_ok": {"type": "boolean"},
+              "audit_first_invalid_line": {"type": ["integer", "null"]},
+              "paid_llm_events": {"type": "integer"},
+              "external_api_enabled": {"type": "boolean"},
+              "external_budget_micro_usd": {"type": "integer"},
+              "note": {"type": "string"},
+              "snapshot_built_at": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

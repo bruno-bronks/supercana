@@ -1,5 +1,7 @@
 """Busca lexical (FTS5), vetorial esparsa e híbrida (RRF) — INV-23, INV-24."""
 
+import threading
+
 import pytest
 
 from biogen.search import (
@@ -135,3 +137,26 @@ def test_corpus_fingerprint_order_independent_and_content_sensitive() -> None:
     changed = [Doc("d1", "Energy cane breeding", "W1", 2019), *DOCS[1:]]
     assert corpus_fingerprint(changed) != f
     assert len(f) == 64
+
+
+def test_lexical_index_is_usable_from_other_threads() -> None:
+    """A API serve buscas em threads de trabalho; a conexão em memória é compartilhada."""
+    docs = [
+        Doc("pub:1", "energy cane biomass", "W1", 2020),
+        Doc("pub:2", "sugarcane fiber", "W2", None),
+    ]
+    idx = LexicalIndex(docs)
+    expected = idx.search("cane", 5)
+    results: list[object] = []
+
+    def worker() -> None:
+        for _ in range(20):
+            results.append(idx.search("cane", 5))
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(results) == 160
+    assert all(r == expected for r in results)

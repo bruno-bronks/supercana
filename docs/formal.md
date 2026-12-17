@@ -69,6 +69,14 @@ audit    : seq RECORD
 - INV-40 prioritize(R, s) = prioritize(π(R), s); 1 ≤ p5 ≤ p95 ≤ n; 1 ≤ média ≤ n; 0 ≤ P(top k) ≤ 1
 - INV-41 x′ᵢ(c) ≥ xᵢ(c) ∧ demais fixos ⇒ posto_iguais(c, x′) ≤ posto_iguais(c, x)
 
+**Sprint 7 (API, dashboard e exportação)**
+- INV-42 ∀ req • method(req) ∉ {GET, HEAD} ⇒ status = 405; handle(S, req) não altera S; HEAD(req) = GET(req) sem corpo
+- INV-43 route(req) ≠ /v1/health ∧ token(req) ≠ T ⇒ status = 401; serve(T, host) ⇒ |T| ≥ 32 ∧ loopback(host)
+- INV-44 paths(OpenAPI) = ROUTES; status ∈ 2xx ⇒ body ⊨ schema(route, status); status ≥ 400 ⇒ body ⊨ Problem ∧ body.status = status
+- INV-45 concat(páginas a partir do 1º cursor) = sorted(coleção), sem repetição, ∀ limit ∈ [1, 100]
+- INV-46 html(S) não contém <script, recurso externo nem 'unsafe-'; ∀ texto t de S • escape(t) ⊆ html(S)
+- INV-47 payload_sha256 = SHA-256(canônico(payload)); chaves(payload) = lista permitida; envelope(S, t) determinístico
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.

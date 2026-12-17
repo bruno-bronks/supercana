@@ -8,6 +8,7 @@ import hashlib
 import math
 import re
 import sqlite3
+import threading
 import weakref
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -166,7 +167,10 @@ def rrf(rankings: Sequence[Sequence[str]], k: int = RRF_K) -> list[Hit]:
 
 class LexicalIndex:
     def __init__(self, docs: Iterable[Doc]) -> None:
-        self.conn = sqlite3.connect(":memory:")
+        # Compartilhada entre threads da API (Sprint 7): só leitura após a carga, e a trava
+        # serializa o uso da conexão.
+        self.conn = sqlite3.connect(":memory:", check_same_thread=False)
+        self._lock = threading.Lock()
         weakref.finalize(self, self.conn.close)
         self.conn.execute(_FTS_SCHEMA)
         self.conn.executemany(_FTS_INSERT, sorted((d.id, d.title) for d in docs))
@@ -175,7 +179,8 @@ class LexicalIndex:
         expr = fts_expression(q)
         if expr is None:
             return []
-        rows = self.conn.execute(_FTS_SEARCH, (expr, k)).fetchall()
+        with self._lock:
+            rows = self.conn.execute(_FTS_SEARCH, (expr, k)).fetchall()
         return [Hit(str(i), -float(s)) for i, s in rows]
 
 

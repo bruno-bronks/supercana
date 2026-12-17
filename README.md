@@ -29,8 +29,11 @@ uv run biogen inventory report   # compatibilidade e lacunas (docs/reports/inven
 uv run biogen baseline assess    # gate de suficiência e decisão (docs/reports/baseline-decision-v2.md)
 uv run biogen hypotheses check   # valida data/hypotheses/registry.jsonl contra catálogo e inventário
 uv run biogen prioritize         # alvos de curadoria sob incerteza (docs/reports/priorities-sprint6.md)
+uv run biogen dashboard build    # dashboard estático, sem script (reports/dashboard.html)
+uv run biogen export bundle      # envelope de exportação v1, sem transmissão (reports/export-v1.json)
+BIOGEN_API_TOKEN=<≥32 caracteres> uv run biogen api serve   # API /v1 somente leitura em 127.0.0.1:8765
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 6 (hipóteses, incerteza e revisão científica); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 7 (API local, dashboard e contrato de exportação); ver [docs/STATUS.md](docs/STATUS.md).
