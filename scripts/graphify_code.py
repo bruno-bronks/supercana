@@ -34,8 +34,14 @@ def main() -> int:
     ).stdout
     check_version(version)
     target = resolve_target(ROOT, sys.argv[1] if len(sys.argv) > 1 else ".")
+    # Falso positivo revisado (Sprint 8): lista sem shell, executável com versão conferida e
+    # alvo absoluto confinado ao repositório por resolve_target, sem como virar opção.
     proc = subprocess.run(  # noqa: S603  # nosec B603
-        build_command(exe, target), cwd=ROOT, env=env, check=False
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args  # noqa: E501
+        build_command(exe, target),
+        cwd=ROOT,
+        env=env,
+        check=False,
     )
     if proc.returncode != 0:
         return proc.returncode
