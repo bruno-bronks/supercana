@@ -43,8 +43,32 @@ jobs:
           ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           git /repo --config /repo/.gitleaks.toml --redact --verbose --exit-code 1
       - name: semgrep (regras públicas p/python e p/secrets)
-        run: >-
-          docker run --rm -v "$PWD:/src:ro" -w /src
-          semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
-          semgrep scan --config p/python --config p/secrets --metrics=off --error
-          --disable-version-check --exclude mutants --exclude .venv
+        # achados viram anotações (legíveis pela API pública); nunca imprime o trecho casado
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src:ro" -w /src \
+            semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
+            semgrep scan --config p/python --config p/secrets --metrics=off --error \
+            --disable-version-check --exclude mutants --exclude .venv --json \
+            > "$RUNNER_TEMP/semgrep.json"
+          code=$?
+          python3 - "$RUNNER_TEMP/semgrep.json" <<'PY'
+          import json, sys
+          def clean(text):
+              return str(text).replace("%", "%25").replace("\r", " ").replace("\n", " ")[:300]
+          try:
+              data = json.load(open(sys.argv[1], encoding="utf-8"))
+          except (OSError, ValueError) as exc:
+              print(f"::error::semgrep sem JSON legível: {clean(exc)}")
+              sys.exit(0)
+          results, errors = data.get("results", []), data.get("errors", [])
+          ids = sorted({r.get("check_id", "?") for r in results})
+          print(f"::notice::semgrep: {len(results)} achados, {len(errors)} erros; regras: {clean(', '.join(ids))}")
+          for r in results:
+              msg = clean(f"{r.get('check_id')}: {r.get('extra', {}).get('message', '')}")
+              print(f"::error file={r.get('path')},line={r.get('start', {}).get('line', 1)}::{msg}")
+          for e in errors:
+              print(f"::warning::semgrep erro {clean(e.get('type'))}: {clean(e.get('message'))}")
+          PY
+          echo "semgrep saiu com código $code"
+          exit $code
