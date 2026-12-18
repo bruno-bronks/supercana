@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **7 (dashboard, API e integração futura AgroShield)**, com o critério de aceite proposto atendido: API somente leitura local com contrato OpenAPI conferido em dados reais, painel estático sem script e envelope de exportação neutro verificável (especificação [specs/api-dashboard-export.md](specs/api-dashboard-export.md)). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **8 (hardening, desempenho, recuperação e auditoria)**, com o critério de aceite proposto atendido localmente, exceto dois testes de tempo reprovados sob CPU saturada (ver sessão): T09b mitigada (HMAC + âncora), backup verificável com restauração real reproduzindo o `snapshot_id`, montagem do instantâneo 2,4× mais rápida com resultado idêntico e API protegida contra esgotamento de conexões. O item 4 (jobs gitleaks e Semgrep aprovados no GitHub) depende do próximo push. Especificação [specs/hardening-recovery-audit.md](specs/hardening-recovery-audit.md). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -333,6 +333,39 @@ Custos: nenhuma rede externa, nenhuma API paga; consumo de tokens do assistente 
 
 Publicação (2026-12-17, autorizada pelo responsável): commit 964e19c enviado para `github.com/bruno-bronks/supercana`. CI no Linux: job `gates` aprovado (run 50143697250).
 
+### 2026-12-17/18 — Sprint 8: hardening, desempenho, recuperação e auditoria
+Especificação: [specs/hardening-recovery-audit.md](specs/hardening-recovery-audit.md); ADR-0017. O roadmap não traz critério de aceite; o proposto está na especificação (4 itens).
+
+Decisões do responsável (2026-12-17): auditoria com HMAC + âncora (só biblioteca padrão); backup verificável com restauração só em pasta nova; gitleaks e Semgrep no CI Linux, fixados por digest.
+
+Entregas:
+- `audit`: HMAC-SHA256 por evento com chave local `var/audit.key` (ao lado da trilha por padrão, `BIOGEN_AUDIT_KEY_PATH` para outro lugar; fora do Git), criada uma vez com `first_seq` = eventos já existentes, o que impede remover MACs para fingir eventos legados. `check()` verifica cadeia, MAC e âncora; `make_anchor()` gera âncora com contagem, último hash e MAC. CLI `biogen audit verify [--anchor]` e `biogen audit anchor --out` (nunca sobrescreve). Toda a CLI passa a gravar com MAC. As métricas do instantâneo verificam MAC quando a chave existe (INV-48, INV-49; T09b → M).
+- `backup`: `biogen backup create|verify|restore`. Cópia consistente do SQLite pela API de backup (origem só leitura), trilha até a última linha completa, camada bruta, manifesto SHA-256 escrito por último e em LF. `verify` exige hash, nenhum arquivo extra, `integrity_check` e cadeia; caminhos do manifesto só relativos e nas pastas do formato. `restore` só depois de verificar, só em pasta vazia, com checagem de destino dentro do alvo. A chave nunca é copiada (INV-50, INV-51; T35).
+- Desempenho: `prioritize.Ranker` lê os vetores de critério uma vez e soma na mesma ordem (INV-52); `Inventory.accessions()` por SQL em vez de decodificar todos os registros.
+- API: limite de 64 conexões simultâneas com 503 completo, enviado por uma única thread recusadora daemon de fila limitada que descarta o pedido não lido (sem RST que apagaria a resposta); tempo limite por conexão configurável (INV-53; T36).
+- CI: job `security` com gitleaks 8.30.1 (histórico completo, `--redact`, sem rede) e Semgrep 1.189.0 (`p/python`, `p/secrets`, `--metrics=off`), imagens fixadas por digest; `.gitleaks.toml` isenta só as fixtures sintéticas de redaction, sincronizadas por teste. `.gitignore` passa a cobrir `*.key` e `backups/`.
+
+Resultados reais (dados locais, sem rede):
+- Trilha real: 57 eventos legados; chave criada com `first_seq` 57; âncora em `backups/anchor-20261217.json`; `audit verify --anchor` aprovado (61 eventos depois do backup, 4 com MAC).
+- Backup real `backups/backup-20261217T203708Z` (18 arquivos, 19 MB, manifesto 62dad671…acb3) verificado e restaurado numa pasta nova: o instantâneo montado da cópia tem o mesmo `snapshot_id` 42e5f742…8e6b, com 1337 cultivares e 153 publicações.
+- Desempenho, medido no mesmo processo alternando as versões (5 rodadas): montagem do instantâneo real com mediana de 7,37 s → 3,07 s (2,4×); priorização real 3,43 s → 1,65 s, com Markdown idêntico ao relatório versionado da Sprint 6 e mesmo `snapshot_id`. A máquina variou muito no dia (o mesmo código levou de 2,8 s a 8,9 s), por isso o critério foi trocado de absoluto (< 3 s) para relativo (≥ 2×), com registro na especificação.
+- Servidor com 8 clientes concorrentes p95 < 100 ms; 40 conexões ociosas não atrasam um cliente legítimo; conexão ociosa encerrada após o tempo limite.
+
+Defeitos achados e corrigidos:
+- **Trilha de auditoria partida por separadores Unicode** (desde a Sprint 0): `json.dumps(..., ensure_ascii=False)` grava U+0085, U+2028 e U+2029 sem escape, e a leitura com `str.splitlines()` os tratava como fim de linha; um evento legítimo com esse texto quebraria a verificação e a reabertura da trilha. O mesmo valia para o registro de hipóteses e as observações curadas. Achado pelo teste de propriedade; correção: `biogen.jsonl.lines` (só LF, CRLF tolerado) nos 7 pontos de leitura, com testes de regressão.
+- 503 da API perdido no Windows por RST quando a conexão excedente era fechada sem ler o pedido; corrigido com a thread recusadora.
+- Manifesto e âncora gravados com CRLF no Windows (hash dependente do sistema); agora LF.
+- Conexão SQLite não fechada num teste novo (`with sqlite3.connect` não fecha) fazia falhar outro teste por `ResourceWarning`; corrigido com `closing`.
+- Configuração do mutmut sem `.gitleaks.toml`.
+
+Mutação (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`; logs `reports/mutmut-sprint8*.log`). Lacunas reais ganharam testes (manifesto exato, `last_hash`, todos os problemas relatados, caminhos `raw/a\b`, `raw/c:x` e `stores/foo.sqlite`, backup sem trilha, duas recusas 503 seguidas, cabeçalhos do 503, thread recusadora daemon, chave explícita × chave ao lado, pastas aninhadas da chave, mensagens exatas). Os suspeitos (instantâneo de teste montado na importação) e os sobreviventes foram rodados à mão em série com o subconjunto da Sprint 8 (linha de base sem mutante aprovada). Resultado: audit 406/415 (97,8%), backup 435/467 (93,1%), jsonl 10/10, prioritize 455/469 (97,0%), snapshot 225/230 (97,8%), partes novas do servidor em api 91/104 (87,5%), `Inventory.accessions` 5/6; **total 1627/1701 (95,6%)**. Os 74 restantes: 10 `mkdir` de pasta que já existe ou de um nível; 14 grafias de codec e `ensure_ascii=None`; 8 caixa de nome de cabeçalho, SQL, PRAGMA ou pasta no NTFS; 5 tempos e tamanho do descarte da recusa; 3 `client_address` não usado e `blocking=None`; 5 só alcançáveis no POSIX (modo 0600 da chave, links simbólicos), que o CI Linux exercita; 7 defesa em profundidade inalcançável depois de `verify`; 2 padrões iguais (`token_bytes(None)` = 32 bytes, `read(None)`); 1 valor falso equivalente; 14 de `prioritize` já classificados na Sprint 6; mais 5 de `snapshot` (codec e `.KEY` no NTFS).
+
+Gates (`scripts/check.py --system-certs`, relatório `reports/check-20261218T143331Z.json`): ruff, formatação (238 arquivos), mypy --strict (139 arquivos), bandit, pip-audit (nenhuma vulnerabilidade conhecida) e SBOM aprovados. **pytest: 1150 aprovados, 1 pulado (link simbólico exige privilégio no Windows) e 2 reprovados por tempo**, `test_api_p95_under_50ms_on_3000_cultivars` e `test_server_p95_under_100ms_with_8_concurrent_clients`, nas duas rodadas completas de 2026-12-18. A CPU desta máquina estava entre 88% e 100% ocupada por outros programas. Não é regressão: medindo `/v1/graph` em processos alternados, a versão da Sprint 7 (worktree do commit 656a86f) e a atual variaram juntas (p95 de 19 a 65 ms na Sprint 7 e de 19 a 37 ms na atual), e a pasta de desempenho isolada passou em 6 de 12 rodadas. Os limites não foram afrouxados; o CI Linux, que roda o mesmo `check.py`, é o árbitro antes de declarar o critério atendido. Limitação registrada: cada servidor que já recusou conexão deixa uma thread recusadora parada (daemon, bloqueada na fila) depois de `server_close`; irrelevante para um servidor por processo.
+
+Segurança: nenhuma dependência nova e nenhuma vulnerabilidade nova de dependência. Ameaças T09b → M (com o limite declarado da chave na mesma máquina), T35 e T36 novas e mitigadas, T03 continua P até a primeira execução aprovada do job `security`.
+
+Custos: nenhuma API paga. Rede só para ler metadados públicos de versão e digest das imagens do gitleaks (GitHub, GHCR) e do Semgrep (Docker Hub); nenhum dado do projeto enviado. Consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -351,4 +384,6 @@ Publicação (2026-12-17, autorizada pelo responsável): commit 964e19c enviado 
 
 10. Sprint 7: descrição do AgroShield pelo responsável (eventos, transporte e autenticação) antes de qualquer integração; exposição fora do loopback exige TLS e OIDC; teste de carga com conexões lentas no CI Linux.
 
-Próxima tarefa: Sprint 8, após aprovação do responsável.
+11. Sprint 8: copiar a âncora de auditoria e a chave (`var/audit.key`, em local diferente da âncora) para fora desta máquina; confirmar o job `security` no CI; assinatura assimétrica e chave fora da máquina, rotação de chave e backup criptografado ou remoto ficam para quando houver autorização de dependência ou serviço.
+
+Próxima tarefa: Sprint 9 (proposta a parceiros, nenhuma parceria presumida), após aprovação do responsável.

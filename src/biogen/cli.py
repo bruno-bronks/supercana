@@ -9,14 +9,23 @@ import json
 import os
 import sys
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from biogen import __version__, baseline_gate, hypotheses, prioritize
 from biogen import api as api_mod
+from biogen import backup as backup_mod
 from biogen import dashboard as dashboard_mod
 from biogen import export as export_mod
 from biogen import snapshot as snapshot_mod
-from biogen.audit import AuditLog
+from biogen.audit import (
+    AuditKeyError,
+    AuditLog,
+    check,
+    load_key,
+    load_or_create_key,
+    make_anchor,
+)
 from biogen.budget import Ledger
 from biogen.cache import QueryCache, cache_key
 from biogen.catalog import Catalog
@@ -104,6 +113,8 @@ def _parser() -> argparse.ArgumentParser:
     _add_inventory(sub)
     _add_evidence(sub)
     _add_delivery(sub)
+    _add_audit(sub)
+    _add_backup(sub)
     return p
 
 
@@ -138,6 +149,27 @@ def _add_delivery(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     esub.add_parser("bundle", help="grava o envelope em disco").add_argument(
         "--out", default="reports/export-v1.json"
     )
+
+
+def _add_audit(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    au = sub.add_parser("audit", help="integridade da trilha: HMAC e âncora (Sprint 8)")
+    ausub = au.add_subparsers(dest="audit_cmd", required=True)
+    ausub.add_parser("verify", help="cadeia, MAC e, se dada, âncora").add_argument("--anchor")
+    ausub.add_parser("anchor", help="grava âncora; guarde-a fora desta máquina").add_argument(
+        "--out", required=True
+    )
+
+
+def _add_backup(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    bk = sub.add_parser("backup", help="backup verificável; restaura só em pasta nova (Sprint 8)")
+    bsub = bk.add_subparsers(dest="backup_cmd", required=True)
+    bsub.add_parser("create", help="copia bases, trilha e camada bruta").add_argument(
+        "--out", default="backups"
+    )
+    bsub.add_parser("verify", help="confere manifesto, SHA-256 e integridade").add_argument("dir")
+    rs = bsub.add_parser("restore", help="restaura numa pasta vazia; nunca sobrescreve var/")
+    rs.add_argument("dir")
+    rs.add_argument("--to", required=True)
 
 
 def _add_ena(isub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -180,7 +212,7 @@ def _ingest(args: argparse.Namespace, settings: Settings) -> int:
         return _ingest_ena(args, settings, store)
     with (
         Catalog(Path(settings.catalog_path)) as catalog,
-        AuditLog(Path(settings.audit_path)) as audit,
+        _open_audit(settings) as audit,
     ):
         ctx = IngestContext(store, catalog, audit)
         try:
@@ -201,7 +233,7 @@ def _ingest(args: argparse.Namespace, settings: Settings) -> int:
 def _ingest_ena(args: argparse.Namespace, settings: Settings, store: RawStore) -> int:
     with (
         Inventory(Path(settings.inventory_path)) as inv,
-        AuditLog(Path(settings.audit_path)) as audit,
+        _open_audit(settings) as audit,
     ):
         ctx = EnaContext(store, inv, audit)
         try:
@@ -275,7 +307,7 @@ def _baseline(args: argparse.Namespace, settings: Settings) -> int:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text, encoding="utf-8", newline="\n")
         dec = rec["decision"]
-        with AuditLog(Path(settings.audit_path)) as audit:
+        with _open_audit(settings) as audit:
             audit.append(
                 f"baseline-{rec['input_sha256'][:12]}",
                 "baseline.assessed",
@@ -334,7 +366,7 @@ def _prioritize(args: argparse.Namespace, settings: Settings) -> int:
         ):
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text, encoding="utf-8", newline="\n")
-        with AuditLog(Path(settings.audit_path)) as audit:
+        with _open_audit(settings) as audit:
             audit.append(
                 f"prioritize-{rec['input_sha256'][:12]}",
                 "prioritize.completed",
@@ -501,8 +533,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         "api": _api,
         "dashboard": _dashboard,
         "export": _export,
+        "audit": _audit,
+        "backup": _backup,
     }
-    return handlers[args.cmd](args, settings)
+    try:
+        return handlers[args.cmd](args, settings)
+    except AuditKeyError as exc:
+        _emit({"status": "error", "error": str(exc)})
+        return EXIT_CONFIG
+
+
+def _open_audit(settings: Settings) -> AuditLog:
+    """Trilha com HMAC; a chave é criada na primeira abertura (ADR-0017)."""
+    path = Path(settings.audit_path)
+    return AuditLog(path, key=load_or_create_key(settings.audit_key(), path))
 
 
 def _route(args: argparse.Namespace, settings: Settings) -> int:
@@ -536,7 +580,7 @@ def _api(args: argparse.Namespace, settings: Settings) -> int:
     try:
         snap = snapshot_mod.build(settings)
         server = api_mod.make_server(snap, token, args.host, args.port)
-        with AuditLog(Path(settings.audit_path)) as audit:
+        with _open_audit(settings) as audit:
             audit.append(
                 f"api-{snap.snapshot_id[:12]}",
                 "api.started",
@@ -580,7 +624,7 @@ def _export(args: argparse.Namespace, settings: Settings) -> int:
         snap = snapshot_mod.build(settings)
         env = export_mod.envelope(snap, occurred_at=snap.built_at)
         _write(args.out, json.dumps(env, ensure_ascii=False, indent=2) + "\n")
-        with AuditLog(Path(settings.audit_path)) as audit:
+        with _open_audit(settings) as audit:
             audit.append(
                 env["run_id"],
                 "export.written",
@@ -602,6 +646,92 @@ def _export(args: argparse.Namespace, settings: Settings) -> int:
         }
     )
     return EXIT_OK
+
+
+def _audit(args: argparse.Namespace, settings: Settings) -> int:
+    path, key_path = Path(settings.audit_path), settings.audit_key()
+    if args.audit_cmd == "anchor":
+        out = Path(args.out)
+        if out.exists():
+            _emit({"status": "error", "error": f"âncora já existe: {out}"})
+            return EXIT_FAIL
+        new_key = load_or_create_key(key_path, path)
+        anchor = make_anchor(path, new_key, created_at=_utc_now())
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("x", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(anchor, indent=2) + "\n")
+        with AuditLog(path, key=new_key) as audit:
+            audit.append(
+                f"anchor-{anchor['count']}",
+                "audit.anchored",
+                {"count": anchor["count"], "last_hash": anchor["last_hash"], "path": str(out)},
+            )
+        _emit({"status": "completed", "anchor": str(out), "count": anchor["count"]})
+        return EXIT_OK
+    key = load_key(key_path) if key_path.exists() else None
+    anchor_doc = None
+    if args.anchor is not None:
+        try:
+            anchor_doc = json.loads(Path(args.anchor).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            anchor_doc = None
+        if not isinstance(anchor_doc, dict):
+            _emit({"status": "invalid", "reason": "âncora ilegível", "anchor": args.anchor})
+            return EXIT_FAIL
+    v = check(path, key, anchor_doc)
+    _emit(
+        {
+            "status": "ok" if v.ok else "invalid",
+            "events": v.events,
+            "legacy": v.legacy,
+            "mac": "sem chave" if key is None else ("verificado" if v.ok else "falhou"),
+            "anchor": None if anchor_doc is None else ("confere" if v.ok else "falhou"),
+            "first_invalid": v.first_invalid,
+            "reason": v.reason,
+        }
+    )
+    return EXIT_OK if v.ok else EXIT_FAIL
+
+
+def _utc_now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _backup(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        if args.backup_cmd == "create":
+            stamp = _utc_now().replace("-", "").replace(":", "")
+            dest, manifest = backup_mod.create(settings, Path(args.out), clock=lambda: stamp)
+            digest = backup_mod.verify(dest).manifest_sha256
+            out: dict[str, object] = {
+                "status": "completed",
+                "backup": str(dest),
+                "files": len(manifest["files"]),
+                "manifest_sha256": digest,
+            }
+            event = "backup.created"
+            data: dict[str, object] = {"path": str(dest), "manifest_sha256": digest}
+        elif args.backup_cmd == "verify":
+            report = backup_mod.verify(Path(args.dir))
+            out = {
+                "status": "ok" if report.ok else "invalid",
+                "files": report.files,
+                "manifest_sha256": report.manifest_sha256,
+                "problems": report.problems,
+            }
+            event = "backup.verified"
+            data = {"path": args.dir, "ok": report.ok, "manifest_sha256": report.manifest_sha256}
+        else:
+            result = backup_mod.restore(Path(args.dir), Path(args.to))
+            out = {"status": "completed", **result}
+            event, data = "backup.restored", {"from": args.dir, "to": args.to}
+    except (backup_mod.BackupError, OSError) as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    with _open_audit(settings) as audit:
+        audit.append(f"backup-{_utc_now()}", event, data)
+    _emit(out)
+    return EXIT_OK if out["status"] != "invalid" else EXIT_FAIL
 
 
 if __name__ == "__main__":  # pragma: no cover

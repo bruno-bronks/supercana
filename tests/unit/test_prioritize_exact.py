@@ -109,7 +109,7 @@ def test_spearman_two_points_and_partial_order() -> None:
 
 def test_ranks_reject_weight_vector_of_wrong_size() -> None:
     x = {"A": dict.fromkeys(pz.CRITERIA, 0.5)}
-    with pytest.raises(ValueError, match="zip"):
+    with pytest.raises(ValueError, match="pesos: esperados 4, recebidos 3"):
         ranks(x, [1.0, 0.0, 0.0])
 
 

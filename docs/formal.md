@@ -77,6 +77,14 @@ audit    : seq RECORD
 - INV-46 html(S) não contém <script, recurso externo nem 'unsafe-'; ∀ texto t de S • escape(t) ⊆ html(S)
 - INV-47 payload_sha256 = SHA-256(canônico(payload)); chaves(payload) = lista permitida; envelope(S, t) determinístico
 
+**Sprint 8 (hardening, desempenho, recuperação e auditoria)**
+- INV-48 ∀ evento e com seq(e) ≥ first_seq • mac(e) = HMAC(k, hash(e)); check(trilha, k) = ok ⇒ nenhum evento desde first_seq alterado ou sem MAC
+- INV-49 âncora(n, h) válida ⇒ |trilha| ≥ n ∧ hash(trilha[n − 1]) = h
+- INV-50 verify(B) = ok ⇒ ∀ f ∈ manifesto(B) • sha256(f) = declarado ∧ arquivos(B) = manifesto(B) ∪ {manifest.json} ∧ caminhos seguros
+- INV-51 restore(B, D) escreve só dentro de D, D vazio ou inexistente, depois de verify(B) = ok; snapshot_id(D) = snapshot_id(origem de B)
+- INV-52 ∀ x, w • Ranker(x)(w) = ranks_Sprint6(x, w)
+- INV-53 conexões em atendimento ≤ MAX_CONNECTIONS; excedente recebe 503 sem chegar ao núcleo
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.

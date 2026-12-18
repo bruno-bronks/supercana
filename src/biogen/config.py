@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 from biogen.budget import Limits
 from biogen.router import Tier
@@ -25,6 +26,7 @@ _BOOL_KEYS = {
 }
 _PATH_KEYS = {
     "BIOGEN_AUDIT_PATH": "audit_path",
+    "BIOGEN_AUDIT_KEY_PATH": "audit_key_path",
     "BIOGEN_CATALOG_PATH": "catalog_path",
     "BIOGEN_RAW_DIR": "raw_dir",
     "BIOGEN_KG_PATH": "kg_path",
@@ -47,6 +49,7 @@ class Settings:
     max_retries: int = 2
     model_max_tier: Tier = Tier.FRONTIER
     audit_path: str = "var/audit.jsonl"
+    audit_key_path: str = ""  # vazio: ao lado da trilha (audit.jsonl → audit.key)
     ingest_network_enabled: bool = False
     catalog_path: str = "var/catalog.sqlite"
     raw_dir: str = "data/raw"
@@ -81,6 +84,12 @@ class Settings:
             if key in env:
                 kw[attr] = env[key]
         return cls(**kw)  # type: ignore[arg-type]
+
+    def audit_key(self) -> Path:
+        """Chave HMAC da trilha (ADR-0017); padrão ao lado da trilha, nunca versionada."""
+        if self.audit_key_path:
+            return Path(self.audit_key_path)
+        return Path(self.audit_path).with_suffix(".key")
 
     def limits(self) -> Limits:
         """Limites por execução: tokens por chamada × chamadas permitidas."""

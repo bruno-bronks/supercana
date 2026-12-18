@@ -1,0 +1,11 @@
+# gitleaks (CI, job security). Regras padrão + isenção só das fixtures sintéticas de
+# redaction; a lista é a mesma de tests/adversarial/test_repo_secrets.py (teste de sincronia).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "fixtures sintéticas de redaction (tokens falsos de propósito)"
+paths = [
+  '''^tests/unit/test_audit\.py$''',
+  '''^tests/unit/test_observability\.py$''',
+]

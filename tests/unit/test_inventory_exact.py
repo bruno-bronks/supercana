@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from biogen.ingest import ena
 from biogen.ingest.ena import parse_records
 from biogen.inventory import (
     MAX_TEXT,
@@ -157,3 +158,14 @@ def test_markdown_lists_several_brazilian_keys(inv: Inventory) -> None:
     md = render_markdown(build_report(inv, []))
     assert "- Prefixo RB (Brasil): 2 — RB72454, RB867515." in md
     assert "- Prefixo SP (Brasil): 1 — SP803280." in md
+
+
+def test_accessions_match_records_for_every_kind(tmp_path: Path) -> None:
+    rows = [{"assembly_accession": f"GCA_00000000{i}", "tax_id": "1"} for i in range(3)]
+    ok, _ = parse_records("assembly", json.dumps(rows).encode())
+    with Inventory(tmp_path / "i.sqlite") as inv:
+        assert inv.accessions() == set()
+        inv.upsert(ok, inv.start_harvest("assembly", "https://x", "a" * 64))
+        expected = {(k, r["accession"]) for k in ena.KINDS for r in inv.records(k)}
+        assert inv.accessions() == expected
+        assert ("assembly", "GCA_000000001") in expected

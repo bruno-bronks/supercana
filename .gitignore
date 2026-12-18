@@ -20,6 +20,8 @@ build/
 # dados e estado local
 data/raw/
 var/
+backups/
+*.key
 *.sqlite
 *.db
 *.log

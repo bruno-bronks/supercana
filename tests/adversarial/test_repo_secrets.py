@@ -1,6 +1,8 @@
 """T03 — nenhum segredo versionado (controle provisório até gitleaks; ver threat-model)."""
 
+import re
 import subprocess  # nosec B404
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -37,3 +39,15 @@ def test_no_secret_patterns_in_repository() -> None:
 
 def test_env_file_not_tracked() -> None:
     assert ".env" not in _tracked_files()
+
+
+def test_gitleaks_allowlist_matches_synthetic_fixtures() -> None:
+    """A isenção do gitleaks no CI não pode crescer sem passar por este teste."""
+    doc = tomllib.loads((ROOT / ".gitleaks.toml").read_text(encoding="utf-8"))
+    assert doc["extend"] == {"useDefault": True}
+    (allow,) = doc["allowlists"]
+    assert set(allow) == {"description", "paths"}
+    exempt = {p.removeprefix("^").removesuffix("$").replace("\\.", ".") for p in allow["paths"]}
+    assert exempt == SYNTHETIC_FIXTURES
+    for pattern in allow["paths"]:
+        assert re.fullmatch(r"\^[\w/\\.]+\$", pattern), pattern

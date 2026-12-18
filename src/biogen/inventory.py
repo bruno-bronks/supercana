@@ -19,6 +19,7 @@ from typing import Any
 from biogen.cultivar import CultivarClass, classify
 from biogen.ingest.ena import EnaRecord
 from biogen.ingest.openalex import QuarantinedRecord
+from biogen.jsonl import lines as jsonl_lines
 
 COMPOSITION_UNITS = frozenset({"%", "g/kg"})
 UNITS: dict[str, frozenset[str]] = {
@@ -141,7 +142,7 @@ def _check(o: Observation, publications: set[str], traits: set[str]) -> str:
 def parse_observations(text: str) -> list[Observation]:
     """JSONL de curadoria → observações (validação de conteúdo em `add_observations`)."""
     out: list[Observation] = []
-    for n, line in enumerate(text.splitlines(), 1):
+    for n, line in enumerate(jsonl_lines(text), 1):
         if not line.strip():
             continue
         try:
@@ -262,6 +263,12 @@ class Inventory:
             d["fields"] = json.loads(d["fields"])
             out.append(d)
         return out
+
+    def accessions(self) -> set[tuple[str, str]]:
+        """Pares (tipo, accession) sem decodificar os campos JSON (Sprint 8, desempenho)."""
+        return {
+            (str(k), str(a)) for k, a in self.conn.execute("SELECT kind, accession FROM record")
+        }
 
     def harvests(self) -> list[dict[str, Any]]:
         rows = self.conn.execute(

@@ -9,9 +9,11 @@ import binascii
 import hmac
 import ipaddress
 import json
+import queue
 import re
 import socket
 import sys
+import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -34,6 +36,11 @@ MIN_TOKEN = 32
 MAX_ENTITIES = 5
 MAX_ENTITY_CHARS = 200
 MAX_QUERY_FIELDS = 20
+MAX_CONNECTIONS = 64  # conexões simultâneas; excedente recebe 503 (INV-53, T36)
+CONNECTION_TIMEOUT = 10.0  # segundos por conexão: limita clientes lentos ou ociosos
+BUSY = "servidor ocupado; tente de novo"
+REJECT_QUEUE = 128  # recusas pendentes; além disso a conexão é só fechada
+REJECT_DRAIN = 0.5  # segundos para descartar o pedido de quem foi recusado
 DEFAULT_K = 10
 SEARCH_MODES = ("hybrid", "lexical", "vector")
 METHODS = ("GET", "HEAD")
@@ -379,12 +386,11 @@ def _log(event: Mapping[str, object]) -> None:
 
 
 def make_handler(
-    snap: Snapshot, token: str, openapi: Mapping[str, Any]
+    snap: Snapshot, token: str, openapi: Mapping[str, Any], timeout: float = CONNECTION_TIMEOUT
 ) -> type[BaseHTTPRequestHandler]:
     class _Handler(BaseHTTPRequestHandler):
         server_version = "biogen"
         sys_version = ""
-        timeout = 10  # segundos por conexão: limita conexões lentas
 
         def version_string(self) -> str:
             return "biogen"  # sem versão de Python nem do servidor
@@ -442,14 +448,63 @@ def make_handler(
         do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = _dispatch
         do_OPTIONS = do_TRACE = do_CONNECT = _dispatch
 
+    _Handler.timeout = timeout
     return _Handler
 
 
-def make_server(
-    snap: Snapshot, token: str, host: str, port: int, openapi: Mapping[str, Any] | None = None
+def busy_response() -> bytes:
+    """503 completo (status, cabeçalhos de segurança, problem+json), sem ler a requisição."""
+    resp = problem(HTTPStatus.SERVICE_UNAVAILABLE, BUSY, (("Retry-After", "1"),))
+    head = [f"HTTP/1.1 {resp.status} {HTTPStatus(resp.status).phrase}", "Server: biogen"]
+    head += [f"{name}: {value}" for name, value in resp.headers]
+    head.append("Connection: close")
+    return ("\r\n".join(head) + "\r\n\r\n").encode("latin-1") + resp.body
+
+
+def _reject(conn: socket.socket) -> None:
+    """Envia 503, fecha a escrita e descarta o pedido não lido (evita RST que apaga a resposta)."""
+    try:
+        conn.settimeout(REJECT_DRAIN)
+        conn.sendall(busy_response())
+        conn.shutdown(socket.SHUT_WR)
+        deadline = time.monotonic() + REJECT_DRAIN
+        while time.monotonic() < deadline and conn.recv(65536):
+            pass
+    except OSError:
+        pass
+    finally:
+        conn.close()
+
+
+def _reject_loop(rejects: "queue.Queue[socket.socket]") -> None:
+    while True:
+        _reject(rejects.get())
+
+
+def make_server(  # noqa: PLR0913  # limites nomeados, com padrão seguro
+    snap: Snapshot,
+    token: str,
+    host: str,
+    port: int,
+    openapi: Mapping[str, Any] | None = None,
+    *,
+    max_connections: int = MAX_CONNECTIONS,
+    timeout: float = CONNECTION_TIMEOUT,
 ) -> ThreadingHTTPServer:
     check_host(host)
     check_token(token)
+    if max_connections < 1:
+        raise ValueError("max_connections deve ser ≥ 1")
+    if not timeout > 0:
+        raise ValueError("timeout deve ser > 0")
+    slots = threading.BoundedSemaphore(max_connections)
+    rejects: queue.Queue[socket.socket] = queue.Queue(maxsize=REJECT_QUEUE)
+    rejector: list[threading.Thread] = []
+
+    def _ensure_rejector() -> None:
+        if not rejector:
+            rejector.append(threading.Thread(target=_reject_loop, args=(rejects,), daemon=True))
+            rejector[0].start()
 
     class _Server(ThreadingHTTPServer):
         daemon_threads = True
@@ -457,4 +512,26 @@ def make_server(
             socket.AF_INET6 if ipaddress.ip_address(host).version == 6 else socket.AF_INET
         )
 
-    return _Server((host, port), make_handler(snap, token, openapi or load_openapi()))
+        def process_request(self, request: Any, client_address: Any) -> None:
+            if not slots.acquire(blocking=False):  # INV-53: excedente não chega ao núcleo
+                try:
+                    rejects.put_nowait(request)
+                except queue.Full:
+                    self.shutdown_request(request)
+                else:
+                    _ensure_rejector()
+                return
+            try:
+                super().process_request(request, client_address)
+            except BaseException:
+                slots.release()
+                raise
+
+        def process_request_thread(self, request: Any, client_address: Any) -> None:
+            try:
+                super().process_request_thread(request, client_address)
+            finally:
+                slots.release()
+
+    handler = make_handler(snap, token, openapi or load_openapi(), timeout)
+    return _Server((host, port), handler)

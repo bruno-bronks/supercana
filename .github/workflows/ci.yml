@@ -1,5 +1,5 @@
-# NÃO EXECUTADO: o repositório ainda não tem remote (docs/STATUS.md).
-# Ações fixadas por SHA de commit, verificadas com `git ls-remote` em 2026-12-10.
+# Ações fixadas por SHA de commit (verificadas com `git ls-remote` em 2026-12-10);
+# imagens de segurança fixadas por digest (consultado nos registros públicos em 2026-12-17).
 name: ci
 on:
   push:
@@ -26,3 +26,25 @@ jobs:
         with:
           name: reports
           path: reports/
+  security:
+    # Sprint 8 (T03): varredura de segredos no histórico inteiro e análise estática.
+    # Só ferramentas gratuitas e open source; sem token, login ou serviço pago.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: gitleaks (histórico completo)
+        run: >-
+          docker run --rm --network none -v "$PWD:/repo:ro"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --config /repo/.gitleaks.toml --redact --verbose --exit-code 1
+      - name: semgrep (regras públicas p/python e p/secrets)
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" -w /src
+          semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+          semgrep scan --config p/python --config p/secrets --metrics=off --error
+          --disable-version-check --exclude mutants --exclude .venv

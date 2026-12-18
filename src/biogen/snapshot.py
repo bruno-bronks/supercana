@@ -14,12 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from biogen import baseline_gate, hypotheses, prioritize
-from biogen.audit import AuditLog
+from biogen.audit import AuditKeyError, check, load_key
 from biogen.catalog import Catalog
 from biogen.config import Settings
-from biogen.ingest import ena
 from biogen.inventory import Inventory
 from biogen.inventory_report import build_report
+from biogen.jsonl import lines as jsonl_lines
 from biogen.kg import KnowledgeGraph
 from biogen.kg_build import publication_ref
 from biogen.kg_store import load as kg_load
@@ -88,14 +88,20 @@ def audit_metrics(path: Path, settings: Settings) -> dict[str, Any]:
     """Custos e auditoria vistos pela trilha; não inventa custo que não foi registrado."""
     events: Counter[str] = Counter()
     if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in jsonl_lines(path.read_text(encoding="utf-8")):
             try:
                 events[str(json.loads(line).get("event"))] += 1
             except (json.JSONDecodeError, AttributeError):
                 events["<ilegível>"] += 1
-        ok, bad = AuditLog.verify(path)
-    else:
-        ok, bad = True, None
+    key_path = (
+        Path(settings.audit_key_path) if settings.audit_key_path else path.with_suffix(".key")
+    )
+    try:
+        key = load_key(key_path) if key_path.exists() else None
+        verification = check(path, key)
+        ok, bad = verification.ok, verification.first_invalid
+    except AuditKeyError:
+        ok, bad = False, None
     paid = sum(n for e, n in events.items() if e.startswith(_PAID_EVENT_PREFIXES))
     return {
         "audit_events": sum(events.values()),
@@ -176,7 +182,7 @@ def build(
         rows = catalog.dump()
         report = build_report(inv, rows)
         observations = inv.observations()
-        accessions = {(k, r["accession"]) for k in ena.KINDS for r in inv.records(k)}
+        accessions = inv.accessions()
     kg_path = Path(settings.kg_path)
     graph = kg_load(kg_path) if kg_path.exists() else None
     pubs = {publication_ref(r)[0] for r in rows}

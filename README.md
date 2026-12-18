@@ -32,8 +32,13 @@ uv run biogen prioritize         # alvos de curadoria sob incerteza (docs/report
 uv run biogen dashboard build    # dashboard estático, sem script (reports/dashboard.html)
 uv run biogen export bundle      # envelope de exportação v1, sem transmissão (reports/export-v1.json)
 BIOGEN_API_TOKEN=<≥32 caracteres> uv run biogen api serve   # API /v1 somente leitura em 127.0.0.1:8765
+uv run biogen audit verify --anchor <âncora.json>   # cadeia, HMAC e âncora da trilha de auditoria
+uv run biogen audit anchor --out <âncora.json>      # âncora; guarde-a fora desta máquina
+uv run biogen backup create      # backup verificável em backups/ (sem a chave de auditoria)
+uv run biogen backup verify <dir>   # manifesto SHA-256, integridade SQLite e cadeia
+uv run biogen backup restore <dir> --to <pasta vazia>   # nunca sobrescreve var/
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 7 (API local, dashboard e contrato de exportação); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 8 (hardening, desempenho, recuperação e auditoria); ver [docs/STATUS.md](docs/STATUS.md).

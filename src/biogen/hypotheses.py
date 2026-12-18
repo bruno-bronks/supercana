@@ -10,6 +10,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from biogen.jsonl import lines as jsonl_lines
+
 CLASSES = ("documentado", "associação", "hipótese", "validação experimental")
 STATUSES = ("proposed", "reviewed-ia", "accepted", "rejected")
 REVIEWERS = ("none", "ia", "humano")
@@ -109,7 +111,7 @@ def _from_obj(obj: object) -> Hypothesis:
 
 def parse(text: str) -> list[Hypothesis]:
     out: list[Hypothesis] = []
-    for n, line in enumerate(text.splitlines(), start=1):
+    for n, line in enumerate(jsonl_lines(text), start=1):
         if not line.strip():
             continue
         try:

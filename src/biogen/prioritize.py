@@ -8,6 +8,7 @@ onde informação nova tem mais chance de gerar pares genótipo × fenótipo.
 import hashlib
 import json
 import math
+import operator
 import random
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -49,12 +50,27 @@ def normalize(raw: Mapping[str, Mapping[str, float]]) -> dict[str, dict[str, flo
     }
 
 
+class Ranker:
+    """Postos para muitos vetores de peso sobre a mesma matriz (Sprint 8, INV-52).
+
+    Os vetores de critério são lidos uma vez; a soma segue a mesma ordem de `CRITERIA`
+    a partir de 0, então os escores em ponto flutuante são os mesmos da Sprint 6.
+    """
+
+    def __init__(self, x: Mapping[str, Mapping[str, float]]) -> None:
+        self._rows = [(k, tuple(x[k][c] for c in CRITERIA)) for k in x]
+
+    def __call__(self, weights: Sequence[float]) -> dict[str, int]:
+        if len(weights) != len(CRITERIA):
+            raise ValueError(f"pesos: esperados {len(CRITERIA)}, recebidos {len(weights)}")
+        w = tuple(weights)
+        scored = sorted((-sum(map(operator.mul, w, v)), k) for k, v in self._rows)
+        return {k: i for i, (_, k) in enumerate(scored, start=1)}
+
+
 def ranks(x: Mapping[str, Mapping[str, float]], weights: Sequence[float]) -> dict[str, int]:
     """Posto 1 = melhor; empate desfeito pela chave (independe da ordem de entrada)."""
-    scored = sorted(
-        x, key=lambda k: (-sum(w * x[k][c] for w, c in zip(weights, CRITERIA, strict=True)), k)
-    )
-    return {k: i for i, k in enumerate(scored, start=1)}
+    return Ranker(x)(weights)
 
 
 def dirichlet(rng: random.Random, n: int) -> list[float]:
@@ -116,12 +132,13 @@ def prioritize(
         it = iter(ws)
         return [next(it) if c in active else 0.0 for c in CRITERIA]
 
-    base = ranks(x, full([1.0 / len(active)] * len(active)))
+    ranker = Ranker(x)
+    base = ranker(full([1.0 / len(active)] * len(active)))
     # Amostragem reprodutível com semente fixa; nenhum uso criptográfico (B311 justificado).
     rng = random.Random(seed)  # noqa: S311  # nosec B311
     seen: dict[str, list[int]] = {k: [] for k in x}
     for _ in range(samples):
-        for k, r in ranks(x, full(dirichlet(rng, len(active)))).items():
+        for k, r in ranker(full(dirichlet(rng, len(active)))).items():
             seen[k].append(r)
     rows: list[dict[str, Any]] = []
     for k, rs in seen.items():

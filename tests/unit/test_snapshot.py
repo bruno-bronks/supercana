@@ -7,7 +7,7 @@ from pathlib import Path
 
 from biogen import kg_store
 from biogen import snapshot as snap_mod
-from biogen.audit import AuditLog
+from biogen.audit import AuditLog, load_or_create_key
 from biogen.catalog import Catalog
 from biogen.config import Settings
 from biogen.ingest.ena import parse_records
@@ -168,3 +168,29 @@ def test_audit_metrics_counts_repeats_and_utf8(tmp_path: Path) -> None:
         "Custos vêm só da trilha de auditoria; nenhum evento de chamada paga registrado "
         "significa custo externo zero nas execuções auditadas, não nas demais."
     )
+
+
+def test_audit_metrics_checks_macs_when_key_exists(tmp_path: Path) -> None:
+    path = tmp_path / "a.jsonl"
+    key = load_or_create_key(tmp_path / "a.key", path)
+    with AuditLog(path, key=key) as log:
+        log.append("r", "x", {})
+    assert audit_metrics(path, Settings())["audit_chain_ok"] is True
+    recs = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+    recs[0]["mac"] = "0" * 64
+    path.write_text(json.dumps(recs[0]) + "\n", encoding="utf-8")
+    m = audit_metrics(path, Settings())
+    assert (m["audit_chain_ok"], m["audit_first_invalid_line"]) == (False, 0)
+    other = tmp_path / "k" / "outra.key"
+    load_or_create_key(other, tmp_path / "vazio.jsonl")
+    with AuditLog(tmp_path / "b.jsonl", key=load_or_create_key(other, tmp_path / "b.jsonl")) as log:
+        log.append("r", "x", {})
+    load_or_create_key(tmp_path / "b.key", tmp_path / "vazio.jsonl")  # chave diferente ao lado
+    assert audit_metrics(tmp_path / "b.jsonl", Settings(audit_key_path=str(other)))[
+        "audit_chain_ok"
+    ]  # vale a chave explícita, não a que está ao lado da trilha
+    m = audit_metrics(path, Settings(audit_key_path=str(other)))
+    assert m["audit_chain_ok"] is False  # chave explícita diferente: MAC não confere
+    (tmp_path / "a.key").write_text("{", encoding="utf-8")
+    m = audit_metrics(path, Settings())
+    assert (m["audit_chain_ok"], m["audit_first_invalid_line"]) == (False, None)

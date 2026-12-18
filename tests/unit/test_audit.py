@@ -104,10 +104,9 @@ def test_malformed_line_detected(tmp_path: Path) -> None:
 
 
 @pytest.mark.adversarial
-def test_known_limitation_tail_truncation_not_detected(tmp_path: Path) -> None:
-    """LIMITAÇÃO CONHECIDA (threat-model T09b): sem âncora externa do último hash,
-    remover registros do FINAL não é detectável. Se este teste falhar, a mitigação
-    foi implementada: atualize o threat model e inverta o assert."""
+def test_chain_alone_misses_tail_truncation(tmp_path: Path) -> None:
+    """A cadeia sozinha não detecta corte do final (T09b); a âncora da Sprint 8 detecta
+    (`tests/unit/test_audit_hmac.py::test_anchor_detects_tail_truncation`)."""
     path = tmp_path / "audit.jsonl"
     with AuditLog(path, clock=clock) as log:
         for i in range(3):

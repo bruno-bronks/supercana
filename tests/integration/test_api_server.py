@@ -3,8 +3,10 @@
 import json
 import socket
 import threading
+import time
 from collections.abc import Iterator
 from http.client import HTTPConnection
+from typing import Any
 
 import pytest
 
@@ -195,3 +197,98 @@ def test_server_serves_bundled_openapi_by_default() -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def _serve(**kw: Any) -> tuple[Any, tuple[str, int]]:
+    srv = make_server(SNAP, TOKEN, "127.0.0.1", 0, OPENAPI, **kw)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, ("127.0.0.1", srv.server_address[1])
+
+
+def _idle(addr: tuple[str, int], n: int) -> list[socket.socket]:
+    return [socket.create_connection(addr, timeout=5) for _ in range(n)]
+
+
+def test_connection_cap_answers_503_then_recovers() -> None:
+    srv, addr = _serve(max_connections=2)
+    idle = _idle(addr, 2)
+    try:
+        deadline = time.monotonic() + 3
+        status = 0
+        while time.monotonic() < deadline:  # o servidor aceita as ociosas em segundo plano
+            status, headers, body = request(addr, "GET", "/v1/health")
+            if status == 503:
+                break
+            time.sleep(0.05)
+        assert status == 503
+        assert headers["retry-after"] == "1"
+        assert headers["x-content-type-options"] == "nosniff"
+        assert headers["content-type"].startswith("application/problem+json")
+        assert json.loads(body)["detail"] == "servidor ocupado; tente de novo"
+        assert (headers["server"], headers["connection"]) == ("biogen", "close")
+        assert request(addr, "GET", "/v1/health")[0] == 503  # a thread recusadora segue viva
+    finally:
+        for s in idle:
+            s.close()
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and request(addr, "GET", "/v1/health")[0] != 200:
+        time.sleep(0.05)
+    assert request(addr, "GET", "/v1/health")[0] == 200
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_idle_connection_is_dropped_after_timeout() -> None:
+    srv, addr = _serve(timeout=0.5)
+    try:
+        with socket.create_connection(addr, timeout=5) as s:
+            started = time.monotonic()
+            assert s.recv(1024) == b""  # servidor fecha sem resposta
+            assert time.monotonic() - started < 4
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_slow_clients_do_not_block_others() -> None:
+    srv, addr = _serve()
+    idle = _idle(addr, 40)
+    try:
+        started = time.monotonic()
+        status, _, _ = request(addr, "GET", "/v1/cultivars?limit=1", AUTH)
+        assert status == 200
+        assert time.monotonic() - started < 2
+    finally:
+        for s in idle:
+            s.close()
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_server_limits_are_validated() -> None:
+    with pytest.raises(ValueError, match=r"^max_connections deve ser ≥ 1$"):
+        make_server(SNAP, TOKEN, "127.0.0.1", 0, OPENAPI, max_connections=0)
+    with pytest.raises(ValueError, match=r"^timeout deve ser > 0$"):
+        make_server(SNAP, TOKEN, "127.0.0.1", 0, OPENAPI, timeout=0)
+    make_server(SNAP, TOKEN, "127.0.0.1", 0, OPENAPI, max_connections=1).server_close()
+
+
+def test_rejector_thread_is_daemon_even_from_a_non_daemon_server() -> None:
+    srv = make_server(SNAP, TOKEN, "127.0.0.1", 0, OPENAPI, max_connections=1)
+    loop = threading.Thread(target=srv.serve_forever, daemon=False)  # como `biogen api serve`
+    loop.start()
+    addr = ("127.0.0.1", srv.server_address[1])
+    idle = _idle(addr, 1)
+    try:
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and request(addr, "GET", "/v1/health")[0] != 503:
+            time.sleep(0.05)
+        rejectors = [t for t in threading.enumerate() if "_reject_loop" in t.name]
+        assert rejectors
+        assert all(t.daemon for t in rejectors)  # não impede o processo de encerrar
+    finally:
+        for s in idle:
+            s.close()
+        srv.shutdown()
+        srv.server_close()
+        loop.join(5)
