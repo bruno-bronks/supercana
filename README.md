@@ -37,8 +37,10 @@ uv run biogen audit anchor --out <âncora.json>      # âncora; guarde-a fora de
 uv run biogen backup create      # backup verificável em backups/ (sem a chave de auditoria)
 uv run biogen backup verify <dir>   # manifesto SHA-256, integridade SQLite e cadeia
 uv run biogen backup restore <dir> --to <pasta vazia>   # nunca sobrescreve var/
+uv run biogen partner template --out modelo.csv   # modelo de dados para parceiros
+uv run biogen partner check dados.csv   # verifica sem importar nem enviar
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 8 (hardening, desempenho, recuperação e auditoria); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 9 (proposta a parceiros e verificador de dados); ver [docs/STATUS.md](docs/STATUS.md).

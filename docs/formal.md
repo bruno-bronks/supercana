@@ -85,6 +85,10 @@ audit    : seq RECORD
 - INV-52 ∀ x, w • Ranker(x)(w) = ranks_Sprint6(x, w)
 - INV-53 conexões em atendimento ≤ MAX_CONNECTIONS; excedente recebe 503 sem chegar ao núcleo
 
+**Sprint 9 (dados de parceiro)**
+- INV-54 check(f) não altera base alguma; ∀ célula c de f • c não aparece em saída nem trilha, salvo os enumerados fixos de trait, unit e basis
+- INV-55 status(check(f)) = valid ⇒ ∀ linha • cultivar nomeada ∧ valor finito ∧ unidade ∈ UNITS(trait) ∧ base ∈ {dry, fresh} ∧ CONTEXT_FIELDS preenchidos
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.

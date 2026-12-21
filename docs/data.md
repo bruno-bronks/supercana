@@ -23,3 +23,7 @@ Camadas raw imutável → staging/quarentena → curated. Licença desconhecida:
 - O campo `cultivar` é texto livre: 1412 chaves nomeadas, 106 delas com mais de uma grafia; 3347 amostras sem cultivar identificada. Regras em [specs/genomic-phenotypic-inventory.md](specs/genomic-phenotypic-inventory.md).
 - Observações fenotípicas: formato JSONL de curadoria humana; nenhuma registrada até agora. Nenhum valor é extraído ou criado pelo assistente.
 - Relatório versionado: [reports/inventory-sprint4.md](reports/inventory-sprint4.md). O JSON completo (`reports/inventory-sprint4.json`) é gerado e fica fora do Git.
+
+## Sprint 9
+- Modelo de dados de parceiro v1 (CSV) e verificador local em [specs/partner-proposal.md](specs/partner-proposal.md). Nada é importado.
+- `dados-parceiros/` e `propostas/` ficam fora do Git e do `biogen backup`. Nenhum dado de parceiro foi recebido.

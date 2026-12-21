@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **8 (hardening, desempenho, recuperação e auditoria)**, concluída, com os 4 itens do critério de aceite proposto atendidos (CI 50804248390 aprovado): T09b mitigada (HMAC + âncora), backup verificável com restauração real reproduzindo o `snapshot_id`, montagem do instantâneo 2,4× mais rápida com resultado idêntico e API protegida contra esgotamento de conexões. Os gates completos e o job `security` (gitleaks e Semgrep) passaram no GitHub; nesta máquina, dois testes de tempo falham quando a CPU está saturada (ver sessão). Especificação [specs/hardening-recovery-audit.md](specs/hardening-recovery-audit.md). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **9 (proposta a parceiros)**. Proposta base e 4 anexos (UFRRJ, UENF, Embrapa, RIDESA) prontos em `propostas/`, fora do Git; nada foi enviado e nenhuma parceria existe. Modelo de dados v1 e verificador `biogen partner` com testes. Critérios 1 a 3 atendidos; o 4 depende da aprovação dos gates no CI, porque testes de tempo falham nesta máquina com a CPU saturada (ver sessão). Especificação [specs/partner-proposal.md](specs/partner-proposal.md). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -368,6 +368,29 @@ Segurança: nenhuma dependência nova e nenhuma vulnerabilidade nova de dependê
 
 Custos: nenhuma API paga. Rede só para ler metadados públicos de versão e digest das imagens do gitleaks (GitHub, GHCR) e do Semgrep (Docker Hub); nenhum dado do projeto enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
+### 2026-12-21 — Sprint 9: proposta a parceiros
+Especificação: [specs/partner-proposal.md](specs/partner-proposal.md); ADR-0018. O roadmap não traz critério de aceite; o proposto está na especificação (4 itens).
+
+Decisões do responsável (2026-12-21): pedir dados já existentes e revisão científica; proposta base com um anexo por instituição; pesquisa só em páginas oficiais; textos fora do repositório público.
+
+Entregas:
+- Local, fora do Git (`propostas/`): proposta base, 4 anexos com rascunho de mensagem, instruções de envio e modelo CSV. Nome, vínculo e telefone do proponente estão em branco. **Nenhuma mensagem foi enviada.**
+- `partner`: `biogen partner template` e `biogen partner check`. O verificador não importa, não usa rede e relata linha, coluna e motivo, nunca o valor (INV-54, INV-55; T37).
+- `propostas/` e `dados-parceiros/` no `.gitignore`, com teste.
+- `docs/testing.md`: removidas duas linhas que ainda davam gitleaks e Semgrep como pendentes.
+
+Achados que moldaram a proposta:
+- Das 25 cultivares brasileiras do inventário (prefixos RB, SP, IAC e CTC), só 4 têm metadado de genótipo: RB72454, RB867515, SP701143 e SP803280. Fenótipo de RB sem marcadores quase não formaria pares, então a proposta pede também marcadores existentes.
+- Fenótipo de parceiro sozinho não abre o gate, que também exige marcadores e publicações. A proposta e o verificador dizem isso.
+- A página de contatos da RIDESA exibe para a UFRRJ um e-mail diferente do endereço do link; o anexo indica o canal do câmpus.
+- Não lidos: uma tese na UFPR (tempo esgotado) e um folder da Embrapa (acima de 10 MB). Não foram usados como fonte.
+
+Mutação de `partner` (mutmut 3.10.0): a rodada automática entrou em timeouts em série e foi interrompida; os 273 mutantes não detectados até ali foram rodados à mão com os testes do módulo. Restaram 46 sobreviventes; os testes novos detectaram 37. Resultado: **377/387 (97,4%)**. Os 10 restantes são equivalentes: grafia do codec, `split` que só usa o primeiro item (2), modo de nova linha do leitor (2), condição de ponto decimal coberta pela expressão regular, `strict` do `zip` depois da conferência de tamanho (3) e chave vazia inalcançável.
+
+Gates locais (`reports/check-20261221T182706Z.json`): ruff, formatação, mypy --strict (143 arquivos), bandit, pip-audit e SBOM aprovados. **pytest: 1221 aprovados, 1 pulado e 3 reprovados**, com a CPU em 100%. Dois são os testes de tempo já conhecidos da Sprint 8. O terceiro, `test_cursors_partition_the_collection`, passou em 2 repetições e em 3000 exemplos sem prazo; a causa provável é o prazo padrão de 200 ms por exemplo do Hypothesis (a mensagem original não ficou no relatório). Como ele verifica paginação e não tempo, passou a rodar sem prazo. A suíte completa não foi repetida depois dessa mudança; o CI é o árbitro.
+
+Custos: nenhum serviço pago. Rede só para busca e leitura de páginas públicas, sem dado do projeto nem do responsável. Consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -388,4 +411,6 @@ Custos: nenhuma API paga. Rede só para ler metadados públicos de versão e dig
 
 11. Sprint 8: copiar a âncora de auditoria e a chave (`var/audit.key`, em local diferente da âncora) para fora desta máquina; assinatura assimétrica e chave fora da máquina, rotação de chave e backup criptografado ou remoto ficam para quando houver autorização de dependência ou serviço.
 
-Próxima tarefa: Sprint 9 (proposta a parceiros, nenhuma parceria presumida), após aprovação do responsável.
+12. Sprint 9: o responsável preenche os dados do proponente, confirma cargos e e-mails e decide o envio; revisão jurídica da seção de dados; leitura por especialista. Importar dado de parceiro exige acordo assinado e nova especificação. `propostas/` não entra no backup: copiar à parte.
+
+O roadmap termina na Sprint 9. Próxima tarefa: a definir pelo responsável, conforme a resposta das instituições. A curadoria de fenótipos publicados (item 8) não depende de parceiro.

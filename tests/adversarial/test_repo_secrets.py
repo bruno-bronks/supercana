@@ -51,3 +51,10 @@ def test_gitleaks_allowlist_matches_synthetic_fixtures() -> None:
     assert exempt == SYNTHETIC_FIXTURES
     for pattern in allow["paths"]:
         assert re.fullmatch(r"\^[\w/\\.]+\$", pattern), pattern
+
+
+def test_partner_folders_are_ignored_and_untracked() -> None:
+    """T37: proposta e dados de parceiro nunca entram no repositório público."""
+    rules = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert {"propostas/", "dados-parceiros/"} <= set(rules)
+    assert not [f for f in _tracked_files() if f.startswith(("propostas/", "dados-parceiros/"))]

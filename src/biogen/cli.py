@@ -1,10 +1,11 @@
 """CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory|baseline|
-hypotheses|prioritize|api|dashboard|export`.
+hypotheses|prioritize|api|dashboard|export|audit|backup|partner`.
 
 Saída sempre JSON em stdout.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -17,6 +18,7 @@ from biogen import api as api_mod
 from biogen import backup as backup_mod
 from biogen import dashboard as dashboard_mod
 from biogen import export as export_mod
+from biogen import partner as partner_mod
 from biogen import snapshot as snapshot_mod
 from biogen.audit import (
     AuditKeyError,
@@ -115,6 +117,7 @@ def _parser() -> argparse.ArgumentParser:
     _add_delivery(sub)
     _add_audit(sub)
     _add_backup(sub)
+    _add_partner(sub)
     return p
 
 
@@ -170,6 +173,15 @@ def _add_backup(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> N
     rs = bsub.add_parser("restore", help="restaura numa pasta vazia; nunca sobrescreve var/")
     rs.add_argument("dir")
     rs.add_argument("--to", required=True)
+
+
+def _add_partner(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    pa = sub.add_parser("partner", help="modelo e verificação de dados de parceiro (Sprint 9)")
+    psub = pa.add_subparsers(dest="partner_cmd", required=True)
+    psub.add_parser("template", help="grava o cabeçalho CSV; nunca sobrescreve").add_argument(
+        "--out", required=True
+    )
+    psub.add_parser("check", help="verifica o CSV sem importar nem usar rede").add_argument("file")
 
 
 def _add_ena(isub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -535,6 +547,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "export": _export,
         "audit": _audit,
         "backup": _backup,
+        "partner": _partner,
     }
     try:
         return handlers[args.cmd](args, settings)
@@ -732,6 +745,46 @@ def _backup(args: argparse.Namespace, settings: Settings) -> int:
         audit.append(f"backup-{_utc_now()}", event, data)
     _emit(out)
     return EXIT_OK if out["status"] != "invalid" else EXIT_FAIL
+
+
+def _genotyped(settings: Settings) -> set[str] | None:
+    """Chaves com genótipo (metadado) no inventário; None se não há inventário local."""
+    path = Path(settings.inventory_path)
+    if not path.exists():
+        return None
+    with Inventory(path) as inv:
+        cultivars = build_report(inv, [])["cultivars"]
+    return {k for k, c in cultivars.items() if c["genotype"]}
+
+
+def _partner(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        if args.partner_cmd == "template":
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            with out_path.open("x", encoding="utf-8", newline="\n") as fh:
+                fh.write(partner_mod.template())
+            _emit({"status": "completed", "template": str(out_path)})
+            return EXIT_OK
+        with Path(args.file).open("rb") as src:
+            data = src.read(partner_mod.MAX_BYTES + 1)
+        out = partner_mod.check(data, _genotyped(settings))
+    except partner_mod.PartnerError as exc:
+        _emit({"status": "error", "error": str(exc)})
+        return EXIT_FAIL
+    except OSError as exc:
+        _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        return EXIT_FAIL
+    with _open_audit(settings) as audit:
+        event = {
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "status": out["status"],
+            "rows": out["rows"],
+            "problems": len(out["problems"]),
+        }
+        audit.append(f"partner-{_utc_now()}", "partner.checked", event)
+    _emit(out)
+    return EXIT_OK if out["status"] == "valid" else EXIT_FAIL
 
 
 if __name__ == "__main__":  # pragma: no cover

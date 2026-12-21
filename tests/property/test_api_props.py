@@ -3,7 +3,7 @@
 import copy
 import json
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from biogen.api import SECURITY_HEADERS
@@ -12,6 +12,7 @@ from tests.snapshot_fixture import TOKEN, call, cultivar, report, snapshot
 KEYS = st.from_regex(r"[A-Z0-9]{1,8}", fullmatch=True)
 
 
+@settings(deadline=None)  # verifica paginação, não tempo; falhou com a CPU saturada
 @given(keys=st.sets(KEYS, max_size=30), limit=st.integers(1, 100), geno=st.booleans())
 def test_cursors_partition_the_collection(keys: set[str], limit: int, geno: bool) -> None:
     extra = {k: cultivar(genotype=geno) for k in keys}

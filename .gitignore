@@ -21,6 +21,9 @@ build/
 data/raw/
 var/
 backups/
+# proposta e dados de parceiros: nunca no repositório público (T37)
+propostas/
+dados-parceiros/
 *.key
 *.sqlite
 *.db

@@ -62,6 +62,8 @@ Verificada automaticamente por `tests/unit/test_docs.py`: todo invariante precis
 | INV-51 | RNF05 | `tests/integration/test_backup.py::test_restore_reproduces_the_snapshot` `tests/integration/test_backup.py::test_restore_refuses_non_empty_target_and_invalid_backup` `tests/contract/test_cli_backup.py::test_restore_errors_exit_5_and_write_nothing` |
 | INV-52 | RF08, RNF06 | `tests/property/test_prioritize_fast.py::test_fast_ranks_equal_reference` `tests/property/test_prioritize_fast.py::test_prioritize_matches_reference_end_to_end` `tests/unit/test_prioritize_exact.py::test_markdown_golden` |
 | INV-53 | RNF01, RNF06 | `tests/integration/test_api_server.py::test_connection_cap_answers_503_then_recovers` `tests/integration/test_api_server.py::test_slow_clients_do_not_block_others` |
+| INV-54 | RNF01 | `tests/property/test_partner_props.py::test_output_never_echoes_cells` `tests/contract/test_cli_partner.py::test_check_valid_does_not_store_or_leak` |
+| INV-55 | RF02, RF08 | `tests/unit/test_partner.py::test_each_rule` `tests/unit/test_partner.py::test_columns_cover_the_gate_context` `tests/property/test_partner_props.py::test_missing_required_cell_is_never_valid` |
 | INV-27 | RF09, RNF07 | `tests/unit/test_graphrag.py::test_synthesis_is_planned_never_performed` `tests/unit/test_graphrag.py::test_synthesis_respects_tier_ceiling` `tests/contract/test_cli_search.py::test_ask_cache_miss_then_hit_and_no_call` |
 
 ## Requisitos ainda sem implementação
