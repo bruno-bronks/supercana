@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **10 (curadoria de fenótipos publicados)**, pedida depois do fim do roadmap. Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **10 (curadoria de fenótipos publicados)**, pedida depois do fim do roadmap. Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -435,7 +435,7 @@ Gates locais (`reports/check-20261222T143008Z.json`):
 - **Aprovados:** ruff, formatação (260 arquivos), mypy --strict (156 arquivos), bandit e SBOM.
 - **pytest:** 1352 aprovados, 1 pulado (link simbólico exige privilégio no Windows) e 1 reprovado, com cobertura de 99,21%. O reprovado é o teste de tempo já conhecido, `test_server_p95_under_100ms_with_8_concurrent_clients`. Repetido logo depois, passou isolado 3 vezes, e a pasta de desempenho passou inteira (6/6), com a CPU em 73%.
 - **pip-audit:** na rodada completa falhou porque o DNS não resolveu `pypi.org`. Repetido isolado com o mesmo comando, não achou vulnerabilidade conhecida.
-- A suíte completa não foi repetida. O CI Linux é o árbitro antes de declarar a sprint concluída.
+- A suíte completa não foi repetida localmente. No GitHub, a execução 51101802619 do commit 456d6ee (2026-12-22) aprovou os jobs `gates` e `security` (gitleaks; Semgrep com 0 achados e 0 erros).
 
 Segurança: nenhuma dependência nova. T13 atualizada (proxy e opção explícita); T38, T39 e T40 novas.
 
