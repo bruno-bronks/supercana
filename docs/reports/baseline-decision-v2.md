@@ -8,12 +8,12 @@ Gerado por `biogen baseline assess` a partir do inventário e do relatório da S
 - trait:biomass (t/ha/yr, dry): 0/30 cultivares com genótipo e fenótipo; 0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio
 - trait:cellulose (%, dry): 0/30 cultivares com genótipo e fenótipo; 0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio
 - nenhuma matriz de marcadores local: metadado ENA indica sequência disponível, não genótipo chamado
-- nenhuma observação com contexto de ensaio (ciclo, idade, irrigação, local, ano, repetições, ensaio): o esquema atual de observação não tem esses campos
+- nenhuma observação com contexto de ensaio completo (ciclo, idade, irrigação, local, ano, repetições, ensaio): campo não informado na fonte fica nulo e a observação não conta
 
-Impressão digital das entradas (SHA-256): `80afa82f7986b0b3920db6679f7b022a2cddca6653bec4369e141aef997b9a5f`.
+Impressão digital das entradas (SHA-256): `8283418002c183b8dcb65bb307312890f4446719d33ebdef994d5407ecc38ffe`.
 
 ## 2. Entradas
-Cultivares nomeadas: 1337. Com genótipo (metadado): 338. Observações verificadas: 0 (excluídas por trecho não verificado: 0). Cultivares com matriz de marcadores: 0.
+Cultivares nomeadas: 1337. Com genótipo (metadado): 338. Observações verificadas: 40 (excluídas por trecho não verificado: 0). Cultivares com matriz de marcadores: 0.
 
 ## 3. Protocolo (versão 2)
 - Mínimo de cultivares com genótipo e fenótipo no grupo: 30.
@@ -31,6 +31,7 @@ Cultivares nomeadas: 1337. Com genótipo (metadado): 338. Observações verifica
 |---|---|---|---|---|---|---|---|---|
 | trait:biomass (t/ha/yr, dry) | sim | 0 | 0 | 0 | 0 | 0 | 0 | não |
 | trait:cellulose (%, dry) | sim | 0 | 0 | 0 | 0 | 0 | 0 | não |
+| trait:biomass (t/ha, dry) | não | 20 | 0 | 0 | 0 | 0 | 0 | não |
 
 ## 5. Prioridades de curadoria fenotípica
 Cultivares com genótipo (metadado ENA) e sem observação verificada, por volume de evidência genômica (montagens + corridas WGS/WXS/GBS/RAD-Seq GENOMIC).

@@ -31,6 +31,11 @@ Valor lido de figura não entra: o `check` exige que o número esteja escrito no
 - SBIEC 13008, soca: TDM 18,77 t/ha com TDM 30,18%. Conferir na tabela antes de confirmar.
 - O ano da colheita é ambíguo no artigo; ficou nulo.
 
+## Revisão humana (2026-12-22)
+O responsável revisou o rascunho de biomassa com `biogen curation review` (revisor `BB`) e confirmou as 40 linhas; o inventário passou a ter 40 observações verificadas (`trait:biomass`, t/ha, base seca; 20 cultivares × planta e soca). O rascunho de fibra não foi gravado.
+
+`biogen baseline assess` (entradas `8283418002c1…`): decisão **não treinar**. As 40 linhas formam o grupo `trait:biomass (t/ha, dry)`, que não é alvo do protocolo v2 (o alvo é t/ha/ano; converter exigiria dividir pela idade, e a curadoria só aceita números escritos); 0 elegíveis, porque nenhuma das 20 cultivares tem genótipo; 0 com contexto completo, porque o ano é nulo.
+
 ## Efeito no gate de baseline
 Dos 20 materiais do artigo, só CO0238 e COS767 aparecem no inventário ENA, e só como metadado de amostra, sem genótipo. Confirmar essas 80 linhas não abre o gate v2 (≥ 30 cultivares com genótipo, fenótipo, contexto e marcadores em ≥ 3 publicações). O valor desta curadoria é exercitar o fluxo e começar a base fenotípica com fonte.
 

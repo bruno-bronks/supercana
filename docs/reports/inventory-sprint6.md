@@ -3,7 +3,7 @@
 Gerado por `biogen inventory report` a partir do inventário local e do catálogo, sem rede. Fonte genômica: ENA/EMBL-EBI (metadados INSDC); cada linha é rastreável às accessions no JSON do relatório.
 
 ## 1. Instantâneo
-Fonte: ENA Portal API (EMBL-EBI), tax_tree(4546). Quarentena: 0. Observações curadas: 0 (não verificadas: 0).
+Fonte: ENA Portal API (EMBL-EBI), tax_tree(4546). Quarentena: 0. Observações curadas: 40 (não verificadas: 0).
 
 | Tipo | Registros | Coleta | SHA-256 do bruto |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Genótipo = montagem ou corrida de genoma amplo (WGS, WXS, GBS, RAD-Seq) com ori
 | with_genotype | 338 |
 | with_expression | 283 |
 | with_literature | 1 |
-| with_observations | 0 |
+| with_observations | 2 |
 | with_comparable_pairs | 0 |
 
 Títulos do catálogo que citam um código de cultivar: 1.
@@ -96,7 +96,7 @@ Títulos do catálogo que citam um código de cultivar: 1.
 
 ## 5. Lacunas
 - Cultivares com genótipo e sem nenhuma observação fenotípica: 338.
-- Características do léxico sem observação: trait:biomass, trait:cellulose, trait:fiber, trait:hemicellulose, trait:lignin, trait:sucrose.
+- Características do léxico sem observação: trait:cellulose, trait:fiber, trait:hemicellulose, trait:lignin, trait:sucrose.
 - Registros sem cultivar identificada: assembly 20, read_run 3847, sample 3849.
 - Prefixo RB (Brasil): 9 — RB72454, RB855453, RB867515, RB8677515, RB925345, RB937570, RB966928, RB966982, RB975375.
 - Prefixo SP (Brasil): 8 — SP701143, SP701144, SP701145, SP701146, SP784467, SP803280, SP832847, SP903414.

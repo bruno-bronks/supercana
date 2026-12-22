@@ -46,8 +46,8 @@ NO_MARKERS = (
     "não genótipo chamado"
 )
 NO_CONTEXT = (
-    "nenhuma observação com contexto de ensaio (ciclo, idade, irrigação, local, ano, "
-    "repetições, ensaio): o esquema atual de observação não tem esses campos"
+    "nenhuma observação com contexto de ensaio completo (ciclo, idade, irrigação, local, "
+    "ano, repetições, ensaio): campo não informado na fonte fica nulo e a observação não conta"
 )
 _GENOTYPE_LABELS = frozenset(f"{s} ({GENOMIC})" for s in GENOTYPING)
 

@@ -439,6 +439,11 @@ Gates locais (`reports/check-20261222T143008Z.json`):
 
 Segurança: nenhuma dependência nova. T13 atualizada (proxy e opção explícita); T38, T39 e T40 novas.
 
+Revisão humana (2026-12-22):
+- O responsável confirmou as 40 linhas de biomassa seca de PMC10949791 (revisor `BB`). O rascunho de fibra não foi gravado.
+- Gate v2 regenerado (entradas `8283418002c1…`): **não treinar**. O grupo t/ha por ciclo não é o alvo t/ha/ano; nenhuma das 20 cultivares tem genótipo; o ano é nulo. Detalhes no [registro](reports/curation-sprint10.md).
+- Defeito achado na saída: a razão `NO_CONTEXT` do gate dizia que o esquema não tinha os campos de contexto, o que deixou de valer nesta sprint. O texto foi corrigido no código, nas duas fixtures que o reproduzem e na spec do gate, e os 274 testes de gate, dashboard, exportação, API e docs passaram. `docs/reports/baseline-decision-v2.md` e `inventory-sprint6.md` foram regenerados com 40 observações.
+
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)

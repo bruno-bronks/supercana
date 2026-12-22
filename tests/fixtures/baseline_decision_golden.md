@@ -7,7 +7,7 @@ Gerado por `biogen baseline assess` a partir do inventário e do relatório da S
 
 - trait:biomass (t/ha/yr, dry): 1/30 cultivares com genótipo e fenótipo; 1/3 publicações; 0/2 dobras; 1/30 com marcadores; 0/30 com contexto de ensaio
 - trait:cellulose (%, dry): 0/30 cultivares com genótipo e fenótipo; 0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio
-- nenhuma observação com contexto de ensaio (ciclo, idade, irrigação, local, ano, repetições, ensaio): o esquema atual de observação não tem esses campos
+- nenhuma observação com contexto de ensaio completo (ciclo, idade, irrigação, local, ano, repetições, ensaio): campo não informado na fonte fica nulo e a observação não conta
 
 Impressão digital das entradas (SHA-256): `7400dbb8814fe7ca95a5d78ee00350fdd2c25016c5427af4cb407add653e4920`.
 
