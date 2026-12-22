@@ -82,4 +82,4 @@ pytest_add_cli_args_test_selection = [
   "tests/integration",
 ]
 # Windows usa spawn (sem fork): 8 filhos paralelos geravam falsos timeouts (medido).
-also_copy = ["docs", "skills", ".claude", ".gitleaks.toml"]
+also_copy = ["docs", "skills", ".claude", ".gitleaks.toml", ".gitignore"]

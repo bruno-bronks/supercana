@@ -1,5 +1,5 @@
 """CLI: `biogen version|check|route|ingest|catalog|kg|search|ask|inventory|baseline|
-hypotheses|prioritize|api|dashboard|export|audit|backup|partner`.
+hypotheses|prioritize|api|dashboard|export|audit|backup|partner|curation`.
 
 Saída sempre JSON em stdout.
 """
@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from biogen import __version__, baseline_gate, hypotheses, prioritize
+from biogen import __version__, baseline_gate, cli_curation, hypotheses, prioritize
 from biogen import api as api_mod
 from biogen import backup as backup_mod
 from biogen import dashboard as dashboard_mod
@@ -118,6 +118,7 @@ def _parser() -> argparse.ArgumentParser:
     _add_audit(sub)
     _add_backup(sub)
     _add_partner(sub)
+    cli_curation.add_parser(sub)
     return p
 
 
@@ -548,6 +549,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "audit": _audit,
         "backup": _backup,
         "partner": _partner,
+        "curation": lambda a, s: cli_curation.run(a, s, _emit, _open_audit),
     }
     try:
         return handlers[args.cmd](args, settings)

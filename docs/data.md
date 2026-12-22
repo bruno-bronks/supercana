@@ -27,3 +27,9 @@ Camadas raw imutável → staging/quarentena → curated. Licença desconhecida:
 ## Sprint 9
 - Modelo de dados de parceiro v1 (CSV) e verificador local em [specs/partner-proposal.md](specs/partner-proposal.md). Nada é importado.
 - `dados-parceiros/` e `propostas/` ficam fora do Git e do `biogen backup`. Nenhum dado de parceiro foi recebido.
+
+## Sprint 10
+- Fonte de texto completo: Europe PMC (ADR-0019), só artigos com acesso aberto, presentes no Europe PMC, com PMCID e licença `cc*` (inclusive NC). XML JATS guardado em `data/raw/europepmc/`; a publicação é catalogada pela OpenAlex por DOI. Termos de uso do Europe PMC não lidos (documentação recusou acesso automatizado); coleta de uma publicação por comando.
+- Inventário: tabela `source` (bruto, publicação, DOI, PMCID, licença, data) e colunas de contexto de ensaio e procedência em `observation`, por migração aditiva. Observações v1 mantêm o hash (INV-60).
+- A regra da Sprint 4 "nenhum valor é extraído pelo assistente" muda só neste fluxo: o assistente rascunha, o `check` confere cada trecho na fonte, e só o humano confirma (`biogen curation review`). Rascunhos e textos ficam em `var/curation/`, fora do Git.
+- Coleta de 2026-12-21: 5 artigos, 80 linhas rascunhadas de 1 deles, 0 observações confirmadas. Registro: [reports/curation-sprint10.md](reports/curation-sprint10.md).

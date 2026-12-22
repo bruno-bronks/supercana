@@ -16,6 +16,8 @@ from biogen.policy import Resolver, resolve_validated
 
 USER_AGENT = f"biogen-research-client/{__version__}"
 RETRYABLE = frozenset({429, 500, 502, 503, 504})
+# Europe PMC devolve 406 ao texto completo pedido como JSON (verificado 2026-12-21).
+ACCEPT_TYPES = frozenset({"application/json", "application/xml"})
 MAX_RETRY_AFTER_S = 60.0
 
 
@@ -71,6 +73,19 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self.sock = self._ctx.wrap_socket(sock, server_hostname=self.host)
 
 
+def tls_context(*, relax_x509_strict: bool = False) -> ssl.SSLContext:
+    """Contexto padrão (cadeia, nome do host, certificado obrigatório).
+
+    `relax_x509_strict` desliga só VERIFY_X509_STRICT, padrão desde o Python 3.13: uma CA
+    de inspeção TLS corporativa sem Basic Constraints crítico é recusada nesse modo
+    (observado em 2026-12-21; T13). Opção explícita do responsável, nunca o padrão.
+    """
+    ctx = ssl.create_default_context()
+    if relax_x509_strict:
+        ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    return ctx
+
+
 class PinnedTransport:
     def __init__(self, context: ssl.SSLContext | None = None) -> None:
         self.context = context or ssl.create_default_context()
@@ -110,13 +125,13 @@ class SafeHttpClient:
                 self.timing.sleep(wait)
         self._last = self.timing.clock()
 
-    def _once(self, url: str) -> HttpResponse:
+    def _once(self, url: str, accept: str) -> HttpResponse:
         host, ips = resolve_validated(url, self.allowed_hosts, self.resolver)
         parts = urlsplit(url)
         target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
         headers = {
             "User-Agent": USER_AGENT,
-            "Accept": "application/json",
+            "Accept": accept,
             "Accept-Encoding": "identity",
         }
         self._pace()
@@ -129,11 +144,13 @@ class SafeHttpClient:
             raise HttpError(f"resposta excede o tamanho máximo ({self.limits.max_bytes} bytes)")
         return resp
 
-    def get(self, url: str) -> HttpResponse:
+    def get(self, url: str, *, accept: str = "application/json") -> HttpResponse:
+        if accept not in ACCEPT_TYPES:
+            raise HttpError(f"tipo de conteúdo não permitido: {accept}")
         retries = redirects = 0
         current = url
         while True:
-            resp = self._once(current)
+            resp = self._once(current, accept)
             if resp.status in (301, 302, 303, 307, 308):
                 redirects += 1
                 if redirects > self.limits.max_redirects:

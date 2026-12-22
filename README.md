@@ -39,8 +39,12 @@ uv run biogen backup verify <dir>   # manifesto SHA-256, integridade SQLite e ca
 uv run biogen backup restore <dir> --to <pasta vazia>   # nunca sobrescreve var/
 uv run biogen partner template --out modelo.csv   # modelo de dados para parceiros
 uv run biogen partner check dados.csv   # verifica sem importar nem enviar
+BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen curation fetch --doi <DOI>   # texto aberto do Europe PMC (rede)
+uv run biogen curation text --doi <DOI> --out texto.txt   # texto normalizado para leitura
+uv run biogen curation check rascunho.jsonl   # confere trechos, valores e cultivares na fonte guardada
+uv run biogen curation review rascunho.jsonl --reviewer <ID>   # confirmação humana, só em terminal interativo
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)
 ```
-Estado: Sprint 9 (proposta a parceiros e verificador de dados); ver [docs/STATUS.md](docs/STATUS.md).
+Estado: Sprint 10 (curadoria de fenótipos publicados); ver [docs/STATUS.md](docs/STATUS.md).

@@ -9,4 +9,5 @@ Sprint 6: otimização de hipóteses, incerteza e revisão científica.
 Sprint 7: dashboard, API e integração futura AgroShield.
 Sprint 8: hardening, performance, recuperação e auditoria.
 Sprint 9: proposta a parceiros UFRRJ/UENF/Embrapa/RIDESA; nenhuma parceria presumida.
+Sprint 10 (pedido de 2026-12-21, depois do roadmap): curadoria de fenótipos publicados (biomassa e composição) com rascunho do assistente conferido por máquina e confirmação humana; aceite na especificação.
 Orçamento alvo: R$ 0 adicional em software e infraestrutura usando hardware existente. Não inclui trabalho, energia ou laboratório. Cada sprint depende de gates da anterior; prazos não garantidos.

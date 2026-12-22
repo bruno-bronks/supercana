@@ -23,6 +23,7 @@ _INT_KEYS = {
 _BOOL_KEYS = {
     "BIOGEN_EXTERNAL_API_ENABLED": "external_api_enabled",
     "BIOGEN_INGEST_NETWORK_ENABLED": "ingest_network_enabled",
+    "BIOGEN_TLS_RELAX_X509_STRICT": "tls_relax_x509_strict",
 }
 _PATH_KEYS = {
     "BIOGEN_AUDIT_PATH": "audit_path",
@@ -51,6 +52,7 @@ class Settings:
     audit_path: str = "var/audit.jsonl"
     audit_key_path: str = ""  # vazio: ao lado da trilha (audit.jsonl → audit.key)
     ingest_network_enabled: bool = False
+    tls_relax_x509_strict: bool = False  # só `biogen curation`; ver http.tls_context (T13)
     catalog_path: str = "var/catalog.sqlite"
     raw_dir: str = "data/raw"
     kg_path: str = "var/kg.sqlite"

@@ -1,5 +1,7 @@
 """INV-09/INV-15 — cliente HTTP com IP fixado, redirects validados, limites e retry."""
 
+import ssl
+
 import pytest
 
 from biogen.ingest.http import (
@@ -9,6 +11,7 @@ from biogen.ingest.http import (
     PreparedRequest,
     SafeHttpClient,
     Timing,
+    tls_context,
 )
 from biogen.policy import PolicyViolation
 
@@ -63,6 +66,34 @@ def test_connects_to_the_validated_ip_only() -> None:
     assert resp.body == b'{"a": 1}'
     assert r.calls == ["api.openalex.org"]  # uma resolução por requisição
     assert t.calls == [(PUBLIC_IP, "api.openalex.org", "/works?search=cana")]
+
+
+def test_accept_header_is_json_by_default_and_only_from_the_allowlist() -> None:
+    seen: list[str] = []
+
+    class Recording(FakeTransport):
+        def request(self, req: PreparedRequest) -> HttpResponse:
+            seen.append(req.headers["Accept"])
+            return super().request(req)
+
+    t = Recording([ok(), ok()])
+    c, _ = client(t, Resolver({"api.openalex.org": [PUBLIC_IP]}))
+    c.get("https://api.openalex.org/a")
+    c.get("https://api.openalex.org/b", accept="application/xml")
+    assert seen == ["application/json", "application/xml"]
+    with pytest.raises(HttpError, match="não permitido"):
+        c.get("https://api.openalex.org/c", accept="text/html\r\nX-Evil: 1")
+    assert len(t.calls) == 2
+
+
+def test_tls_context_is_strict_unless_explicitly_relaxed() -> None:
+    strict, relaxed = tls_context(), tls_context(relax_x509_strict=True)
+    for ctx in (strict, relaxed):
+        assert ctx.check_hostname
+        assert ctx.verify_mode is ssl.CERT_REQUIRED
+    assert strict.verify_flags & ssl.VERIFY_X509_STRICT
+    assert not relaxed.verify_flags & ssl.VERIFY_X509_STRICT
+    assert relaxed.verify_flags | ssl.VERIFY_X509_STRICT == strict.verify_flags
 
 
 def test_private_resolution_never_reaches_transport() -> None:

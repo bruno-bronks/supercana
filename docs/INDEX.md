@@ -3,7 +3,7 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0018 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0019 em docs/adr/
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
 - [context](context.md)
@@ -28,6 +28,7 @@
 - [API local, dashboard e exportação (Sprint 7)](specs/api-dashboard-export.md)
 - [Hardening, desempenho, recuperação e auditoria (Sprint 8)](specs/hardening-recovery-audit.md)
 - [Proposta a parceiros e verificador de dados (Sprint 9)](specs/partner-proposal.md)
+- [Curadoria de fenótipos publicados (Sprint 10)](specs/published-phenotype-curation.md); registro: [reports/curation-sprint10.md](reports/curation-sprint10.md)
 - [contrato de exportação v1](contracts/export-v1.schema.json)
 - [operations](operations.md)
 - [roadmap](roadmap.md)

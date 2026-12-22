@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **9 (proposta a parceiros)**. Proposta base e 4 anexos (UFRRJ, UENF, Embrapa, RIDESA) prontos em `propostas/`, fora do Git; nada foi enviado e nenhuma parceria existe. Modelo de dados v1 e verificador `biogen partner` com testes. Os 4 itens do critério de aceite proposto foram atendidos (CI 50882316901 aprovado); nesta máquina, testes de tempo falham com a CPU saturada (ver sessão). Especificação [specs/partner-proposal.md](specs/partner-proposal.md). Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **10 (curadoria de fenótipos publicados)**, pedida depois do fim do roadmap. Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -391,6 +391,56 @@ Gates locais (`reports/check-20261221T182706Z.json`): ruff, formatação, mypy -
 
 Custos: nenhum serviço pago. Rede só para busca e leitura de páginas públicas, sem dado do projeto nem do responsável. Consumo de tokens do assistente não mensurável nesta sessão.
 
+### 2026-12-21 — Sprint 10: curadoria de fenótipos publicados
+Pedido do responsável depois do fim do roadmap: "curadoria de biomassa seca". Especificação: [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md); ADR-0019; registro: [reports/curation-sprint10.md](reports/curation-sprint10.md).
+
+Decisões do responsável (2026-12-21): o assistente rascunha e o humano confirma; OpenAlex + Europe PMC com termos genéricos; escopo biomassa e composição, sem sacarose; opção TLS explícita só nesta máquina.
+
+Entregas:
+- `jats`: XML JATS → texto normalizado, determinístico, sem entidades nem subconjunto interno no DOCTYPE, DTD externa nunca buscada, até 20 MB (INV-58).
+- `ingest.europepmc` e `europepmc_service`: busca restrita a acesso aberto, elegibilidade (acesso aberto, no Europe PMC, PMCID, licença `cc*`), texto validado antes de ir para a camada bruta, catálogo pela OpenAlex por DOI (`build_doi_filter_url`), fonte registrada no inventário (INV-59).
+- `http`: cabeçalho `Accept` com lista fechada (JSON ou XML; o texto completo devolve 406 com JSON) e `tls_context(relax_x509_strict=...)`.
+- `inventory`: tabela `source`, colunas de contexto e procedência por migração aditiva, `add_curated` atômico com revisor e data; o hash v1 não muda (INV-60).
+- `curation` e CLI `biogen curation search|fetch|text|check|review`: trechos literais conferidos na fonte guardada, valor (decimal exato) e cultivar no trecho, `review` só em terminal interativo, evento `curation.reviewed` (INV-56, INV-57).
+- Configuração `BIOGEN_TLS_RELAX_X509_STRICT` (padrão falso).
+
+Resultados reais (rede em 2026-12-21, só termos genéricos):
+- 5 artigos de acesso aberto guardados e registrados; 1 rendeu dados no escopo: PMC10949791, Tabela 3, 20 materiais × planta e soca. Rascunhos de biomassa seca (40 linhas) e de fibra (40 linhas), ambos com `check` válido em 40/40.
+- Os outros 4 não renderam linhas: lignina em relação à FDN, valores só em figura ou só resumos de população.
+- **Nenhuma observação foi importada**: o inventário segue com 0 observações até o responsável rodar `biogen curation review`.
+- Só 2 dos 20 materiais (CO0238 e COS767) aparecem no inventário ENA, e sem genótipo: confirmar essas linhas não abre o gate v2.
+- Inconsistências do artigo anotadas para o revisor no registro (médias do texto × Tabela 3; ano da colheita ambíguo).
+
+Defeitos achados e corrigidos durante a sprint:
+- O texto completo do Europe PMC devolve 406 com `Accept: application/json`; o cliente passou a aceitar XML por parâmetro, com lista fechada.
+- Proxy corporativo de inspeção TLS: as CAs que reassinam (RSA e ECDSA) não marcam Basic Constraints como crítico, e o Python 3.13 recusa a cadeia por `VERIFY_X509_STRICT`. Resolvido com a opção explícita, decidida pelo responsável (T13).
+- O erro SSL é subclasse de `ValueError` e saía com código 2 (configuração); a ordem dos `except` foi corrigida para sair com 5 (falha).
+- Um parâmetro novo da fábrica de teste sombreava o transporte falso, e os testes de contrato iam para a rede real; renomeado.
+
+Mutação (mutmut 3.10.0, `HYPOTHESIS_PROFILE=fast`; evidências locais `reports/mutmut-sprint10*`):
+- O filtro por nome de `mutmut run` não restringiu a rodada, que passou a mutar o projeto inteiro (10 440 mutantes). Ela foi interrompida, e os 231 mutantes não detectados de `curation`, `jats` e `ingest.europepmc` foram rodados à mão contra os testes da curadoria.
+- Correção de configuração: `.gitignore` entrou no `also_copy` do mutmut, porque um teste da Sprint 9 o lê.
+- Restaram 157 sobreviventes. `tests/unit/test_curation_exact.py` (25 testes) cobriu as lacunas reais: fronteiras inclusivas, campo e mensagem exatos de cada problema, laços que continuam depois de linha ruim, cartão de revisão inteiro, namespace e partes de tabela no JATS, limites do Europe PMC.
+- **Resultado: curation 633/650 (97,4%), jats 95/98 (96,9%), ingest.europepmc 189/190 (99,5%); total 917/938 (97,8%).** Os 21 restantes são equivalentes:
+  - código inalcançável: `except` marcado `no cover`, chave vazia depois da etapa de campos, retorno antecipado de contexto nulo, tag não textual (5);
+  - `None` no lugar de `False` (4);
+  - variações de serialização usadas só como identidade determinística (7);
+  - grafia do codec `UTF-8` (1);
+  - tags sempre `str`, porque o analisador descarta comentários, e `maxsplit` sem efeito (2);
+  - fatias vazias ou truncadas que repetem uma comparação já feita (2).
+
+Testes de inventário: `tests/unit/test_inventory_curated.py` (hash v1 inalterado, migração de banco v1 com dados, lote atômico, revisor obrigatório, fontes) e `test_tls_relaxation_is_off_unless_explicit`.
+
+Gates locais (`reports/check-20261222T143008Z.json`):
+- **Aprovados:** ruff, formatação (260 arquivos), mypy --strict (156 arquivos), bandit e SBOM.
+- **pytest:** 1352 aprovados, 1 pulado (link simbólico exige privilégio no Windows) e 1 reprovado, com cobertura de 99,21%. O reprovado é o teste de tempo já conhecido, `test_server_p95_under_100ms_with_8_concurrent_clients`. Repetido logo depois, passou isolado 3 vezes, e a pasta de desempenho passou inteira (6/6), com a CPU em 73%.
+- **pip-audit:** na rodada completa falhou porque o DNS não resolveu `pypi.org`. Repetido isolado com o mesmo comando, não achou vulnerabilidade conhecida.
+- A suíte completa não foi repetida. O CI Linux é o árbitro antes de declarar a sprint concluída.
+
+Segurança: nenhuma dependência nova. T13 atualizada (proxy e opção explícita); T38, T39 e T40 novas.
+
+Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -413,4 +463,6 @@ Custos: nenhum serviço pago. Rede só para busca e leitura de páginas pública
 
 12. Sprint 9: o responsável preenche os dados do proponente, confirma cargos e e-mails e decide o envio; revisão jurídica da seção de dados; leitura por especialista. Importar dado de parceiro exige acordo assinado e nova especificação. `propostas/` não entra no backup: copiar à parte.
 
-O roadmap termina na Sprint 9. Próxima tarefa: a definir pelo responsável, conforme a resposta das instituições. A curadoria de fenótipos publicados (item 8) não depende de parceiro.
+13. Sprint 10: o responsável revisa os rascunhos de PMC10949791 (`biogen curation review`, em terminal interativo) e decide cada linha; mais artigos com tabela por cultivar genotipada; reavaliar o gate depois da revisão. Termos de uso do Europe PMC ainda não lidos. A opção TLS relaxada vale só nesta máquina.
+
+O roadmap terminou na Sprint 9; a Sprint 10 foi pedida à parte. Próxima tarefa: revisão humana dos rascunhos e decisão do responsável sobre continuar a curadoria.

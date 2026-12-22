@@ -52,7 +52,13 @@ def _process(body: bytes, sha: str, query: str, ctx: IngestContext, mode: str) -
 def ingest_openalex(
     query: str, per_page: int, *, client: SafeHttpClient, ctx: IngestContext
 ) -> dict[str, Any]:
-    url = build_search_url(query, per_page=per_page)
+    return ingest_openalex_url(build_search_url(query, per_page=per_page), query, client, ctx)
+
+
+def ingest_openalex_url(
+    url: str, query: str, client: SafeHttpClient, ctx: IngestContext
+) -> dict[str, Any]:
+    """Coleta uma URL da OpenAlex já montada por `openalex.build_*_url`."""
     try:
         resp = client.get(url)
     except (HttpError, PolicyViolation, OSError) as exc:

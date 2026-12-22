@@ -52,7 +52,30 @@ CREATE TABLE IF NOT EXISTS observation (
   environment TEXT NOT NULL, method TEXT NOT NULL, publication TEXT NOT NULL,
   locator TEXT NOT NULL, excerpt TEXT NOT NULL, excerpt_sha256 TEXT NOT NULL,
   content_sha256 TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS source (
+  raw_sha256 TEXT PRIMARY KEY, publication TEXT NOT NULL, doi TEXT NOT NULL,
+  pmcid TEXT NOT NULL, license TEXT NOT NULL, fetched_at TEXT NOT NULL);
 """
+# Colunas da curadoria (Sprint 10; INV-56, INV-60). Opcionais: observação v1 fica com NULL.
+CONTEXT_COLUMNS = (
+    ("cycle", "INTEGER"),
+    ("age_months", "REAL"),
+    ("irrigation", "TEXT"),
+    ("site", "TEXT"),
+    ("year", "INTEGER"),
+    ("replicates", "INTEGER"),
+    ("trial", "TEXT"),
+)
+CURATION_COLUMNS = (
+    *CONTEXT_COLUMNS,
+    ("unit_excerpt", "TEXT"),
+    ("context_excerpt", "TEXT"),
+    ("source_sha256", "TEXT"),
+    ("drafted_by", "TEXT"),
+)
+REVIEW_COLUMNS = (("reviewer", "TEXT"), ("reviewed_at", "TEXT"))
+CURATION_FIELDS = tuple(name for name, _ in CURATION_COLUMNS)
+_EXTRA = tuple(name for name, _ in (*CURATION_COLUMNS, *REVIEW_COLUMNS))
 _UPSERT = (
     "INSERT INTO record (kind, accession, tax_id, scientific_name, cultivar_class, "
     "cultivar_key, cultivar_raw, cultivar_origin, study, sample, strategy, fields, "
@@ -74,9 +97,15 @@ _INSERT_OBS = (
     "method, publication, locator, excerpt, cultivar_key, excerpt_sha256, content_sha256) "
     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
 )
+# Só nomes de coluna constantes deste módulo; valores sempre por parâmetro (?).
 _SELECT_OBS = (
-    "SELECT cultivar, trait, value, unit, basis, environment, method, publication, locator, "
-    "excerpt, cultivar_key, excerpt_sha256 FROM observation ORDER BY id"
+    "SELECT cultivar, trait, value, unit, basis, environment, method, publication, locator, "  # noqa: S608  # nosec B608
+    f"excerpt, cultivar_key, excerpt_sha256, {', '.join(_EXTRA)} FROM observation ORDER BY id"
+)
+_INSERT_CURATED = (
+    "INSERT OR IGNORE INTO observation (cultivar, trait, value, unit, basis, environment, "  # noqa: S608
+    "method, publication, locator, excerpt, cultivar_key, excerpt_sha256, content_sha256, "
+    f"{', '.join(_EXTRA)}) VALUES ({', '.join('?' * (13 + len(_EXTRA)))})"
 )
 
 
@@ -111,6 +140,11 @@ def _canonical(obj: object) -> str:
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def curated_sha(o: Observation, extra: Mapping[str, object]) -> str:
+    """Hash de conteúdo da observação curada: campos v1 + curadoria, sem revisor nem data."""
+    return _sha(_canonical({**asdict(o), **{f: extra[f] for f in CURATION_FIELDS}}))
 
 
 def _check(o: Observation, publications: set[str], traits: set[str]) -> str:
@@ -202,6 +236,10 @@ class Inventory:
         self.conn.row_factory = sqlite3.Row
         with self.conn:
             self.conn.executescript(_SCHEMA)
+            have = {r[1] for r in self.conn.execute("PRAGMA table_info(observation)")}
+            for name, kind in (*CURATION_COLUMNS, *REVIEW_COLUMNS):
+                if name not in have:  # migração aditiva: nomes e tipos são constantes do módulo
+                    self.conn.execute(f"ALTER TABLE observation ADD COLUMN {name} {kind}")
 
     def close(self) -> None:
         self.conn.close()
@@ -306,6 +344,69 @@ class Inventory:
             for row in rows:
                 inserted += self.conn.execute(_INSERT_OBS, row).rowcount
         return inserted
+
+    def add_curated(
+        self,
+        batch: Iterable[tuple[Observation, Mapping[str, object]]],
+        publications: set[str],
+        traits: set[str],
+        reviewer: str,
+    ) -> int:
+        """Grava observações curadas e confirmadas (INV-56); o lote é atômico.
+
+        A conferência dos trechos com a fonte é de `curation.check`; aqui só as regras v1,
+        o conjunto exato de campos extras e o revisor.
+        """
+        if not reviewer.strip() or len(reviewer) > MAX_TEXT:
+            raise InventoryError("revisor ausente")
+        reviewed_at = self.clock()
+        rows = []
+        for n, (o, extra) in enumerate(batch, 1):
+            try:
+                key = _check(o, publications, traits)
+            except InventoryError as exc:
+                raise InventoryError(f"linha {n}: {exc}") from None
+            if set(extra) != set(CURATION_FIELDS):
+                raise InventoryError(f"linha {n}: campos de curadoria incompletos")
+            data = {**asdict(o), **{f: extra[f] for f in CURATION_FIELDS}}
+            rows.append(
+                (
+                    *(data[f] for f in _OBS_FIELDS),
+                    key,
+                    _sha(o.excerpt),
+                    curated_sha(o, extra),
+                    *(data[f] for f in CURATION_FIELDS),
+                    reviewer,
+                    reviewed_at,
+                )
+            )
+        inserted = 0
+        with self.conn:
+            for row in rows:
+                inserted += self.conn.execute(_INSERT_CURATED, row).rowcount
+        return inserted
+
+    def content_hashes(self) -> set[str]:
+        return {str(r[0]) for r in self.conn.execute("SELECT content_sha256 FROM observation")}
+
+    def add_source(
+        self, raw_sha256: str, *, publication: str, doi: str, pmcid: str, license: str
+    ) -> bool:
+        """Registra o texto completo guardado na camada bruta; devolve se era novo."""
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT OR IGNORE INTO source (raw_sha256, publication, doi, pmcid, license, "
+                "fetched_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (raw_sha256, publication, doi, pmcid, license, self.clock()),
+            )
+        return cur.rowcount == 1
+
+    def sources(self) -> dict[str, dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT raw_sha256, publication, doi, pmcid, license, fetched_at FROM source "
+            "ORDER BY raw_sha256"
+        ).fetchall()
+        return {r["raw_sha256"]: dict(r) for r in rows}
 
     def observations(self) -> list[dict[str, Any]]:
         rows = self.conn.execute(_SELECT_OBS).fetchall()

@@ -60,6 +60,14 @@ def build_search_url(query: str, *, per_page: int) -> str:
     return f"{BASE_URL}?{urlencode({'search': query.strip(), 'per_page': per_page})}"
 
 
+def build_doi_filter_url(raw: str) -> str:
+    """Uma obra pelo DOI (filtro `doi:`; vírgula e barra vertical separam filtros)."""
+    doi = normalize_doi(raw)
+    if doi is None or any(c in doi for c in ',|"'):
+        raise ValueError("DOI inválido")
+    return f"{BASE_URL}?{urlencode({'filter': f'doi:{doi}', 'per_page': 1})}"
+
+
 def _str(v: object) -> str | None:
     return v if isinstance(v, str) and v.strip() else None
 

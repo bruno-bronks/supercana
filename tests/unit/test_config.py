@@ -67,3 +67,12 @@ def test_ingest_settings_default_off() -> None:
     s2 = Settings.from_env({"BIOGEN_INGEST_NETWORK_ENABLED": "true", "BIOGEN_RAW_DIR": "r"})
     assert s2.ingest_network_enabled is True
     assert s2.raw_dir == "r"
+
+
+def test_tls_relaxation_is_off_unless_explicit() -> None:
+    """T13: a verificação X.509 estrita só cai com a variável explícita (Sprint 10)."""
+    assert Settings.from_env({}).tls_relax_x509_strict is False
+    on = Settings.from_env({"BIOGEN_TLS_RELAX_X509_STRICT": "true"})
+    assert on.tls_relax_x509_strict is True
+    with pytest.raises(ConfigError):
+        Settings.from_env({"BIOGEN_TLS_RELAX_X509_STRICT": "yes"})

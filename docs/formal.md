@@ -89,6 +89,13 @@ audit    : seq RECORD
 - INV-54 check(f) não altera base alguma; ∀ célula c de f • c não aparece em saída nem trilha, salvo os enumerados fixos de trait, unit e basis
 - INV-55 status(check(f)) = valid ⇒ ∀ linha • cultivar nomeada ∧ valor finito ∧ unidade ∈ UNITS(trait) ∧ base ∈ {dry, fresh} ∧ CONTEXT_FIELDS preenchidos
 
+**Sprint 10 (curadoria de fenótipos publicados)**
+- INV-56 o ∈ observações curadas ⇒ status(check(rascunho(o))) = valid ∧ confirmada(o) por revisor humano em terminal interativo ∧ revisor(o) ≠ ∅ ∧ reviewed_at(o) gravado
+- INV-57 ∀ t ∈ trechos(o) • normalize(t) ⊑ normalize(texto(fonte(o))) ∧ sha256(bruto(fonte(o))) = source_sha256(o) ∧ publicação(fonte(o)) = publicação(o) ∧ valor(o) ∈ números(excerpt(o)) ∧ cultivar(o) ∈ tokens(excerpt(o))
+- INV-58 to_text(x) não expande entidades nem acessa recurso externo; to_text(x) = to_text(x)
+- INV-59 guardado(p) ⇒ open_access(p) ∧ in_epmc(p) ∧ pmcid(p) ≠ ∅ ∧ licença(p) começa com `cc`; host(req) ∈ {www.ebi.ac.uk (/europepmc/webservices/rest/), api.openalex.org}
+- INV-60 ∀ o v1 • content_sha256(o) = sha256(canônico(campos_v1(o))), igual ao da Sprint 4; o sem contexto completo não conta como "com contexto" no gate
+
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.
 - Charge(u): pré ∀ d • spent(d)+u(d) ≤ limit(d); pós spent′ = spent + u. Senão: BudgetExceeded e INV-04.
