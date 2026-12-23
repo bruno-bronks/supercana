@@ -65,12 +65,15 @@ O responsável confirmou as 40 linhas (revisor `BB`). Inventário regenerado: 80
 - O inventário (Sprint 6) passou a 5 pares comparáveis. Ele escrevia "elegível para baseline: sim" pelo critério antigo (≥ 1 par); a frase foi trocada por "Critério da Sprint 6: atendido" e uma nota de que a decisão vinculante é a do gate v2.
 
 ## Terceira rodada (2026-12-23, composição e cultivares comerciais)
-Buscas no Europe PMC por RB867515, SP80-3280, R570, ROC22 e Q208 com termos de matéria seca. 2 textos coletados (`cc by`); 3 candidatos (PMC11013474, PMC6374332, PMC9110458) não baixaram: tempo de leitura esgotado em duas tentativas.
+Buscas no Europe PMC por RB867515, SP80-3280, R570, ROC22 e Q208 com termos de matéria seca. 5 textos coletados (`cc by`); 3 deles (PMC11013474, PMC6374332, PMC9110458) só baixaram na terceira tentativa, depois de dois tempos de leitura esgotados.
 
 | DOI | PMCID | Cultivares com genótipo em tabela | Decisão |
 |---|---|---|---|
 | 10.1186/s13068-019-1588-3 | PMC6796448 | 6 (FIJI62, MQ239, Q124, Q208, SRA1, SRA5) | Não rascunhado: tabela transposta (ver abaixo) |
 | 10.1186/s13068-020-01837-2 | PMC7724889 | 2 (KQ228, Q208) | Nada no escopo: composição só em figuras e em % do AIR, não da matéria seca |
+| 10.3389/fpls.2019.00119 | PMC6374332 | 7 (KQ228, MQ239, Q124, Q138, Q208, Q232, SRA1) | Nada no escopo: Tabela 1 só tem perfilhos, folhas e raízes |
+| 10.1007/s00122-022-04058-3 | PMC9110458 | 0 em tabela (16 citadas no texto) | Nada no escopo: sem tabela por cultivar com biomassa ou composição |
+| 10.3390/plants13070937 | PMC11013474 | 0 em tabela | Nada no escopo: RB867515 e RB855536, produtividade só em figuras |
 
 PMC6796448 tem o que o gate v2 procura em composição: Tabelas 1 (folha) e 2 (colmo) em % da matéria seca, Meringa (SRA), plantas de 12 meses colhidas em novembro de 2017, triplicata. Dois obstáculos:
 - As cultivares estão no cabeçalho e as características nas linhas. O `check` exige cultivar e valor no mesmo trecho literal, e cada linha da tabela é uma linha do texto; nenhuma linha passa sem mudar a regra.

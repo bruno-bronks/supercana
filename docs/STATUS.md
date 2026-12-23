@@ -454,7 +454,7 @@ Decisão do responsável (2026-12-23): seguir curando em t/ha, sem mudar o proto
 
 Revisão de PMC8247395 (2026-12-23): o responsável confirmou as 40 linhas (revisor `BB`). Inventário com 80 observações verificadas; 5 cultivares com genótipo agora têm fenótipo (t/ha por corte). Gate v2 (entradas `5b5fb416c0f0…`): **não treinar**. O inventário mostra 5 pares comparáveis; a frase "Elegível para baseline: sim" (critério da Sprint 6, ≥ 1 par) foi trocada a pedido do responsável por "Critério da Sprint 6: atendido", com a nota de que só o gate v2 autoriza treino (`inventory_report.py`, fixture e dois testes novos).
 
-Terceira rodada (2026-12-23): 2 textos lidos, nada rascunhado. PMC6796448 tem composição de colmo e folha em % da matéria seca para 6 cultivares com genótipo, mas a tabela é transposta (cultivar no cabeçalho) e o `check` não aceita; glucana × celulose fica para o responsável. 3 downloads com tempo esgotado. Registro: [reports/curation-sprint10.md](reports/curation-sprint10.md).
+Terceira rodada (2026-12-23): 5 textos lidos, nada rascunhado. PMC6796448 tem composição de colmo e folha em % da matéria seca para 6 cultivares com genótipo, mas a tabela é transposta (cultivar no cabeçalho) e o `check` não aceita; glucana × celulose fica para o responsável. Os outros 3 textos (baixados na terceira tentativa) não têm biomassa nem composição por cultivar em tabela. Registro: [reports/curation-sprint10.md](reports/curation-sprint10.md).
 
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
