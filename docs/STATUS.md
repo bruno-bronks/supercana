@@ -458,6 +458,11 @@ Terceira rodada (2026-12-23): 5 textos lidos, nada rascunhado. PMC6796448 tem co
 
 Quarta rodada (2026-12-23): 6 buscas, 5 textos, nada rascunhado (no máximo 2 cultivares com genótipo por artigo; biomassa seca por clone só em figura). Em 24 artigos lidos nas 4 rodadas, 2 deram linhas no escopo.
 
+Tabela transposta (2026-12-23, escolha do responsável "Liberar PMC6796448"; ADR-0020):
+- Spec, INV-61, T41, traceability e formal atualizados antes do código. Campo opcional `header_excerpt`; o `check` confere por máquina a posição da coluna, a unicidade da cultivar no cabeçalho e o cabeçalho mais próximo da mesma tabela (≤ 50 linhas, sem `Table` no meio). Nova coluna no inventário por migração aditiva; hash das observações já gravadas inalterado (teste com a fórmula anterior).
+- Testes: `test_curation_transposed.py` (22) e 2 novos em `test_inventory_curated.py`; curadoria, exatos, inventário curado e docs: 95 passaram antes dos 2 testes da mutação. Mutação manual dirigida (14 mutantes em `column_matches` e no hash): 12/14 na primeira rodada; os 2 sobreviventes eram lacunas de teste e morreram com 2 testes novos. 7 testes antigos quebraram na primeira rodada (linha sem o campo novo passada direto a `to_records`/`review`); código corrigido para tratar ausência como nulo. A primeira execução "vermelha" foi interrompida porque o código mudou durante ela: não há registro limpo da fase vermelha.
+- Rascunho PMC6796448 (fibra total do colmo, % MS): 7/7 válidas no `check`; troca de colunas nos dados reais é recusada. Aguarda revisão. Glucana não foi registrada como celulose.
+
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)

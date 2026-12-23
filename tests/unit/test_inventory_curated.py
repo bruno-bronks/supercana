@@ -95,6 +95,29 @@ def test_curated_hash_covers_context_but_not_reviewer(inv: Inventory) -> None:
     assert inv.add_curated([(obs(), extra(replicates=4))], PUBS, TRAITS, "rev-1") == 1
 
 
+def pre_adr20_hash(o: Observation, e: dict[str, object]) -> str:
+    """Fórmula do hash curado antes da ADR-0020 (sem `header_excerpt`), escrita de novo aqui."""
+    old = {k: v for k, v in e.items() if k != "header_excerpt"}
+    text = json.dumps({**asdict(o), **old}, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"))  # fmt: skip
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def test_curated_hash_without_header_is_the_pre_adr20_hash() -> None:
+    assert "header_excerpt" in CURATION_FIELDS
+    assert extra()["header_excerpt"] is None
+    assert curated_sha(obs(), extra()) == pre_adr20_hash(obs(), extra())
+
+
+def test_header_enters_the_hash_and_is_stored_when_present(inv: Inventory) -> None:
+    with_header = extra(header_excerpt="Genotype | SP80-3280 | RB867515 (sintético)")
+    assert curated_sha(obs(), with_header) != curated_sha(obs(), extra())
+    assert inv.add_curated([(obs(), with_header)], PUBS, TRAITS, "rev-1") == 1
+    (row,) = inv.observations()
+    assert row["header_excerpt"] == with_header["header_excerpt"]
+    assert inv.content_hashes() == {curated_sha(obs(), with_header)}
+
+
 @pytest.mark.parametrize("reviewer", ["", "   ", "x" * 2001])
 def test_reviewer_is_required(inv: Inventory, reviewer: str) -> None:
     with pytest.raises(InventoryError, match="revisor ausente"):

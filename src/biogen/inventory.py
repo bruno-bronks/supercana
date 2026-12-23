@@ -70,6 +70,7 @@ CURATION_COLUMNS = (
     *CONTEXT_COLUMNS,
     ("unit_excerpt", "TEXT"),
     ("context_excerpt", "TEXT"),
+    ("header_excerpt", "TEXT"),  # ADR-0020: cabeçalho de tabela transposta; opcional
     ("source_sha256", "TEXT"),
     ("drafted_by", "TEXT"),
 )
@@ -142,9 +143,15 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+# Campos de curadoria criados depois da primeira gravação: entram no hash só quando
+# preenchidos, para que observações já gravadas mantenham o hash (INV-61).
+_HASH_IF_SET = frozenset({"header_excerpt"})
+
+
 def curated_sha(o: Observation, extra: Mapping[str, object]) -> str:
     """Hash de conteúdo da observação curada: campos v1 + curadoria, sem revisor nem data."""
-    return _sha(_canonical({**asdict(o), **{f: extra[f] for f in CURATION_FIELDS}}))
+    kept = {f: extra[f] for f in CURATION_FIELDS if f not in _HASH_IF_SET or extra[f] is not None}
+    return _sha(_canonical({**asdict(o), **kept}))
 
 
 def _check(o: Observation, publications: set[str], traits: set[str]) -> str:

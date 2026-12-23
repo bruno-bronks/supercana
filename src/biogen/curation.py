@@ -38,7 +38,11 @@ SCOPE = frozenset(
 )
 DRAFTERS = frozenset({"assistant", "human"})
 IRRIGATION = frozenset({"yes", "no", "partial"})
-EXCERPTS = ("excerpt", "unit_excerpt", "context_excerpt")
+EXCERPTS = ("excerpt", "unit_excerpt", "context_excerpt", "header_excerpt")
+OPTIONAL_DRAFT_FIELDS = frozenset({"header_excerpt"})  # ausente = null (ADR-0020)
+CELL = " | "
+MAX_HEADER_GAP = 50  # linhas entre o cabeçalho e a linha do valor (INV-61)
+COLUMN_MISMATCH = "coluna da cultivar não confere"
 MIN_EXCERPT = 10
 MAX_SHORT = 200
 MAX_ROWS = 5000
@@ -177,6 +181,8 @@ def _field_problems(
             out.append((name, problem))
     if out:
         return out
+    if (problem := _text_problem(row, "header_excerpt", optional=True)) is not None:
+        out.append(("header_excerpt", problem))
     if (problem := _value_problem(row)) is not None:
         out.append(("value", problem))
     for name in CONTEXT:
@@ -213,23 +219,55 @@ def _source_problems(
     row: Mapping[str, Any], sources: Mapping[str, Source]
 ) -> list[tuple[str, str]]:
     out = []
+    header = row["header_excerpt"]
     src = sources.get(row["source_sha256"])
     if src is None:
         out.append(("source_sha256", "fonte não registrada"))
     elif src.publication != row["publication"]:
         out.append(("source_sha256", "fonte de outra publicação"))
     else:
-        for name in ("excerpt", "unit_excerpt"):
-            if not jats.contains(src.text, row[name]):
+        for name in ("excerpt", "unit_excerpt", "header_excerpt"):
+            if row[name] is not None and not jats.contains(src.text, row[name]):
                 out.append((name, "trecho não está na fonte"))
         if not all(jats.contains(src.text, e) for e in context_excerpts(row)):
             out.append(("context_excerpt", "trecho não está na fonte"))
     if not value_in(row["excerpt"], row["value"]):
         out.append(("value", "valor não aparece no trecho"))
     key = classify(row["cultivar"])[1] or ""
-    if not mentions(row["excerpt"], key):
-        out.append(("cultivar", "cultivar não aparece no trecho"))
+    if header is None:
+        if not mentions(row["excerpt"], key):
+            out.append(("cultivar", "cultivar não aparece no trecho"))
+    elif src is not None and not out and not column_matches(src.text, row, key):
+        out.append(("header_excerpt", COLUMN_MISMATCH))
     return out
+
+
+def column_matches(text: str, row: Mapping[str, Any], key: str) -> bool:
+    """INV-61: cabeçalho e linha são linhas inteiras da mesma tabela, e a coluna confere.
+
+    A célula do cabeçalho na posição i é a única que nomeia a cultivar; a célula da linha
+    na mesma posição contém o valor; o cabeçalho é o último antes da linha, a no máximo
+    MAX_HEADER_GAP linhas, sem título de tabela (`Table ...`) entre os dois.
+    """
+    header = jats.normalize_space(row["header_excerpt"])
+    excerpt = jats.normalize_space(row["excerpt"])
+    head_cells, row_cells = header.split(CELL), excerpt.split(CELL)
+    named = [i for i, cell in enumerate(head_cells) if mentions(cell, key)]
+    if len(named) != 1 or len(row_cells) < 2:
+        return False
+    i = named[0]
+    if i >= len(row_cells) or not value_in(row_cells[i], row["value"]):
+        return False
+    lines = text.split("\n")
+    for at, line in enumerate(lines):
+        if line != excerpt:
+            continue
+        for prev in reversed(lines[max(0, at - MAX_HEADER_GAP) : at]):
+            if prev.startswith("Table"):
+                break
+            if prev == header:
+                return True
+    return False
 
 
 def _parse(text: str) -> list[tuple[int, dict[str, Any] | str]]:
@@ -247,6 +285,8 @@ def _parse(text: str) -> list[tuple[int, dict[str, Any] | str]]:
         if not isinstance(row, dict):
             out.append((n, "registro não é objeto"))
             continue
+        for name in OPTIONAL_DRAFT_FIELDS:
+            row.setdefault(name, None)
         missing = sorted(set(DRAFT_FIELDS) - row.keys())
         extra = sorted(row.keys() - set(DRAFT_FIELDS))
         if extra:
@@ -318,7 +358,7 @@ def check(
 
 def _stored(row: Mapping[str, Any], name: str) -> object:
     """Lista de trechos de contexto vira JSON (coluna TEXT do inventário)."""
-    v = row[name]
+    v = row.get(name) if name in OPTIONAL_DRAFT_FIELDS else row[name]
     return json.dumps(v, ensure_ascii=False) if isinstance(v, list) else v
 
 
@@ -346,6 +386,7 @@ def _card(n: int, total: int, row: Mapping[str, Any], title: str | None) -> str:
             f"Trecho: {row['excerpt']}",
             f"Trecho da unidade: {row['unit_excerpt']}",
             "Trecho(s) do contexto: " + (" … ".join(context_excerpts(row)) or "—"),
+            *([f"Trecho do cabeçalho: {h}"] if (h := row.get("header_excerpt")) else []),
         ]
     )
 

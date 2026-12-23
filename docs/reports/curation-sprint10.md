@@ -92,12 +92,27 @@ PMC6796448 tem o que o gate v2 procura em composição: Tabelas 1 (folha) e 2 (c
 
 Leitura: depois de 4 rodadas e 24 artigos, só 2 deram linhas no escopo. Painéis grandes guardam os valores em material suplementar ou figuras, que o fluxo não lê.
 
+## PMC6796448 liberado (2026-12-23, ADR-0020)
+O responsável escolheu "Liberar PMC6796448". O `check` passou a aceitar `header_excerpt` em tabela transposta e a conferir a coluna por máquina (INV-61). Glucana continua fora: não é registrada como celulose.
+
+Rascunho `var/curation/drafts/PMC6796448-fibra-colmo.jsonl`, `check` válido em 7/7:
+- Tabela 2 (colmo, % da matéria seca do material não extraído), linha "Total fiber"; fibra total = glucana + xilana + AIL + ASL, segundo a nota da tabela.
+- Valores (média; o desvio-padrão da célula não é gravado): FIJI_62 25.3, MQ239 30, Q124 21.9, Q208 27.3, QBN13-10020 40.5, SRA1 25.7, SRA5 35.1. Batem com a faixa do texto para o colmo (21.9 a 40.5%).
+- Contexto: Meringa Station (SRA), plantas de 12 meses, colheita em novembro de 2017, 3 repetições biológicas (2 colmos da mesma planta cada). Ciclo e irrigação não escritos: nulos.
+- Prova negativa nos dados reais: trocar a cultivar de duas linhas dá `coluna da cultivar não confere` nas duas.
+- QBN13-10020 não tem genótipo no inventário; as outras 6 têm (FIJI62, MQ239, Q124, Q208, SRA1, SRA5).
+
+Efeito esperado se confirmado: grupo `trait:fiber (%, dry)`, que não é alvo do gate v2 (os alvos são biomassa em t/ha/ano e celulose). O gate continua em "não treinar".
+
+Pontos para o revisor: a folha (Tabela 1) ficou de fora para não misturar tecidos no mesmo grupo; a média copiada é a de 3 repetições biológicas de uma planta cada.
+
 ## Como revisar
 Num terminal interativo, com um pseudônimo ou iniciais como revisor (fica gravado localmente):
 
 ```text
 uv run --frozen --no-sync biogen curation review var/curation/drafts/PMC10949791-biomassa.jsonl --reviewer <ID>
 uv run --frozen --no-sync biogen curation review var/curation/drafts/PMC10949791-fibra.jsonl --reviewer <ID>
+uv run --frozen --no-sync biogen curation review var/curation/drafts/PMC6796448-fibra-colmo.jsonl --reviewer <ID>
 ```
 
 Depois: `biogen baseline assess` e `biogen inventory report`.

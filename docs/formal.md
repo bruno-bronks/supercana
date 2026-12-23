@@ -95,6 +95,7 @@ audit    : seq RECORD
 - INV-58 to_text(x) não expande entidades nem acessa recurso externo; to_text(x) = to_text(x)
 - INV-59 guardado(p) ⇒ open_access(p) ∧ in_epmc(p) ∧ pmcid(p) ≠ ∅ ∧ licença(p) começa com `cc`; host(req) ∈ {www.ebi.ac.uk (/europepmc/webservices/rest/), api.openalex.org}
 - INV-60 ∀ o v1 • content_sha256(o) = sha256(canônico(campos_v1(o))), igual ao da Sprint 4; o sem contexto completo não conta como "com contexto" no gate
+- INV-61 header(o) ≠ null ⇒ header(o), excerpt(o) ∈ linhas(texto(fonte(o))) ∧ ∃! i • cultivar(o) ∈ tokens(célula_i(header(o))) ∧ valor(o) ∈ números(célula_i(excerpt(o))) ∧ header(o) é a última linha igual antes de excerpt(o), a ≤ 50 linhas, sem linha `Table…` entre elas; header(o) = null ⇒ content_sha256(o) = hash curado anterior à ADR-0020
 
 **Operações**
 - AddEdge(e,s): pré s ≠ ∅ ∧ s ⊆ dom evidence; pós edges′ = edges ⊕ {e}, support′(e) = s.

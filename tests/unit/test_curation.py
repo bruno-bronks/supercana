@@ -48,7 +48,8 @@ def problems(*rows: dict[str, Any]) -> list[tuple[int, str, str]]:
 
 
 def test_draft_fields_are_v1_plus_curation_fields() -> None:
-    assert set(curation.DRAFT_FIELDS) == set(ROW)
+    assert set(curation.DRAFT_FIELDS) == set(ROW) | curation.OPTIONAL_DRAFT_FIELDS
+    assert {"header_excerpt"} == set(curation.OPTIONAL_DRAFT_FIELDS)
     assert set(CURATION_FIELDS) <= set(curation.DRAFT_FIELDS)
 
 
