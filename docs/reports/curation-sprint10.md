@@ -108,6 +108,20 @@ Revisão (2026-12-23): as 7 linhas foram confirmadas pelo responsável (revisor 
 
 Pontos para o revisor: a folha (Tabela 1) ficou de fora para não misturar tecidos no mesmo grupo; a média copiada é a de 3 repetições biológicas de uma planta cada.
 
+## Quinta rodada (2026-12-23, composição com tabela transposta liberada)
+6 buscas de composição da parede celular (lignina, celulose, NREL, SP80-3280, RB867515, energy cane). 6 textos coletados (`cc by`; 2 só na segunda tentativa), nada rascunhado:
+
+| DOI | PMCID | Cultivares com genótipo em tabela | Decisão |
+|---|---|---|---|
+| 10.3390/molecules25030623 | PMC7037451 | 0 | Não rascunhado |
+| 10.1038/s41598-019-42350-3 | PMC6458172 | 0 | Não rascunhado |
+| 10.3389/fpls.2021.637166 | PMC7935522 | 0 em tabela (5 citadas) | Não rascunhado |
+| 10.1007/s11103-016-0434-2 | PMC4837222 | 1 (RB867515) | Não rascunhado: uma cultivar com genótipo |
+| 10.1371/journal.pone.0134964 | PMC4529190 | 1 (RB867515) | Não rascunhado: uma cultivar com genótipo |
+| 10.1186/s12864-020-07091-y | PMC7526157 | 0 em tabela (6 citadas) | Não rascunhado |
+
+Leitura: em 30 artigos lidos em 5 rodadas, 3 deram linhas no escopo (87 observações, 2 publicações de biomassa e 1 de fibra).
+
 ## Como revisar
 Num terminal interativo, com um pseudônimo ou iniciais como revisor (fica gravado localmente):
 

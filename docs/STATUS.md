@@ -464,6 +464,8 @@ Tabela transposta (2026-12-23, escolha do responsável "Liberar PMC6796448"; ADR
 - Rascunho PMC6796448 (fibra total do colmo, % MS): 7/7 válidas no `check`; troca de colunas nos dados reais é recusada. Glucana não foi registrada como celulose.
 - Revisão (2026-12-23): o responsável confirmou as 7 linhas (revisor `BB`, evento `curation.reviewed`, 7 inseridas). As duas primeiras tentativas não gravaram nada, provavelmente porque o terminal do editor não é reconhecido como interativo; no PowerShell comum gravou. Inventário: 87 observações verificadas; grupo novo `trait:fiber (%, dry)` com 7, 6 delas de cultivares com genótipo; 11 pares comparáveis em 9 cultivares. Gate v2 (entradas `892a6c5ca10f…`): **não treinar** (fibra não é alvo). A impressão digital do gate também muda só com a coluna nova `header_excerpt`, mesmo vazia (visto em 2026-12-23: `438d04b6…` sem observação nova).
 
+Quinta rodada (2026-12-23): 6 buscas de composição, 6 textos, nada rascunhado (no máximo 1 cultivar com genótipo em tabela). Em 30 artigos lidos nas 5 rodadas, 3 deram linhas no escopo.
+
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
