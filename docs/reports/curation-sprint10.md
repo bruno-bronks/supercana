@@ -36,6 +36,26 @@ O responsável revisou o rascunho de biomassa com `biogen curation review` (revi
 
 `biogen baseline assess` (entradas `8283418002c1…`): decisão **não treinar**. As 40 linhas formam o grupo `trait:biomass (t/ha, dry)`, que não é alvo do protocolo v2 (o alvo é t/ha/ano; converter exigiria dividir pela idade, e a curadoria só aceita números escritos); 0 elegíveis, porque nenhuma das 20 cultivares tem genótipo; 0 com contexto completo, porque o ano é nulo.
 
+## Segunda rodada (2026-12-22)
+Busca dirigida às 338 cultivares com genótipo no inventário. 9 artigos coletados (todos `cc*`); em cada texto, contagem das cultivares com genótipo pela mesma regra de tokens do `check`.
+
+| DOI | PMCID | Cultivares com genótipo em tabela | Decisão |
+|---|---|---|---|
+| 10.1111/ppl.13221 | PMC8247395 | 5 (KQ228, MQ239, Q208, Q240, QN66-2008) | Rascunhado: 40 linhas de TDM na colheita (t/ha, seca), 20 genótipos × sequeiro e irrigado |
+| 10.3389/fpls.2025.1643469 | PMC12611886 | 0 | 397 clones da coleção mundial, com fibra; valores por clone só em material suplementar |
+| 10.3389/fpls.2025.1684712 | PMC12699327 | 0 | 223 acessos de *Erianthus*; valores por clone só em material suplementar |
+| 10.3390/plants15213464 | PMC13766167 | 4 | Nada no escopo: tabelas de qualidade de caldo e antioxidantes |
+| 10.3390/biology15010075 | PMC12784760 | 1 | Não rascunhado: uma cultivar com genótipo |
+| 10.3389/fpls.2019.00406 | PMC6460046 | 0 em tabela | Não rascunhado |
+| 10.3389/fpls.2026.1923174 | PMC13656251 | 0 | Não rascunhado |
+| 10.3389/fgene.2025.1611863 | PMC12267045 | 0 | Não rascunhado |
+| 10.1038/s41598-025-34232-8 | PMC12858979 | 0 | Não rascunhado (licença cc by-nc-nd) |
+
+PMC8247395 (`var/curation/drafts/PMC8247395-biomassa.jsonl`, `check` válido em 40/40):
+- Contexto: Brandon, Queensland; cana-planta 2013–2014; colheita em 12/5/2014; 3 repetições; irrigação `partial` no sequeiro (uma irrigação de salvamento em 6/1/2014) e `yes` no irrigado.
+- `age_months` fica nulo: o artigo dá plantio em junho de 2013 e colheita em 12/5/2014, mas não escreve a idade. Calcular a idade pelas datas seria inferência.
+- Conferência: quatro genótipos batem com as linhas da Tabela 2; mínimos e máximos por tratamento batem com o texto (12,03–27,05 t/ha em sequeiro, 33,34–56,15 t/ha irrigado).
+
 ## Efeito no gate de baseline
 Dos 20 materiais do artigo, só CO0238 e COS767 aparecem no inventário ENA, e só como metadado de amostra, sem genótipo. Confirmar essas 80 linhas não abre o gate v2 (≥ 30 cultivares com genótipo, fenótipo, contexto e marcadores em ≥ 3 publicações). O valor desta curadoria é exercitar o fluxo e começar a base fenotípica com fonte.
 

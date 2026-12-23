@@ -444,6 +444,14 @@ Revisão humana (2026-12-22):
 - Gate v2 regenerado (entradas `8283418002c1…`): **não treinar**. O grupo t/ha por ciclo não é o alvo t/ha/ano; nenhuma das 20 cultivares tem genótipo; o ano é nulo. Detalhes no [registro](reports/curation-sprint10.md).
 - Defeito achado na saída: a razão `NO_CONTEXT` do gate dizia que o esquema não tinha os campos de contexto, o que deixou de valer nesta sprint. O texto foi corrigido no código, nas duas fixtures que o reproduzem e na spec do gate, e os 274 testes de gate, dashboard, exportação, API e docs passaram. `docs/reports/baseline-decision-v2.md` e `inventory-sprint6.md` foram regenerados com 40 observações.
 
+Segunda rodada (2026-12-22, busca dirigida às cultivares com genótipo):
+- 9 artigos coletados; só PMC8247395 rendeu dados no escopo. Rascunho de 40 linhas de TDM (t/ha, seca), com `check` válido em 40/40 e ainda não revisado. Cinco desses genótipos têm genótipo no inventário.
+- Os painéis da coleção mundial (397 e 223 clones) guardam os valores por clone em material suplementar. Registro: [reports/curation-sprint10.md](reports/curation-sprint10.md).
+
+Decisão do responsável (2026-12-23): seguir curando em t/ha, sem mudar o protocolo, e concentrar o esforço nos dados de parceiros.
+- A literatura em texto rende de 2 a 5 cultivares com genótipo por artigo e quase nunca dá biomassa por ano, por isso não abre o gate v2.
+- A proposta base local (`propostas/`, fora do Git) foi revista: números de fenótipo atualizados e pedido de biomassa em t/ha/ano, ou em t/ha com a idade. Nada foi enviado.
+
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
@@ -470,4 +478,4 @@ Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos gen
 
 13. Sprint 10: o responsável revisa os rascunhos de PMC10949791 (`biogen curation review`, em terminal interativo) e decide cada linha; mais artigos com tabela por cultivar genotipada; reavaliar o gate depois da revisão. Termos de uso do Europe PMC ainda não lidos. A opção TLS relaxada vale só nesta máquina.
 
-O roadmap terminou na Sprint 9; a Sprint 10 foi pedida à parte. Próxima tarefa: revisão humana dos rascunhos e decisão do responsável sobre continuar a curadoria.
+O roadmap terminou na Sprint 9; a Sprint 10 foi pedida à parte. Próxima tarefa (decisão de 2026-12-23): o responsável revisa o rascunho de PMC8247395, preenche os dados do proponente e decide o envio das propostas (ordem: Embrapa, UENF, UFRRJ, RIDESA). A curadoria segue em t/ha, em ritmo baixo.
