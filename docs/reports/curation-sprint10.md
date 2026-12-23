@@ -104,6 +104,8 @@ Rascunho `var/curation/drafts/PMC6796448-fibra-colmo.jsonl`, `check` válido em 
 
 Efeito esperado se confirmado: grupo `trait:fiber (%, dry)`, que não é alvo do gate v2 (os alvos são biomassa em t/ha/ano e celulose). O gate continua em "não treinar".
 
+Revisão (2026-12-23): as 7 linhas foram confirmadas pelo responsável (revisor `BB`). Inventário com 87 observações verificadas; gate v2 em "não treinar".
+
 Pontos para o revisor: a folha (Tabela 1) ficou de fora para não misturar tecidos no mesmo grupo; a média copiada é a de 3 repetições biológicas de uma planta cada.
 
 ## Como revisar

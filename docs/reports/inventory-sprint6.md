@@ -3,7 +3,7 @@
 Gerado por `biogen inventory report` a partir do inventário local e do catálogo, sem rede. Fonte genômica: ENA/EMBL-EBI (metadados INSDC); cada linha é rastreável às accessions no JSON do relatório.
 
 ## 1. Instantâneo
-Fonte: ENA Portal API (EMBL-EBI), tax_tree(4546). Quarentena: 0. Observações curadas: 80 (não verificadas: 0).
+Fonte: ENA Portal API (EMBL-EBI), tax_tree(4546). Quarentena: 0. Observações curadas: 87 (não verificadas: 0).
 
 | Tipo | Registros | Coleta | SHA-256 do bruto |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Cultivares nomeadas: 1337. Tabela com as 40 de maior volume de dados; a matriz c
 | NARENGA | Narenga, narenga | 37 | RNA-Seq (TRANSCRIPTOMIC) 36, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 0 |
 | ROC16 | ROC16 | 37 | RNA-Seq (TRANSCRIPTOMIC) 37 | 0 | não | sim | 0 | 0 |
 | Q200 | Q200 | 36 | RNA-Seq (TRANSCRIPTOMIC) 36 | 0 | não | sim | 0 | 0 |
-| Q208 | Q208 | 32 | RNA-Seq (TRANSCRIPTOMIC) 31, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 2 |
+| Q208 | Q208 | 32 | RNA-Seq (TRANSCRIPTOMIC) 31, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 3 |
 | RB855453 | RB855453 | 56 | miRNA-Seq (TRANSCRIPTOMIC) 6 | 0 | não | sim | 0 | 0 |
 | FUGUO1 | Fuguo 1 | 30 | RNA-Seq (TRANSCRIPTOMIC) 15, miRNA-Seq (TRANSCRIPTOMIC) 15 | 0 | não | sim | 0 | 0 |
 | GT1180 | GT11-80 | 30 | RNA-Seq (TRANSCRIPTOMIC) 30 | 0 | não | sim | 0 | 0 |
@@ -88,16 +88,16 @@ Genótipo = montagem ou corrida de genoma amplo (WGS, WXS, GBS, RAD-Seq) com ori
 | with_genotype | 338 |
 | with_expression | 283 |
 | with_literature | 2 |
-| with_observations | 7 |
-| with_comparable_pairs | 5 |
+| with_observations | 11 |
+| with_comparable_pairs | 9 |
 
 Títulos do catálogo que citam um código de cultivar: 2.
 - SES208: A genetic linkage map of Saccharum spontaneum L. 'SES 208'. (pub:doi:10.1093/genetics/134.4.1249; —)
 - YT93159: YT93-159: A High-Yield and Early-Maturing Sugarcane Variety with Superior Agronomic Traits (pub:doi:10.3390/plants15213464; —)
 
 ## 5. Lacunas
-- Cultivares com genótipo e sem nenhuma observação fenotípica: 333.
-- Características do léxico sem observação: trait:cellulose, trait:fiber, trait:hemicellulose, trait:lignin, trait:sucrose.
+- Cultivares com genótipo e sem nenhuma observação fenotípica: 329.
+- Características do léxico sem observação: trait:cellulose, trait:hemicellulose, trait:lignin, trait:sucrose.
 - Registros sem cultivar identificada: assembly 20, read_run 3847, sample 3849.
 - Prefixo RB (Brasil): 9 — RB72454, RB855453, RB867515, RB8677515, RB925345, RB937570, RB966928, RB966982, RB975375.
 - Prefixo SP (Brasil): 8 — SP701143, SP701144, SP701145, SP701146, SP784467, SP803280, SP832847, SP903414.
@@ -105,7 +105,7 @@ Títulos do catálogo que citam um código de cultivar: 2.
 - Prefixo CTC (Brasil): 3 — CTC2, CTC6, CTC9001.
 
 ## 6. Decisão para o baseline
-Pares comparáveis: **5**. Critério da Sprint 6 (≥ 1 par): **atendido** — há pares comparáveis, mas isso não autoriza treino: o critério de ≥ 1 par é da Sprint 6 e foi substituído pelo gate v2.
+Pares comparáveis: **11**. Critério da Sprint 6 (≥ 1 par): **atendido** — há pares comparáveis, mas isso não autoriza treino: o critério de ≥ 1 par é da Sprint 6 e foi substituído pelo gate v2.
 
 Decisão vinculante de treino: gate v2 (`biogen baseline assess`, docs/reports/baseline-decision-v2.md, docs/specs/baseline-gate.md). Este inventário não autoriza treino.
 
