@@ -3,7 +3,7 @@
 Gerado por `biogen inventory report` a partir do inventário local e do catálogo, sem rede. Fonte genômica: ENA/EMBL-EBI (metadados INSDC); cada linha é rastreável às accessions no JSON do relatório.
 
 ## 1. Instantâneo
-Fonte: ENA Portal API (EMBL-EBI), tax_tree(4546). Quarentena: 0. Observações curadas: 40 (não verificadas: 0).
+Fonte: ENA Portal API (EMBL-EBI), tax_tree(4546). Quarentena: 0. Observações curadas: 80 (não verificadas: 0).
 
 | Tipo | Registros | Coleta | SHA-256 do bruto |
 |---|---|---|---|
@@ -42,11 +42,11 @@ Cultivares nomeadas: 1337. Tabela com as 40 de maior volume de dados; a matriz c
 | LAPURPLE | LA Purple, LA-purple | 81 | ATAC-seq (GENOMIC) 2, RNA-Seq (TRANSCRIPTOMIC) 189, WGS (GENOMIC) 108 | 1 | sim | sim | 0 | 0 |
 | SES208 | SES 208, SES-208, SES208, Ses 208 | 171 | AMPLICON (GENOMIC) 2, ATAC-seq (GENOMIC) 2, Bisulfite-Seq (GENOMIC) 4, OTHER (TRANSCRIPTOMIC) 1, RNA-Seq (TRANSCRIPTOMIC) 147, miRNA-Seq (TRANSCRIPTOMIC) 12, ncRNA-Seq (TRANSCRIPTOMIC) 1 | 0 | não | sim | 1 | 0 |
 | R570 | R 570, R570 | 121 | AMPLICON (GENOMIC) 2, MRE-Seq (GENOMIC) 1, OTHER (GENOMIC) 94, OTHER (TRANSCRIPTOMIC) 29, RNA-Seq (TRANSCRIPTOMIC) 38, WGS (GENOMIC) 48 | 1 | sim | sim | 0 | 0 |
-| Q240 | Q240 | 151 | RNA-Seq (TRANSCRIPTOMIC) 150, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 0 |
+| Q240 | Q240 | 151 | RNA-Seq (TRANSCRIPTOMIC) 150, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 2 |
 | CP881762 | CP88-1762, Cp 88-1762 | 143 | AMPLICON (GENOMIC) 112, MRE-Seq (GENOMIC) 1, RNA-Seq (TRANSCRIPTOMIC) 30 | 0 | não | sim | 0 | 0 |
 | ROC22 | ROC22, sugarcane cultivar ROC22 | 117 | OTHER (GENOMIC) 2, RNA-Seq (METATRANSCRIPTOMIC) 12, RNA-Seq (TRANSCRIPTOMIC) 69, WGS (GENOMIC) 4, miRNA-Seq (TRANSCRIPTOMIC) 13 | 0 | sim | sim | 0 | 0 |
 | GT42 | GT42 | 97 | RNA-Seq (TRANSCRIPTOMIC) 95, WGS (GENOMIC) 6 | 0 | sim | sim | 0 | 0 |
-| KQ228 | KQ228 | 78 | RNA-Seq (TRANSCRIPTOMIC) 76, WGS (GENOMIC) 6 | 0 | sim | sim | 0 | 0 |
+| KQ228 | KQ228 | 78 | RNA-Seq (TRANSCRIPTOMIC) 76, WGS (GENOMIC) 6 | 0 | sim | sim | 0 | 2 |
 | XINTAITANG22 | Xintaitang 22 | 78 | RNA-Seq (TRANSCRIPTOMIC) 78 | 0 | não | sim | 0 | 0 |
 | BADILA | BADILA, Badila | 77 | AMPLICON (GENOMIC) 1, OTHER (GENOMIC) 1, RNA-Seq (TRANSCRIPTOMIC) 54, miRNA-Seq (TRANSCRIPTOMIC) 15 | 0 | não | sim | 0 | 0 |
 | SP701143 | SP 70-1143, SP70-1143 | 46 | AMPLICON (GENOMIC) 1, MRE-Seq (GENOMIC) 3, OTHER (TRANSCRIPTOMIC) 1, RNA-Seq (TRANSCRIPTOMIC) 37, WGS (GENOMIC) 1, ncRNA-Seq (TRANSCRIPTOMIC) 1 | 1 | sim | sim | 0 | 0 |
@@ -57,7 +57,7 @@ Cultivares nomeadas: 1337. Tabela com as 40 de maior volume de dados; a matriz c
 | NARENGA | Narenga, narenga | 37 | RNA-Seq (TRANSCRIPTOMIC) 36, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 0 |
 | ROC16 | ROC16 | 37 | RNA-Seq (TRANSCRIPTOMIC) 37 | 0 | não | sim | 0 | 0 |
 | Q200 | Q200 | 36 | RNA-Seq (TRANSCRIPTOMIC) 36 | 0 | não | sim | 0 | 0 |
-| Q208 | Q208 | 32 | RNA-Seq (TRANSCRIPTOMIC) 31, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 0 |
+| Q208 | Q208 | 32 | RNA-Seq (TRANSCRIPTOMIC) 31, WGS (GENOMIC) 1 | 0 | sim | sim | 0 | 2 |
 | RB855453 | RB855453 | 56 | miRNA-Seq (TRANSCRIPTOMIC) 6 | 0 | não | sim | 0 | 0 |
 | FUGUO1 | Fuguo 1 | 30 | RNA-Seq (TRANSCRIPTOMIC) 15, miRNA-Seq (TRANSCRIPTOMIC) 15 | 0 | não | sim | 0 | 0 |
 | GT1180 | GT11-80 | 30 | RNA-Seq (TRANSCRIPTOMIC) 30 | 0 | não | sim | 0 | 0 |
@@ -87,15 +87,16 @@ Genótipo = montagem ou corrida de genoma amplo (WGS, WXS, GBS, RAD-Seq) com ori
 | named_cultivars | 1337 |
 | with_genotype | 338 |
 | with_expression | 283 |
-| with_literature | 1 |
-| with_observations | 2 |
-| with_comparable_pairs | 0 |
+| with_literature | 2 |
+| with_observations | 7 |
+| with_comparable_pairs | 5 |
 
-Títulos do catálogo que citam um código de cultivar: 1.
+Títulos do catálogo que citam um código de cultivar: 2.
 - SES208: A genetic linkage map of Saccharum spontaneum L. 'SES 208'. (pub:doi:10.1093/genetics/134.4.1249; —)
+- YT93159: YT93-159: A High-Yield and Early-Maturing Sugarcane Variety with Superior Agronomic Traits (pub:doi:10.3390/plants15213464; —)
 
 ## 5. Lacunas
-- Cultivares com genótipo e sem nenhuma observação fenotípica: 338.
+- Cultivares com genótipo e sem nenhuma observação fenotípica: 333.
 - Características do léxico sem observação: trait:cellulose, trait:fiber, trait:hemicellulose, trait:lignin, trait:sucrose.
 - Registros sem cultivar identificada: assembly 20, read_run 3847, sample 3849.
 - Prefixo RB (Brasil): 9 — RB72454, RB855453, RB867515, RB8677515, RB925345, RB937570, RB966928, RB966982, RB975375.
@@ -104,7 +105,7 @@ Títulos do catálogo que citam um código de cultivar: 1.
 - Prefixo CTC (Brasil): 3 — CTC2, CTC6, CTC9001.
 
 ## 6. Decisão para o baseline
-Pares comparáveis: **0**. Elegível para baseline: **não** — nenhum par genótipo × fenótipo comparável: não treinar modelo preditivo (docs/science.md, critério de parada); entregar catálogo e lacunas.
+Pares comparáveis: **5**. Elegível para baseline: **sim** — há pares comparáveis: baseline possível na Sprint 5, sujeito a volume suficiente e validação independente.
 
 ## Ressalvas
 - Cana comercial é híbrida e poliploide/aneuploide: genótipo diploide não pode ser inferido.

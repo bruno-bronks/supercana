@@ -452,6 +452,8 @@ Decisão do responsável (2026-12-23): seguir curando em t/ha, sem mudar o proto
 - A literatura em texto rende de 2 a 5 cultivares com genótipo por artigo e quase nunca dá biomassa por ano, por isso não abre o gate v2.
 - A proposta base local (`propostas/`, fora do Git) foi revista: números de fenótipo atualizados e pedido de biomassa em t/ha/ano, ou em t/ha com a idade. Nada foi enviado.
 
+Revisão de PMC8247395 (2026-12-23): o responsável confirmou as 40 linhas (revisor `BB`). Inventário com 80 observações verificadas; 5 cultivares com genótipo agora têm fenótipo (t/ha por corte). Gate v2 (entradas `5b5fb416c0f0…`): **não treinar**. O inventário v1 mostra 5 pares comparáveis e "elegível: sim" pelo critério antigo (≥ 1 par); vale o gate v2.
+
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)
@@ -478,4 +480,4 @@ Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos gen
 
 13. Sprint 10: o responsável revisa os rascunhos de PMC10949791 (`biogen curation review`, em terminal interativo) e decide cada linha; mais artigos com tabela por cultivar genotipada; reavaliar o gate depois da revisão. Termos de uso do Europe PMC ainda não lidos. A opção TLS relaxada vale só nesta máquina.
 
-O roadmap terminou na Sprint 9; a Sprint 10 foi pedida à parte. Próxima tarefa (decisão de 2026-12-23): o responsável revisa o rascunho de PMC8247395, preenche os dados do proponente e decide o envio das propostas (ordem: Embrapa, UENF, UFRRJ, RIDESA). A curadoria segue em t/ha, em ritmo baixo.
+O roadmap terminou na Sprint 9; a Sprint 10 foi pedida à parte. Próxima tarefa (decisão de 2026-12-23): o responsável preenche os dados do proponente e decide o envio das propostas (ordem: Embrapa, UENF, UFRRJ, RIDESA). A curadoria segue em t/ha, em ritmo baixo.
