@@ -456,6 +456,8 @@ Revisão de PMC8247395 (2026-12-23): o responsável confirmou as 40 linhas (revi
 
 Terceira rodada (2026-12-23): 5 textos lidos, nada rascunhado. PMC6796448 tem composição de colmo e folha em % da matéria seca para 6 cultivares com genótipo, mas a tabela é transposta (cultivar no cabeçalho) e o `check` não aceita; glucana × celulose fica para o responsável. Os outros 3 textos (baixados na terceira tentativa) não têm biomassa nem composição por cultivar em tabela. Registro: [reports/curation-sprint10.md](reports/curation-sprint10.md).
 
+Quarta rodada (2026-12-23): 6 buscas, 5 textos, nada rascunhado (no máximo 2 cultivares com genótipo por artigo; biomassa seca por clone só em figura). Em 24 artigos lidos nas 4 rodadas, 2 deram linhas no escopo.
+
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
 ## Pendências da Sprint 0 (situação após a Sprint 1)

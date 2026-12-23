@@ -79,6 +79,19 @@ PMC6796448 tem o que o gate v2 procura em composição: Tabelas 1 (folha) e 2 (c
 - As cultivares estão no cabeçalho e as características nas linhas. O `check` exige cultivar e valor no mesmo trecho literal, e cada linha da tabela é uma linha do texto; nenhuma linha passa sem mudar a regra.
 - Celulose: a tabela dá glucana; o texto diz "glucan (cellulose)" e "xylan (hemicellulose)". Registrar glucana como celulose seguiria o rótulo dos autores, mas é uma aproximação a decidir pelo responsável.
 
+## Quarta rodada (2026-12-23, germoplasma, híbridos e seca)
+6 buscas (GT42, coleções e híbridos com *S. spontaneum*/*Erianthus*, composição de variedades, CC 01-1940, energy cane). 5 textos coletados (`cc by`), nada rascunhado:
+
+| DOI | PMCID | Cultivares com genótipo em tabela | Decisão |
+|---|---|---|---|
+| 10.1038/s41598-020-78329-8 | PMC7726553 | 1 (CO419, só como genitor) | Nada no escopo: biomassa seca por clone só na Figura 1; "Fibre %" sem base declarada; 28 clones indianos sem genótipo |
+| 10.3390/plants14050796 | PMC11902036 | 1 (KK3) | Não rascunhado: uma cultivar com genótipo |
+| 10.3389/fpls.2025.1649112 | PMC12678397 | 2 (NI9, NIF8) | Não rascunhado: duas cultivares com genótipo |
+| 10.7717/peerj.20822 | PMC12925413 | 0 | Não rascunhado |
+| 10.3390/plants15233697 | PMC13861926 | 1 (KK3) | Não rascunhado: uma cultivar com genótipo |
+
+Leitura: depois de 4 rodadas e 24 artigos, só 2 deram linhas no escopo. Painéis grandes guardam os valores em material suplementar ou figuras, que o fluxo não lê.
+
 ## Como revisar
 Num terminal interativo, com um pseudônimo ou iniciais como revisor (fica gravado localmente):
 
