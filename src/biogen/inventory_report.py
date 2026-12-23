@@ -38,8 +38,13 @@ NO_TRAIN = (
     "(docs/science.md, critério de parada); entregar catálogo e lacunas"
 )
 CAN_TRAIN = (
-    "há pares comparáveis: baseline possível na Sprint 5, sujeito a volume suficiente e "
-    "validação independente"
+    "há pares comparáveis, mas isso não autoriza treino: o critério de ≥ 1 par é da "
+    "Sprint 6 e foi substituído pelo gate v2"
+)
+GATE_V2_NOTE = (
+    "Decisão vinculante de treino: gate v2 (`biogen baseline assess`, "
+    "docs/reports/baseline-decision-v2.md, docs/specs/baseline-gate.md). "
+    "Este inventário não autoriza treino."
 )
 CAVEATS = (
     "Cana comercial é híbrida e poliploide/aneuploide: genótipo diploide não pode ser inferido.",
@@ -276,8 +281,10 @@ def render_markdown(rep: Mapping[str, Any]) -> str:
     lines += [
         "",
         "## 6. Decisão para o baseline",
-        f"Pares comparáveis: **{dec['comparable_pairs']}**. Elegível para baseline: "
-        f"**{'sim' if dec['baseline_eligible'] else 'não'}** — {dec['reason']}.",
+        f"Pares comparáveis: **{dec['comparable_pairs']}**. Critério da Sprint 6 (≥ 1 par): "
+        f"**{'atendido' if dec['baseline_eligible'] else 'não atendido'}** — {dec['reason']}.",
+        "",
+        GATE_V2_NOTE,
         "",
         "## Ressalvas",
     ]

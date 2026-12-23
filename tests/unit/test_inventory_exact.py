@@ -20,7 +20,14 @@ from biogen.inventory import (
     _now,
     parse_observations,
 )
-from biogen.inventory_report import _cell, brazil_program, build_report, render_markdown
+from biogen.inventory_report import (
+    CAN_TRAIN,
+    GATE_V2_NOTE,
+    _cell,
+    brazil_program,
+    build_report,
+    render_markdown,
+)
 
 PUB = "pub:doi:10.1/a"
 
@@ -127,7 +134,19 @@ def test_markdown_defaults_for_missing_harvest_and_negative_decision(inv: Invent
     rep["snapshot"]["harvests"] = []
     md = render_markdown(rep)
     assert "| sample | 1 | — | `—` |" in md
-    assert "Elegível para baseline: **não** — " in md
+    assert "Critério da Sprint 6 (≥ 1 par): **não atendido** — " in md
+    assert "Elegível para baseline" not in md
+    assert GATE_V2_NOTE in md
+
+
+def test_pairs_never_read_as_training_authorization(inv: Inventory) -> None:
+    rep = build_report(inv, [])
+    rep["decision"].update(comparable_pairs=5, baseline_eligible=True, reason=CAN_TRAIN)
+    md = render_markdown(rep)
+    assert "Critério da Sprint 6 (≥ 1 par): **atendido** — " in md
+    assert "baseline possível" not in md
+    assert "não autoriza treino" in CAN_TRAIN
+    assert md.count(GATE_V2_NOTE) == 1
 
 
 @pytest.mark.parametrize(

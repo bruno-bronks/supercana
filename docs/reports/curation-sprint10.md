@@ -62,7 +62,7 @@ Dos 20 materiais do artigo, só CO0238 e COS767 aparecem no inventário ENA, e s
 ## Revisão de PMC8247395 (2026-12-23)
 O responsável confirmou as 40 linhas (revisor `BB`). Inventário regenerado: 80 observações curadas e verificadas, todas `trait:biomass (t/ha, dry)`, em 2 publicações; 5 cultivares com genótipo passam a ter fenótipo (KQ228, MQ239, Q208, Q240, QN66-2008).
 - Gate v2 (entradas `5b5fb416c0f0…`): **não treinar**. O grupo t/ha por corte não é o alvo t/ha/ano; nenhuma observação tem contexto completo (idade nula em PMC8247395, ano nulo em PMC10949791); não há matriz de marcadores local.
-- O inventário v1 (Sprint 6) passou a 5 pares comparáveis e escreve "elegível para baseline: sim". Esse é o critério antigo (≥ 1 par); a decisão vinculante é a do gate v2.
+- O inventário (Sprint 6) passou a 5 pares comparáveis. Ele escrevia "elegível para baseline: sim" pelo critério antigo (≥ 1 par); a frase foi trocada por "Critério da Sprint 6: atendido" e uma nota de que a decisão vinculante é a do gate v2.
 
 ## Como revisar
 Num terminal interativo, com um pseudônimo ou iniciais como revisor (fica gravado localmente):

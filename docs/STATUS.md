@@ -452,7 +452,7 @@ Decisão do responsável (2026-12-23): seguir curando em t/ha, sem mudar o proto
 - A literatura em texto rende de 2 a 5 cultivares com genótipo por artigo e quase nunca dá biomassa por ano, por isso não abre o gate v2.
 - A proposta base local (`propostas/`, fora do Git) foi revista: números de fenótipo atualizados e pedido de biomassa em t/ha/ano, ou em t/ha com a idade. Nada foi enviado.
 
-Revisão de PMC8247395 (2026-12-23): o responsável confirmou as 40 linhas (revisor `BB`). Inventário com 80 observações verificadas; 5 cultivares com genótipo agora têm fenótipo (t/ha por corte). Gate v2 (entradas `5b5fb416c0f0…`): **não treinar**. O inventário v1 mostra 5 pares comparáveis e "elegível: sim" pelo critério antigo (≥ 1 par); vale o gate v2.
+Revisão de PMC8247395 (2026-12-23): o responsável confirmou as 40 linhas (revisor `BB`). Inventário com 80 observações verificadas; 5 cultivares com genótipo agora têm fenótipo (t/ha por corte). Gate v2 (entradas `5b5fb416c0f0…`): **não treinar**. O inventário mostra 5 pares comparáveis; a frase "Elegível para baseline: sim" (critério da Sprint 6, ≥ 1 par) foi trocada a pedido do responsável por "Critério da Sprint 6: atendido", com a nota de que só o gate v2 autoriza treino (`inventory_report.py`, fixture e dois testes novos).
 
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
