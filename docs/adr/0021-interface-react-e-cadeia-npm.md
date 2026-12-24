@@ -25,7 +25,7 @@ Fixação de 2026-12-24 (OSV sem avisos para todas):
 | typescript | 7.0.2 | Apache-2.0 | 2026-07-08 |
 | vitest | 5.1.2 | MIT | 2026-11-25 |
 | @testing-library/react | 16.3.3 | MIT | 2026-08-27 |
-| jsdom | 31.3.0 | MIT | 2026-12-13 |
+| jsdom | 29.1.1 | MIT | 2026-04-30 |
 | @playwright/test | 1.66.0 | Apache-2.0 | 2026-12-10 |
 | @types/react, @types/react-dom, @types/d3-force | 19.3.4, 19.3.0, 3.0.10 | MIT | — |
 | cryptography (PyPI) | 51.0.1 | Apache-2.0 OR BSD-3-Clause | 2026-12-04 |
@@ -36,4 +36,5 @@ Fixação de 2026-12-24 (OSV sem avisos para todas):
 
 ## Consequências
 - Nova ameaça de cadeia de suprimentos (T45), mitigada pela política acima; resíduo: dependências transitivas grandes (Vite, jsdom) entram no lock e precisam de auditoria contínua.
-- Node passa a ser ferramenta de build e teste; o servidor em produção continua só Python.
+- Node passa a ser ferramenta de build e teste; o servidor em produção continua só Python. Versão mínima: a do `engines` mais exigente do lock; nesta máquina, Node 24.14.1.
+- Ajuste de 2026-12-24 na instalação: jsdom 31.3.0 exige Node ≥ 24.15 (`engines`) e a máquina tem 24.14.1; fixado o jsdom 29.1.1, última versão que aceita Node 24.0+, também sem aviso no OSV. Atualizar o Node fica para o responsável; aí o jsdom pode subir pela mesma política.

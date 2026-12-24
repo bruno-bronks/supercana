@@ -21,8 +21,9 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import SplitResult, parse_qsl, unquote, urlsplit
 
+from biogen import web_static
 from biogen.inventory_report import brazil_program
 from biogen.kg_query import query_mentions
 from biogen.search import QueryError
@@ -63,6 +64,15 @@ SECURITY_HEADERS = (
     ("X-Content-Type-Options", "nosniff"),
     ("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"),
     ("Referrer-Policy", "no-referrer"),
+)
+# Estáticos da interface (Sprint 11): mesma base, CSP própria e isolamento de origem (INV-66)
+STATIC_HEADERS = (
+    *(
+        (name, web_static.WEB_CSP if name == "Content-Security-Policy" else value)
+        for name, value in SECURITY_HEADERS
+    ),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
 )
 AUTH_SCHEME = "Bearer"
 CHALLENGE = AUTH_SCHEME + ' realm="biogen"'
@@ -336,7 +346,8 @@ def _authorized(token: str, header: str | None) -> bool:
     return hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8"))
 
 
-def _route(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any]) -> object:
+def _check_request(req: Request) -> SplitResult:
+    """Regras de método, tamanho, corpo e forma do alvo, comuns à API e aos estáticos."""
     if req.method not in METHODS:
         raise ApiError(
             HTTPStatus.METHOD_NOT_ALLOWED, "API somente leitura", (("Allow", ", ".join(METHODS)),)
@@ -348,7 +359,29 @@ def _route(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any])
     if not req.target.startswith("/") or req.target.startswith("//"):
         # forma absoluta (de proxy) ou com autoridade: este servidor não é proxy (T32)
         raise ApiError(HTTPStatus.BAD_REQUEST, "alvo deve estar na forma de origem")
-    split = urlsplit(req.target)
+    return urlsplit(req.target)
+
+
+def _is_api(path: str) -> bool:
+    return path == "/v1" or path.startswith("/v1/")
+
+
+def _static(static: web_static.Static, split: SplitResult, *, head: bool) -> Response:
+    """Arquivo do build por caminho exato, sem token (não contém dados), com CSP da interface."""
+    _params(split.query, {})
+    asset = static.get(split.path)
+    if asset is None:
+        raise ApiError(HTTPStatus.NOT_FOUND, "rota não encontrada")
+    headers = (
+        ("Content-Type", asset.content_type),
+        ("Content-Length", str(len(asset.body))),
+        *STATIC_HEADERS,
+    )
+    return Response(200, headers, b"" if head else asset.body)
+
+
+def _route(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any]) -> object:
+    split = _check_request(req)
     if split.path == "/v1/health":
         _params(split.query, {})
         return {"status": "ok", "api_version": API_VERSION}
@@ -371,9 +404,19 @@ def _route(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any])
     raise ApiError(HTTPStatus.NOT_FOUND, "rota não encontrada")
 
 
-def handle(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any]) -> Response:
+def handle(
+    snap: Snapshot,
+    token: str,
+    req: Request,
+    openapi: Mapping[str, Any],
+    static: web_static.Static | None = None,
+) -> Response:
     head = req.method == "HEAD"
     try:
+        if static is not None:
+            split = _check_request(req)
+            if not _is_api(split.path):
+                return _static(static, split, head=head)
         return _response(200, JSON, _json(_route(snap, token, req, openapi)), head=head)
     except ApiError as exc:
         return problem(exc.status, exc.detail, exc.headers, head=head)
@@ -386,7 +429,11 @@ def _log(event: Mapping[str, object]) -> None:
 
 
 def make_handler(
-    snap: Snapshot, token: str, openapi: Mapping[str, Any], timeout: float = CONNECTION_TIMEOUT
+    snap: Snapshot,
+    token: str,
+    openapi: Mapping[str, Any],
+    timeout: float = CONNECTION_TIMEOUT,
+    static: web_static.Static | None = None,
 ) -> type[BaseHTTPRequestHandler]:
     class _Handler(BaseHTTPRequestHandler):
         server_version = "biogen"
@@ -407,7 +454,7 @@ def make_handler(
                 length = 1
             headers = {k.lower(): v for k, v in self.headers.items()}
             req = Request(self.command, self.path, headers, length)
-            resp = handle(snap, token, req, openapi)
+            resp = handle(snap, token, req, openapi, static)
             self._write(resp)
             _log(
                 {
@@ -490,6 +537,7 @@ def make_server(  # noqa: PLR0913  # limites nomeados, com padrão seguro
     *,
     max_connections: int = MAX_CONNECTIONS,
     timeout: float = CONNECTION_TIMEOUT,
+    static: web_static.Static | None = None,
 ) -> ThreadingHTTPServer:
     check_host(host)
     check_token(token)
@@ -533,5 +581,5 @@ def make_server(  # noqa: PLR0913  # limites nomeados, com padrão seguro
             finally:
                 slots.release()
 
-    handler = make_handler(snap, token, openapi or load_openapi(), timeout)
+    handler = make_handler(snap, token, openapi or load_openapi(), timeout, static)
     return _Server((host, port), handler)

@@ -478,6 +478,14 @@ Etapa 1 (decisões, sem código):
 - Agente `.claude/agents/ui-engineer.md` e skill `skills/frontend/SKILL.md` (já especializada), registrada em `skills/INDEX.md`. O `scripts/web_check.py` citado na skill nasce na etapa 2.
 - INV-62 a INV-66 ficam só na spec; entram em traceability quando os testes existirem.
 
+Etapa 2 (esqueleto do front-end e entrega pela API):
+- `web/` com versões exatas, `package-lock.json` (106 pacotes), `.npmrc` com `ignore-scripts=true`; `npm install --ignore-scripts` e `npm audit`: 0 vulnerabilidades. jsdom 31.3.0 exigia Node ≥ 24.15 (máquina: 24.14.1); fixado o 29.1.1, sem aviso no OSV (ADR-0021 atualizada).
+- Tela inicial mostra só o estado real de `/v1/health`; 4 testes de componente (estado ok, erro da API, resposta fora do contrato, texto com HTML exibido como texto).
+- API: `biogen api serve --web-dir web/dist` carrega o build na memória (`web_static.py`: só html/js/css/svg/ico, sem link simbólico, limites de tamanho e de quantidade, falha fechada) e o serve por caminho exato fora de `/v1`, sem token (não contém dados), com CSP própria sem `unsafe-inline`/`unsafe-eval`, COOP e CORP. `/v1` continua exigindo token. Fase vermelha: a coleta falhou por falta do módulo; 2 expectativas minhas estavam erradas (a API já responde 401 antes de rotear) e foram corrigidas no teste, não no código.
+- `scripts/web_check.py`: typecheck, vitest, build, `npm audit`, SBOM e fumaça contra a API real. `npm sbom --omit dev` (npm 11.11) omite `react` e `react-dom`; a SBOM passou a cobrir o lock inteiro e é conferida contra package.json e lock (opcionais de outra plataforma excluídos).
+- CI: job `web` (setup-node v7.2.0 por SHA, Node 24.14.1, `web_check.py --ci`).
+- `cryptography` só entra na etapa 4, quando houver código que valide o token OIDC.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.

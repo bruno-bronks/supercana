@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from biogen import __version__, baseline_gate, cli_curation, hypotheses, prioritize
+from biogen import __version__, baseline_gate, cli_curation, hypotheses, prioritize, web_static
 from biogen import api as api_mod
 from biogen import backup as backup_mod
 from biogen import dashboard as dashboard_mod
@@ -143,6 +143,7 @@ def _add_delivery(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     sv = asub.add_parser("serve", help="serve /v1 em loopback; exige BIOGEN_API_TOKEN")
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8765)
+    sv.add_argument("--web-dir", default=None, help="build do front-end (web/dist) a servir em /")
     db = sub.add_parser("dashboard", help="dashboard estático (Sprint 7; RF07)")
     dsub = db.add_subparsers(dest="dashboard_cmd", required=True)
     dsub.add_parser("build", help="gera HTML sem script").add_argument(
@@ -589,17 +590,23 @@ def _api(args: argparse.Namespace, settings: Settings) -> int:
     try:
         api_mod.check_host(args.host)
         token = api_mod.check_token(os.environ.get("BIOGEN_API_TOKEN"))
+        static = web_static.load(Path(args.web_dir)) if args.web_dir else None
     except ValueError as exc:
         _emit({"status": "error", "error": str(exc)})
         return EXIT_CONFIG
     try:
         snap = snapshot_mod.build(settings)
-        server = api_mod.make_server(snap, token, args.host, args.port)
+        server = api_mod.make_server(snap, token, args.host, args.port, static=static)
         with _open_audit(settings) as audit:
             audit.append(
                 f"api-{snap.snapshot_id[:12]}",
                 "api.started",
-                {"snapshot_id": snap.snapshot_id, "host": args.host, "port": args.port},
+                {
+                    "snapshot_id": snap.snapshot_id,
+                    "host": args.host,
+                    "port": args.port,
+                    "web": static is not None,
+                },
             )
     except OSError as exc:
         _emit({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
