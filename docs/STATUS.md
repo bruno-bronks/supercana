@@ -486,6 +486,14 @@ Etapa 2 (esqueleto do front-end e entrega pela API):
 - CI: job `web` (setup-node v7.2.0 por SHA, Node 24.14.1, `web_check.py --ci`).
 - `cryptography` só entra na etapa 4, quando houver código que valide o token OIDC.
 
+Etapa 3 (telas de consulta):
+- Chromium do Playwright baixado com autorização (2026-12-24): ~680 MB do Chromium e ~290 MB do headless shell em `%LOCALAPPDATA%\ms-playwright`, fora do repositório (a estimativa inicial de 150 MB estava errada).
+- Telas: início, busca, cultivares (filtro de genótipo e paginação por cursor), cultivar, publicação, grafo SVG (d3-force, até 150 nós, nós focáveis e acionáveis por teclado, lista alternativa com trecho e situação da aresta), gate e lacunas, hipóteses. Navegação por fragmento (`#/...`), sem dependência nova. Estados de carregamento, vazio e erro sempre visíveis; 401 explica que o login pelo navegador ainda não existe.
+- Limitação registrada na spec: a API só entrega medidas agregadas por cultivar (sem trecho, fonte, contexto nem revisor).
+- Layout: 300 iterações levavam 1,7–2,6 s com 150 nós nesta máquina carregada; 120 iterações com resfriamento acelerado ao mesmo alpha mínimo ficaram em ~0,4 s.
+- Testes: 56 vitest (rotas, ida e volta de links, grafo e limites, telas, HTML hostil como texto, resposta fora do contrato) e 7 Playwright contra o servidor real com instantâneo sintético (CSP, nenhum pedido externo, nenhum erro no console, teclado no grafo, sem token → 401 explicado). TDD parcial: nesta etapa as telas foram escritas antes dos testes; 3 testes falharam na primeira rodada (lista de chamadas não zerada no teste, mensagem de erro antiga, tempo do layout) e foram corrigidos (os dois primeiros no teste, o terceiro no código).
+- `web_check.py` ganhou a etapa e2e (no CI instala o Chromium com `--with-deps`).
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.

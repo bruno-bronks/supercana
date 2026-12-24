@@ -3,8 +3,10 @@
     uv run python scripts/web_check.py [--ci]
 
 Etapas: (npm ci, só com --ci) → typecheck → vitest → build → npm audit (alto ou crítico
-reprova) → fumaça: a API real sobe em 127.0.0.1 com o build e entrega `/`, os arquivos citados
-pelo index.html e `/v1/health`, com a CSP da interface. Grava reports/web-check-<UTC>.json.
+reprova) → SBOM → fumaça: a API real sobe em 127.0.0.1 com o build e entrega `/`, os arquivos
+citados pelo index.html e `/v1/health`, com a CSP da interface → Playwright (Chromium) contra o
+servidor real com instantâneo sintético (com --ci, instala o navegador antes). Grava
+reports/web-check-<UTC>.json.
 """
 
 import argparse
@@ -198,6 +200,16 @@ def main() -> int:
         steps.append(audit(npm))
         steps.append(sbom(npm))
         steps.append(smoke())
+    if all(s["ok"] for s in steps):
+        if args.ci:  # navegador do Playwright; localmente já instalado com autorização
+            steps.append(
+                run(
+                    "playwright-install",
+                    [npm, "exec", "--", "playwright", "install", "--with-deps", "chromium"],
+                )
+            )
+        if all(s["ok"] for s in steps):
+            steps.append(run("e2e", [npm, "run", "-s", "e2e"]))
     ok = bool(steps) and all(s["ok"] for s in steps)
     REPORTS.mkdir(exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")

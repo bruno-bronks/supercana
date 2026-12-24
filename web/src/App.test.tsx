@@ -24,15 +24,13 @@ describe("App", () => {
   it("mostra o erro da API em vez de inventar um estado", async () => {
     stubFetch(503, { detail: "servidor ocupado; tente de novo" });
     render(<App />);
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "API indisponível: servidor ocupado; tente de novo",
-    );
+    expect((await screen.findByRole("alert")).textContent).toBe("Erro da API: servidor ocupado; tente de novo");
   });
 
   it("recusa resposta fora do contrato", async () => {
     stubFetch(200, { status: 1 });
     render(<App />);
-    expect((await screen.findByRole("alert")).textContent).toContain("resposta inesperada");
+    expect((await screen.findByRole("alert")).textContent).toContain("resposta inesperada da API (/v1/health)");
   });
 
   it("texto vindo da API é texto, nunca HTML (INV-66)", async () => {
