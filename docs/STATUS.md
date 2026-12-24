@@ -468,6 +468,16 @@ Quinta rodada (2026-12-23): 6 buscas de composição, 6 textos, nada rascunhado 
 
 Custos: nenhum serviço pago. Rede só para Europe PMC e OpenAlex com termos genéricos e DOIs públicos; nenhum dado privado ou do responsável enviado. Consumo de tokens do assistente não mensurável nesta sessão.
 
+### 2026-12-24 — Sprint 11: interface web (consulta e revisão no navegador)
+Escolhas do responsável: React/Vite; consulta + revisão de curadoria; rede local ou internet; grafo interativo em SVG. Spec [specs/web-interface.md](specs/web-interface.md) aprovada em 2026-12-24 com as dependências listadas; internet fica fora desta sprint (só rede local com TLS).
+
+Etapa 1 (decisões, sem código):
+- ADR-0021 (cadeia npm: versão exata com ≥ 7 dias, lockfile, `npm ci`, `ignore-scripts=true`, OSV, `npm audit`, SBOM) e ADR-0022 (OIDC com Keycloak local, cookie de sessão + anti-CSRF, *step-up* com passkey por lote, Caddy com TLS, Python em loopback).
+- Versões conferidas no registro npm e no PyPI em 2026-12-24 (data de publicação ≥ 7 dias); consulta ao OSV sem aviso para nenhuma delas. Nada instalado ainda.
+- Threat model: TB7 e TB8; T42–T46 abertas (status A até existir teste).
+- Agente `.claude/agents/ui-engineer.md` e skill `skills/frontend/SKILL.md` (já especializada), registrada em `skills/INDEX.md`. O `scripts/web_check.py` citado na skill nasce na etapa 2.
+- INV-62 a INV-66 ficam só na spec; entram em traceability quando os testes existirem.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
