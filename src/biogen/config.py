@@ -36,7 +36,26 @@ _PATH_KEYS = {
 }
 # Segredos lidos direto do ambiente por quem os usa; nunca entram em Settings (repr, logs).
 _SECRET_KEYS = {"BIOGEN_API_TOKEN"}
-_KNOWN = {*_INT_KEYS, *_BOOL_KEYS, *_PATH_KEYS, *_SECRET_KEYS, "BIOGEN_MODEL_MAX_TIER"}
+# login web (Sprint 11; lidas por biogen.oidc.Provider.from_env): cliente público, sem segredo
+OIDC_KEYS = frozenset(
+    {
+        "BIOGEN_OIDC_ISSUER",
+        "BIOGEN_OIDC_CLIENT_ID",
+        "BIOGEN_OIDC_AUTHORIZE_URL",
+        "BIOGEN_OIDC_TOKEN_URL",
+        "BIOGEN_OIDC_JWKS_URL",
+        "BIOGEN_OIDC_REDIRECT_URI",
+        "BIOGEN_OIDC_WEBAUTHN_ACR",
+    }
+)
+_KNOWN = {
+    *_INT_KEYS,
+    *_BOOL_KEYS,
+    *_PATH_KEYS,
+    *_SECRET_KEYS,
+    *OIDC_KEYS,
+    "BIOGEN_MODEL_MAX_TIER",
+}
 
 
 @dataclass(frozen=True, slots=True)

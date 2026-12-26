@@ -5,7 +5,9 @@ description = "Bronk's BioGen AI — SuperCana: plataforma de pesquisa computaci
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = "LicenseRef-Proprietary"
-dependencies = []  # Sprint 0: runtime somente biblioteca padrão (ADR-0007)
+dependencies = [
+    "cryptography==51.0.1",
+]  # Sprint 0: runtime somente biblioteca padrão (ADR-0007)
 
 [project.scripts]
 biogen = "biogen.cli:main"

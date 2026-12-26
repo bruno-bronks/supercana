@@ -33,7 +33,7 @@ def get(
     static: web_static.Static | None, target: str, *, method: str = "GET", auth: bool = False
 ) -> Response:
     headers = {"authorization": f"Bearer {TOKEN}"} if auth else {}
-    return handle(SNAP, TOKEN, Request(method, target, headers), OPENAPI, static)
+    return handle(SNAP, TOKEN, Request(method, target, headers), OPENAPI, static=static)
 
 
 def test_load_maps_root_and_files(tmp_path: Path) -> None:

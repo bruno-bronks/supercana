@@ -22,6 +22,12 @@ A revisão de curadoria só grava medida confirmada por uma pessoa (INV-56). Hoj
 6. **Internet:** fora desta sprint. Exige domínio, certificado público e exposição de porta; provavelmente envolve serviço pago ou decisão de rede. Fica registrado como etapa posterior.
 7. **Grafo:** SVG com layout de forças calculado no navegador (`d3-force`), limitado a N nós (padrão 150) para manter o desempenho.
 
+## Login e sessão (etapa 4a, implementado em 2026-12-25)
+- Configuração por `BIOGEN_OIDC_*` (emissor, cliente, URL de autorização vista pelo navegador, URLs de troca e JWKS no canal de retorno, `redirect_uri` em https, `acr` de passkey). Sem nenhuma, o login fica desligado; configuração parcial impede o servidor de subir. O canal de retorno só aceita https ou http para loopback literal e nunca segue redirecionamento.
+- Rotas: `GET /auth/login`, `GET /auth/callback`, `GET /auth/stepup` (pede `acr_values`, `max_age=0`, `prompt=login`), `POST /auth/logout` (CSRF e `Origin`), `GET /v1/session` (`sub`, token anti-CSRF, `review_allowed`, `review_until`). Leitura de `/v1` aceita sessão ou token portador.
+- Token: só RS256/ES256 pelo `kid` do JWKS (recarga por `kid` desconhecido no máximo a cada 5 min); `jku`, `jwk`, `x5u`, `x5c` e `crit` recusados; `iss`, `aud`/`azp`, `exp`, `iat`, `nbf` (60 s de tolerância), `nonce` e `sub` conferidos; `iss` do retorno conferido (RFC 9207).
+- Sessão em memória: identificador e token anti-CSRF de 256 bits, 30 min ociosa, 8 h no máximo, 100 sessões; novo identificador a cada login; o step-up troca o token anti-CSRF. Eventos `auth.login`, `auth.stepup`, `auth.logout`, `auth.failed` na trilha de auditoria, sem o token.
+
 ## Telas
 - **Busca:** texto livre, filtros (genótipo, característica, programa), paginação.
 - **Cultivar:** metadados ENA e medidas verificadas. Etapa 3 (2026-12-24): a API `/v1/cultivars/{key}` entrega as medidas agregadas por característica, unidade e base (n), sem trecho, fonte, contexto ou revisor; a tela mostra só isso e diz que o restante está no inventário local. Expor o trecho exige mudar o contrato da API (decisão pendente).

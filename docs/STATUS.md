@@ -494,6 +494,12 @@ Etapa 3 (telas de consulta):
 - Testes: 56 vitest (rotas, ida e volta de links, grafo e limites, telas, HTML hostil como texto, resposta fora do contrato) e 7 Playwright contra o servidor real com instantâneo sintético (CSP, nenhum pedido externo, nenhum erro no console, teclado no grafo, sem token → 401 explicado). TDD parcial: nesta etapa as telas foram escritas antes dos testes; 3 testes falharam na primeira rodada (lista de chamadas não zerada no teste, mensagem de erro antiga, tempo do layout) e foram corrigidos (os dois primeiros no teste, o terceiro no código).
 - `web_check.py` ganhou a etapa e2e (no CI instala o Chromium com `--with-deps`).
 
+Etapa 4a (login OIDC, sessão e CSRF; 2026-12-25):
+- `cryptography==51.0.1` adicionada com `uv add` (primeira tentativa: tempo esgotado no PyPI; a segunda funcionou). Transitivas `cffi` 2.1.1 (MIT-0) e `pycparser` 3.12 (BSD-3), publicadas há 144 e 64 dias, sem aviso no OSV; `cryptography` há 22 dias, sem aviso.
+- `oidc.py` (validação do token, PKCE, URL de autorização, troca do código), `web_session.py` (sessões, estado de login de uso único, CSRF, permissão de revisar por 5 min após passkey) e `web_auth.py` (rotas `/auth/*` e `/v1/session`, JWKS, canal de retorno sem redirecionamento). `api.handle` delega essas rotas e aceita sessão na leitura. `api serve` liga o login com `BIOGEN_OIDC_*` completo e exige `--web-dir`; variáveis registradas em `config.py` (teste de sincronia).
+- TDD: fase vermelha registrada para os três módulos (coleta falhou por falta do módulo). Testes: 60 (`test_oidc`), 20 (`test_web_session`), 24 de contrato (`test_web_auth`), 7 adversariais, 3 novos de CLI; 336 das suítes da API, estáticos e CLI passaram após a integração. Na primeira rodada, 2 testes de cookie usavam um identificador curto demais (erro do teste, corrigido no teste). Bandit: 1 falso positivo (B105 no nome `BIOGEN_OIDC_TOKEN_URL`), marcado com justificativa.
+- Ainda sem Keycloak real: os testes usam provedor falso com chaves geradas na memória. A tela de login e a revisão vêm na etapa 4b.
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.

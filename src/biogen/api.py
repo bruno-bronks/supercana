@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import SplitResult, parse_qsl, unquote, urlsplit
 
 from biogen import web_static
@@ -103,6 +103,18 @@ class Response:
     status: int
     headers: tuple[tuple[str, str], ...]
     body: bytes
+
+
+class WebRoutes(Protocol):
+    """Rotas de sessão da interface (biogen.web_auth; Sprint 11, etapa 4)."""
+
+    def owns(self, path: str) -> bool: ...
+    def dispatch(self, req: Request, path: str, query: str) -> Response: ...
+    def authenticated(self, req: Request) -> bool: ...
+
+
+def security_headers() -> tuple[tuple[str, str], ...]:
+    return SECURITY_HEADERS
 
 
 def load_openapi() -> dict[str, Any]:
@@ -352,6 +364,11 @@ def _check_request(req: Request) -> SplitResult:
         raise ApiError(
             HTTPStatus.METHOD_NOT_ALLOWED, "API somente leitura", (("Allow", ", ".join(METHODS)),)
         )
+    return _check_target(req)
+
+
+def _check_target(req: Request) -> SplitResult:
+    """Tamanho, ausência de corpo e forma de origem do alvo (todas as rotas)."""
     if len(req.target.encode("utf-8")) > MAX_TARGET:
         raise ApiError(HTTPStatus.REQUEST_URI_TOO_LONG, f"alvo acima de {MAX_TARGET} bytes")
     if req.body_length or "transfer-encoding" in req.headers:
@@ -380,12 +397,19 @@ def _static(static: web_static.Static, split: SplitResult, *, head: bool) -> Res
     return Response(200, headers, b"" if head else asset.body)
 
 
-def _route(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any]) -> object:
+def _route(
+    snap: Snapshot,
+    token: str,
+    req: Request,
+    openapi: Mapping[str, Any],
+    *,
+    session_ok: bool = False,
+) -> object:
     split = _check_request(req)
     if split.path == "/v1/health":
         _params(split.query, {})
         return {"status": "ok", "api_version": API_VERSION}
-    if not _authorized(token, req.headers.get("authorization")):
+    if not (session_ok or _authorized(token, req.headers.get("authorization"))):
         raise ApiError(
             HTTPStatus.UNAUTHORIZED,
             "token portador ausente ou inválido",
@@ -404,20 +428,29 @@ def _route(snap: Snapshot, token: str, req: Request, openapi: Mapping[str, Any])
     raise ApiError(HTTPStatus.NOT_FOUND, "rota não encontrada")
 
 
-def handle(
+def handle(  # noqa: PLR0913  # extras só nomeados, com padrão desligado
     snap: Snapshot,
     token: str,
     req: Request,
     openapi: Mapping[str, Any],
+    *,
     static: web_static.Static | None = None,
+    web: WebRoutes | None = None,
 ) -> Response:
     head = req.method == "HEAD"
     try:
+        session_ok = False
+        if web is not None:
+            split = _check_target(req)
+            if web.owns(split.path):
+                return web.dispatch(req, split.path, split.query)
+            session_ok = web.authenticated(req)
         if static is not None:
             split = _check_request(req)
             if not _is_api(split.path):
                 return _static(static, split, head=head)
-        return _response(200, JSON, _json(_route(snap, token, req, openapi)), head=head)
+        body = _route(snap, token, req, openapi, session_ok=session_ok)
+        return _response(200, JSON, _json(body), head=head)
     except ApiError as exc:
         return problem(exc.status, exc.detail, exc.headers, head=head)
     except Exception:  # nunca vaza rastro de pilha (INV-44)
@@ -428,12 +461,14 @@ def _log(event: Mapping[str, object]) -> None:
     sys.stderr.write(json.dumps(event, ensure_ascii=False) + "\n")
 
 
-def make_handler(
+def make_handler(  # noqa: PLR0913  # extras só nomeados, com padrão desligado
     snap: Snapshot,
     token: str,
     openapi: Mapping[str, Any],
     timeout: float = CONNECTION_TIMEOUT,
+    *,
     static: web_static.Static | None = None,
+    web: WebRoutes | None = None,
 ) -> type[BaseHTTPRequestHandler]:
     class _Handler(BaseHTTPRequestHandler):
         server_version = "biogen"
@@ -454,7 +489,7 @@ def make_handler(
                 length = 1
             headers = {k.lower(): v for k, v in self.headers.items()}
             req = Request(self.command, self.path, headers, length)
-            resp = handle(snap, token, req, openapi, static)
+            resp = handle(snap, token, req, openapi, static=static, web=web)
             self._write(resp)
             _log(
                 {
@@ -538,6 +573,7 @@ def make_server(  # noqa: PLR0913  # limites nomeados, com padrão seguro
     max_connections: int = MAX_CONNECTIONS,
     timeout: float = CONNECTION_TIMEOUT,
     static: web_static.Static | None = None,
+    web: WebRoutes | None = None,
 ) -> ThreadingHTTPServer:
     check_host(host)
     check_token(token)
@@ -581,5 +617,5 @@ def make_server(  # noqa: PLR0913  # limites nomeados, com padrão seguro
             finally:
                 slots.release()
 
-    handler = make_handler(snap, token, openapi or load_openapi(), timeout, static)
+    handler = make_handler(snap, token, openapi or load_openapi(), timeout, static=static, web=web)
     return _Server((host, port), handler)

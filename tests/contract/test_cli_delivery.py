@@ -104,8 +104,9 @@ def test_api_serve_starts_audits_and_stops(
     assert out["url"].endswith("/v1/")
     rec = json.loads((env / "a.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert rec["event"] == "api.started"
-    assert set(rec["data"]) == {"snapshot_id", "host", "port", "web"}
+    assert set(rec["data"]) == {"snapshot_id", "host", "port", "web", "login"}
     assert rec["data"]["web"] is False
+    assert rec["data"]["login"] is False
     assert TOKEN not in (env / "a.jsonl").read_text(encoding="utf-8")
 
 
@@ -156,3 +157,66 @@ def test_token_env_is_known_but_not_in_settings(
     code, out = run(capsys, "check")
     assert code == 0
     assert TOKEN not in json.dumps(out)
+
+
+OIDC_ENV = {
+    "BIOGEN_OIDC_ISSUER": "https://idp.lan/realms/biogen",
+    "BIOGEN_OIDC_CLIENT_ID": "biogen-web",
+    "BIOGEN_OIDC_AUTHORIZE_URL": "https://idp.lan/realms/biogen/protocol/openid-connect/auth",
+    "BIOGEN_OIDC_TOKEN_URL": "http://127.0.0.1:8080/realms/biogen/protocol/openid-connect/token",
+    "BIOGEN_OIDC_JWKS_URL": "http://127.0.0.1:8080/realms/biogen/protocol/openid-connect/certs",
+    "BIOGEN_OIDC_REDIRECT_URI": "https://biogen.lan/auth/callback",
+    "BIOGEN_OIDC_WEBAUTHN_ACR": "passkey",
+}
+
+
+def test_oidc_env_names_are_known_settings() -> None:
+    from biogen import config, oidc  # noqa: PLC0415
+
+    assert set(oidc.ENV.values()) == config.OIDC_KEYS
+
+
+def test_api_serve_refuses_partial_oidc_or_login_without_web_dir(
+    env: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("BIOGEN_API_TOKEN", TOKEN)
+    monkeypatch.setenv("BIOGEN_OIDC_ISSUER", OIDC_ENV["BIOGEN_OIDC_ISSUER"])
+    code, out = run(capsys, "api", "serve")
+    assert code == 2
+    assert out["error"].startswith("configuração OIDC incompleta: falta BIOGEN_OIDC_CLIENT_ID")
+    for k, v in OIDC_ENV.items():
+        monkeypatch.setenv(k, v)
+    code, out = run(capsys, "api", "serve")
+    assert (code, out["error"]) == (2, "login web (BIOGEN_OIDC_*) exige --web-dir")
+
+
+def test_api_serve_with_login_passes_web_auth_and_audits(
+    env: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("BIOGEN_API_TOKEN", TOKEN)
+    for k, v in OIDC_ENV.items():
+        monkeypatch.setenv(k, v)
+    (tmp_path / "index.html").write_bytes(b"<!doctype html>")
+    seen: dict[str, Any] = {}
+
+    def interrupt(self: object) -> None:
+        raise KeyboardInterrupt
+
+    original = api_mod.make_server
+
+    def spy(*args: Any, **kw: Any) -> Any:
+        seen.update(kw)
+        srv = original(*args, **kw)
+        monkeypatch.setattr(type(srv), "serve_forever", interrupt)
+        return srv
+
+    monkeypatch.setattr(api_mod, "make_server", spy)
+    code, out = run(capsys, "api", "serve", "--port", "0", "--web-dir", str(tmp_path))
+    assert (code, out["status"]) == (0, "serving")
+    assert seen["web"].provider.client_id == "biogen-web"
+    assert seen["web"].origin == "https://biogen.lan"
+    rec = json.loads((env / "a.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert rec["data"]["login"] is True
+    seen["web"].events("auth.login", {"sub": "u1"})
+    last = json.loads((env / "a.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert (last["event"], last["data"]) == ("auth.login", {"sub": "u1"})

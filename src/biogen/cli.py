@@ -9,11 +9,22 @@ import hashlib
 import json
 import os
 import sys
+import threading
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from biogen import __version__, baseline_gate, cli_curation, hypotheses, prioritize, web_static
+from biogen import (
+    __version__,
+    baseline_gate,
+    cli_curation,
+    hypotheses,
+    oidc,
+    prioritize,
+    web_auth,
+    web_session,
+    web_static,
+)
 from biogen import api as api_mod
 from biogen import backup as backup_mod
 from biogen import dashboard as dashboard_mod
@@ -586,17 +597,40 @@ def _route(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _web_auth(settings: Settings) -> web_auth.WebAuth | None:
+    """Login OIDC ligado só com BIOGEN_OIDC_* completo; eventos vão para a trilha de auditoria."""
+    provider = oidc.Provider.from_env(os.environ)
+    if provider is None:
+        return None
+    lock = threading.Lock()
+
+    def events(name: str, data: dict[str, object]) -> None:
+        with lock, _open_audit(settings) as audit:
+            audit.append("web-auth", name, data)
+
+    jwks_url = provider.jwks_url
+    return web_auth.WebAuth(
+        provider=provider,
+        keys=web_auth.KeySource(lambda: web_auth.http_get_json(jwks_url)),
+        store=web_session.SessionStore(),
+        events=events,
+    )
+
+
 def _api(args: argparse.Namespace, settings: Settings) -> int:
     try:
         api_mod.check_host(args.host)
         token = api_mod.check_token(os.environ.get("BIOGEN_API_TOKEN"))
         static = web_static.load(Path(args.web_dir)) if args.web_dir else None
+        web = _web_auth(settings)
+        if web is not None and static is None:
+            raise ValueError("login web (BIOGEN_OIDC_*) exige --web-dir")
     except ValueError as exc:
         _emit({"status": "error", "error": str(exc)})
         return EXIT_CONFIG
     try:
         snap = snapshot_mod.build(settings)
-        server = api_mod.make_server(snap, token, args.host, args.port, static=static)
+        server = api_mod.make_server(snap, token, args.host, args.port, static=static, web=web)
         with _open_audit(settings) as audit:
             audit.append(
                 f"api-{snap.snapshot_id[:12]}",
@@ -606,6 +640,7 @@ def _api(args: argparse.Namespace, settings: Settings) -> int:
                     "host": args.host,
                     "port": args.port,
                     "web": static is not None,
+                    "login": web is not None,
                 },
             )
     except OSError as exc:
