@@ -20,6 +20,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from biogen import oidc
 from biogen import web_session as ws
 from biogen.api import JSON, ApiError, Request, Response, security_headers
+from biogen.web_review import CurationStore, ReviewError
 
 MAX_BACK_CHANNEL = 64 * 1024
 BACK_CHANNEL_TIMEOUT = 10.0
@@ -27,6 +28,9 @@ JWKS_MIN_REFRESH = 300  # segundos entre recargas do JWKS por kid desconhecido
 AFTER_LOGIN = "/#/"
 AFTER_STEPUP = "/#/curadoria"
 CSRF_HEADER = "x-csrf-token"
+MAX_REVIEW_BODY = 64 * 1024
+REVIEW_FIELDS = {"draft", "draft_sha256", "decisions"}
+NEED_STEPUP = "confirme com a passkey (step-up) antes de enviar o lote"
 _CALLBACK_REQUIRED = {"state"}
 _CALLBACK_OPTIONAL = {"code", "error", "error_description", "session_state", "iss"}
 Events = Callable[[str, dict[str, object]], None]
@@ -100,6 +104,7 @@ class WebAuth:
     post: oidc.Post = http_post
     events: Events = field(default=lambda name, data: None)
     clock: Callable[[], int] = field(default=lambda: int(time.time()))
+    curation: CurationStore | None = None
 
     @property
     def origin(self) -> str:
@@ -113,7 +118,7 @@ class WebAuth:
         return self.session(req) is not None
 
     def owns(self, path: str) -> bool:
-        return path.startswith("/auth/") or path == "/v1/session"
+        return path.startswith(("/auth/", "/v1/curation/")) or path == "/v1/session"
 
     def dispatch(self, req: Request, path: str, query: str) -> Response:
         routes: dict[str, tuple[str, Callable[[Request, str], Response]]] = {
@@ -123,6 +128,9 @@ class WebAuth:
             "/auth/logout": ("POST", self._logout),
             "/v1/session": ("GET", self._session),
         }
+        if self.curation is not None:
+            routes["/v1/curation/drafts"] = ("GET", self._drafts)
+            routes["/v1/curation/review"] = ("POST", self._review)
         if path not in routes:
             raise ApiError(HTTPStatus.NOT_FOUND, "rota não encontrada")
         method, fn = routes[path]
@@ -130,6 +138,8 @@ class WebAuth:
             raise ApiError(
                 HTTPStatus.METHOD_NOT_ALLOWED, "método não permitido", (("Allow", method),)
             )
+        if path != "/v1/curation/review" and (req.body_length or req.body):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "esta rota não aceita corpo")
         if method == "GET" and path != "/auth/callback" and query:
             raise ApiError(HTTPStatus.BAD_REQUEST, "parâmetros não aceitos nesta rota")
         return fn(req, query)
@@ -239,6 +249,58 @@ class WebAuth:
         self.events("auth.logout", {"sub": s.sub})
         headers = (("Content-Length", "0"), *security_headers(), ("Set-Cookie", ws.clear_cookie()))
         return Response(204, headers, b"")
+
+    def _json_response(self, data: object) -> Response:
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        headers = (("Content-Type", JSON), ("Content-Length", str(len(body))), *security_headers())
+        return Response(200, headers, body)
+
+    def _curation(self) -> CurationStore:
+        # a rota só existe com curadoria; sem ela, falha fechada (não usa assert: some com -O)
+        if self.curation is None:
+            raise ApiError(HTTPStatus.NOT_FOUND, "rota inexistente")
+        return self.curation
+
+    def _drafts(self, req: Request, query: str) -> Response:
+        if self.session(req) is None:
+            raise ApiError(HTTPStatus.UNAUTHORIZED, "sessão ausente ou expirada")
+        return self._json_response({"drafts": self._curation().drafts()})
+
+    def _review_body(self, req: Request) -> tuple[str, str, list[str]]:
+        ctype = req.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if ctype != "application/json":
+            raise ApiError(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "corpo deve ser application/json")
+        if len(req.body) > MAX_REVIEW_BODY or len(req.body) != req.body_length:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "tamanho do corpo inválido")
+        try:
+            data = json.loads(req.body)
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "corpo não é JSON") from exc
+        if not isinstance(data, dict) or set(data) != REVIEW_FIELDS:
+            raise ApiError(
+                HTTPStatus.BAD_REQUEST, "campos esperados: draft, draft_sha256, decisions"
+            )
+        name, sha, decisions = data["draft"], data["draft_sha256"], data["decisions"]
+        if not isinstance(name, str) or not isinstance(sha, str) or not isinstance(decisions, list):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "tipos inválidos no corpo")
+        if not all(isinstance(d, str) for d in decisions):
+            raise ApiError(
+                HTTPStatus.BAD_REQUEST, "cada medida exige confirmed, rejected ou skipped"
+            )
+        return name, sha, decisions
+
+    def _review(self, req: Request, query: str) -> Response:
+        """INV-62 (sessão, origem, CSRF), INV-63 (passkey recente; revisor = sub), INV-64."""
+        s = self.require_write(req)
+        if not self.store.review_ok(s, self.provider.webauthn_acr):
+            raise ApiError(HTTPStatus.FORBIDDEN, NEED_STEPUP)
+        name, sha, decisions = self._review_body(req)
+        try:
+            summary = self._curation().review(name, sha, decisions, s.sub)
+        except ReviewError as exc:
+            raise ApiError(exc.status, exc.detail) from exc
+        self.store.consume_stepup(s)
+        return self._json_response(summary)
 
     def _session(self, req: Request, query: str) -> Response:
         s = self.session(req)

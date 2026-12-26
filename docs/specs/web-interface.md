@@ -28,6 +28,15 @@ A revisão de curadoria só grava medida confirmada por uma pessoa (INV-56). Hoj
 - Token: só RS256/ES256 pelo `kid` do JWKS (recarga por `kid` desconhecido no máximo a cada 5 min); `jku`, `jwk`, `x5u`, `x5c` e `crit` recusados; `iss`, `aud`/`azp`, `exp`, `iat`, `nbf` (60 s de tolerância), `nonce` e `sub` conferidos; `iss` do retorno conferido (RFC 9207).
 - Sessão em memória: identificador e token anti-CSRF de 256 bits, 30 min ociosa, 8 h no máximo, 100 sessões; novo identificador a cada login; o step-up troca o token anti-CSRF. Eventos `auth.login`, `auth.stepup`, `auth.logout`, `auth.failed` na trilha de auditoria, sem o token.
 
+## Revisão de curadoria (etapa 4b, implementado em 2026-12-25)
+- `api serve --drafts-dir` (padrão `var/curation/drafts`): diretório fixo de rascunhos. Só nomes simples `*.jsonl` (até 100 caracteres), até 50 arquivos de até 5 MB; link simbólico e arquivo fora do diretório recusados.
+- `GET /v1/curation/drafts` (sessão): lista cada rascunho como `valid` (SHA-256, linhas, já gravadas, cartões das pendências), `invalid` (só a contagem de problemas, sem linhas) ou `unreadable`.
+- `POST /v1/curation/review` (sessão, `Origin`, `Sec-Fetch-Site`, CSRF, `Content-Type: application/json`, corpo até 64 KiB com exatamente `draft`, `draft_sha256`, `decisions`): exige passkey recente (403 sem ela); o arquivo é lido de novo e precisa ter o mesmo SHA-256 (409) e as mesmas pendências (409); cada pendência exige `confirmed`, `rejected` ou `skipped` (400). Revisor = `sub` do token; nada no corpo escolhe o revisor. Grava com o mesmo núcleo do terminal (`curation_service.prepare`/`commit`) e audita `curation.reviewed` com `channel: web`. Um lote por passkey: o step-up é consumido depois de gravar; recusas não o consomem.
+- Corpo de requisição: só nas rotas de escrita; `Transfer-Encoding` sempre recusado; acima de 64 KiB, 413.
+- Tela `#/curadoria`: sem sessão, link "Entrar"; nenhuma decisão vem marcada; o botão só habilita com todas decididas. Sem passkey recente, o botão guarda as decisões no `sessionStorage` e vai a `/auth/stepup`; na volta elas só são restauradas se o SHA-256 e a contagem baterem.
+- O terminal (`biogen curation review`) passou a usar o mesmo núcleo, com `channel: terminal` na auditoria.
+- Limite desta etapa: o fluxo completo no navegador (login, passkey, gravação) não tem teste Playwright porque exige um provedor OIDC com TLS; ele entra na etapa 5 com Keycloak e Caddy. Até lá, o fluxo é coberto pelo contrato HTTP com provedor falso e pelos testes de componente.
+
 ## Telas
 - **Busca:** texto livre, filtros (genótipo, característica, programa), paginação.
 - **Cultivar:** metadados ENA e medidas verificadas. Etapa 3 (2026-12-24): a API `/v1/cultivars/{key}` entrega as medidas agregadas por característica, unidade e base (n), sem trecho, fonte, contexto ou revisor; a tela mostra só isso e diz que o restante está no inventário local. Expor o trecho exige mudar o contrato da API (decisão pendente).

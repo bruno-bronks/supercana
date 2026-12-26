@@ -7,13 +7,12 @@ vão para stderr; stdout continua só com JSON.
 """
 
 import argparse
-import hashlib
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 from biogen import curation, jats
+from biogen import curation_service as svc
 from biogen.audit import AuditLog
 from biogen.catalog import Catalog
 from biogen.config import Settings
@@ -28,9 +27,8 @@ from biogen.ingest.http import (
 )
 from biogen.ingest.openalex import API_HOST as OPENALEX_HOST
 from biogen.ingest.raw_store import RawStore, RawStoreError
-from biogen.inventory import Inventory, InventoryError, curated_sha
-from biogen.kg import EntityType
-from biogen.kg_build import LEXICON, publication_ref
+from biogen.inventory import Inventory, InventoryError
+from biogen.kg_build import publication_ref
 from biogen.policy import PolicyViolation
 
 EXIT_OK, EXIT_CONFIG, EXIT_DENIED, EXIT_NETWORK_OFF, EXIT_FAIL = 0, 2, 3, 4, 5
@@ -85,15 +83,8 @@ def _show(text: str) -> None:
     sys.stderr.write(text + "\n")
 
 
-def _traits() -> set[str]:
-    return {t.entity_id for t in LEXICON if t.type is EntityType.TRAIT}
-
-
-def _sources(inv: Inventory, store: RawStore) -> dict[str, curation.Source]:
-    return {
-        sha: curation.Source(src["publication"], jats.to_text(store.get(sha)))
-        for sha, src in inv.sources().items()
-    }
+_traits = svc.traits
+_sources = svc.sources
 
 
 def _client(settings: Settings, hosts: frozenset[str]) -> SafeHttpClient:
@@ -163,32 +154,14 @@ def _review(
     if not interactive():
         emit({"status": "denied", "error": "a revisão exige terminal interativo (INV-56)"})
         return EXIT_DENIED
-    data = Path(args.file).read_bytes()
-    rows = catalog.dump()
-    pubs = {publication_ref(r)[0] for r in rows}
-    valid, problems, total = curation.validate(
-        data.decode("utf-8"), publications=pubs, traits=_traits(), sources=_sources(inv, store)
-    )
-    if problems:
-        emit({"status": "invalid", "rows": total, "problems": problems})
+    # mesmo núcleo da revisão pelo navegador (INV-64; curation_service)
+    p = svc.prepare(Path(args.file).read_bytes(), inv, catalog, store)
+    if p.problems:
+        emit({"status": "invalid", "rows": p.total, "problems": p.problems})
         return EXIT_FAIL
-    existing = inv.content_hashes()
-    pending = [r for (o, e), r in zip(curation.to_records(valid), valid, strict=True)
-               if curated_sha(o, e) not in existing]  # fmt: skip
-    titles = {publication_ref(r)[0]: str(r["title"]) for r in rows}
-    confirmed, counts = curation.review(pending, ask=_ask, show=_show, titles=titles)
-    inserted = inv.add_curated(curation.to_records(confirmed), pubs, _traits(), reviewer)
-    summary: dict[str, Any] = {
-        "draft_sha256": hashlib.sha256(data).hexdigest(),
-        "rows": total,
-        "already_recorded": len(valid) - len(pending),
-        **counts,
-        "inserted": inserted,
-    }
-    audit.append(
-        f"curation-{summary['draft_sha256'][:12]}",
-        "curation.reviewed",
-        {**summary, "reviewer": reviewer},
+    confirmed, counts = curation.review(p.pending, ask=_ask, show=_show, titles=p.titles)
+    summary = svc.commit(
+        p, confirmed, counts, reviewer=reviewer, channel="terminal", inv=inv, audit=audit
     )
     emit({"status": "completed", **summary})
     return EXIT_OK

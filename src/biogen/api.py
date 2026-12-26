@@ -37,6 +37,7 @@ MIN_TOKEN = 32
 MAX_ENTITIES = 5
 MAX_ENTITY_CHARS = 200
 MAX_QUERY_FIELDS = 20
+MAX_BODY = 64 * 1024  # corpo de POST (revisão web); acima disso, 413 sem ler
 MAX_CONNECTIONS = 64  # conexões simultâneas; excedente recebe 503 (INV-53, T36)
 CONNECTION_TIMEOUT = 10.0  # segundos por conexão: limita clientes lentos ou ociosos
 BUSY = "servidor ocupado; tente de novo"
@@ -96,6 +97,7 @@ class Request:
     target: str
     headers: Mapping[str, str]  # chaves em minúsculas
     body_length: int = 0
+    body: bytes = b""  # só lido para POST de até MAX_BODY bytes (Sprint 11)
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,11 +369,13 @@ def _check_request(req: Request) -> SplitResult:
     return _check_target(req)
 
 
-def _check_target(req: Request) -> SplitResult:
-    """Tamanho, ausência de corpo e forma de origem do alvo (todas as rotas)."""
+def _check_target(req: Request, *, allow_body: bool = False) -> SplitResult:
+    """Tamanho, corpo e forma de origem do alvo (todas as rotas)."""
     if len(req.target.encode("utf-8")) > MAX_TARGET:
         raise ApiError(HTTPStatus.REQUEST_URI_TOO_LONG, f"alvo acima de {MAX_TARGET} bytes")
-    if req.body_length or "transfer-encoding" in req.headers:
+    if "transfer-encoding" in req.headers:
+        raise ApiError(HTTPStatus.BAD_REQUEST, "transfer-encoding não aceito")
+    if (req.body_length or req.body) and not allow_body:
         raise ApiError(HTTPStatus.BAD_REQUEST, "GET e HEAD não aceitam corpo")
     if not req.target.startswith("/") or req.target.startswith("//"):
         # forma absoluta (de proxy) ou com autoridade: este servidor não é proxy (T32)
@@ -441,7 +445,7 @@ def handle(  # noqa: PLR0913  # extras só nomeados, com padrão desligado
     try:
         session_ok = False
         if web is not None:
-            split = _check_target(req)
+            split = _check_target(req, allow_body=True)  # cada rota web decide sobre o corpo
             if web.owns(split.path):
                 return web.dispatch(req, split.path, split.query)
             session_ok = web.authenticated(req)
@@ -488,7 +492,13 @@ def make_handler(  # noqa: PLR0913  # extras só nomeados, com padrão desligado
             except ValueError:
                 length = 1
             headers = {k.lower(): v for k, v in self.headers.items()}
-            req = Request(self.command, self.path, headers, length)
+            if length > MAX_BODY:
+                self._write(
+                    problem(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"corpo acima de {MAX_BODY} bytes")
+                )
+                return
+            body = self.rfile.read(length) if self.command == "POST" and length > 0 else b""
+            req = Request(self.command, self.path, headers, length, body)
             resp = handle(snap, token, req, openapi, static=static, web=web)
             self._write(resp)
             _log(

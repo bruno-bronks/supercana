@@ -11,8 +11,8 @@ export function Status<T>({ load, children }: { load: Load<T> | null; children: 
         <p>Erro da API: {load.message}</p>
         {load.status === 401 && (
           <p>
-            A API exige autenticação. O login pelo navegador (OIDC) ainda não existe; até lá, só
-            clientes com o token conseguem ler os dados.
+            A API exige autenticação: faça o login pelo navegador (<a href="/auth/login">Entrar</a>,
+            se o servidor tiver login configurado) ou use um cliente com o token.
           </p>
         )}
       </div>

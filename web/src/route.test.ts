@@ -15,11 +15,12 @@ describe("parse", () => {
     ["#/grafo?e=trait:biomass&e=&e=b", { name: "grafo", entities: ["trait:biomass", "b"] }],
     ["#/gate", { name: "gate" }],
     ["#/hipoteses", { name: "hipoteses" }],
+    ["#/curadoria", { name: "curadoria" }],
   ])("%s", (hash, route) => {
     expect(parse(hash)).toEqual(route);
   });
 
-  it.each(["#/nada", "#/cultivar", "#/cultivar/%E0%A4%A", "#/cultivar/a/b", "#/gate/x", "#/busca/x", "#javascript:alert(1)"])(
+  it.each(["#/nada", "#/cultivar", "#/cultivar/%E0%A4%A", "#/cultivar/a/b", "#/gate/x", "#/curadoria/x", "#/busca/x", "#javascript:alert(1)"])(
     "rota desconhecida: %s",
     (hash) => {
       expect(parse(hash).name).toBe("desconhecida");
@@ -43,6 +44,7 @@ describe("href", () => {
     { name: "grafo", entities: ["trait:biomass", "x y"] },
     { name: "gate" },
     { name: "hipoteses" },
+    { name: "curadoria" },
   ];
   it.each(routes)("ida e volta: %j", (route) => {
     expect(parse(href(route))).toEqual(route);

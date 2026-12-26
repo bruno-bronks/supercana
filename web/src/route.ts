@@ -10,6 +10,7 @@ export type Route =
   | { name: "grafo"; entities: string[] }
   | { name: "gate" }
   | { name: "hipoteses" }
+  | { name: "curadoria" }
   | { name: "desconhecida" };
 
 export const MODES = ["hybrid", "lexical", "vector"] as const;
@@ -61,6 +62,7 @@ export function parse(hash: string): Route {
       };
     case "gate":
     case "hipoteses":
+    case "curadoria":
       return arg ? { name: "desconhecida" } : { name: head };
     default:
       return { name: "desconhecida" };
@@ -92,6 +94,7 @@ export function href(route: Route): string {
     }
     case "gate":
     case "hipoteses":
+    case "curadoria":
       return `#/${route.name}`;
   }
 }

@@ -5,12 +5,13 @@ Saída sempre JSON em stdout.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from biogen import (
     oidc,
     prioritize,
     web_auth,
+    web_review,
     web_session,
     web_static,
 )
@@ -155,6 +157,11 @@ def _add_delivery(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8765)
     sv.add_argument("--web-dir", default=None, help="build do front-end (web/dist) a servir em /")
+    sv.add_argument(
+        "--drafts-dir",
+        default="var/curation/drafts",
+        help="rascunhos de curadoria revisáveis pelo navegador (com login web)",
+    )
     db = sub.add_parser("dashboard", help="dashboard estático (Sprint 7; RF07)")
     dsub = db.add_subparsers(dest="dashboard_cmd", required=True)
     dsub.add_parser("build", help="gera HTML sem script").add_argument(
@@ -597,7 +604,24 @@ def _route(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
-def _web_auth(settings: Settings) -> web_auth.WebAuth | None:
+def _curation_store(settings: Settings, drafts_dir: Path) -> web_review.CurationStore:
+    @contextlib.contextmanager
+    def ctx() -> Iterator[tuple[Inventory, Catalog, RawStore]]:
+        with (
+            Inventory(Path(settings.inventory_path)) as inv,
+            Catalog(Path(settings.catalog_path)) as catalog,
+        ):
+            yield inv, catalog, RawStore(Path(settings.raw_dir))
+
+    @contextlib.contextmanager
+    def audit() -> Iterator[AuditLog]:
+        with _open_audit(settings) as log:
+            yield log
+
+    return web_review.CurationStore(drafts_dir, ctx, audit)
+
+
+def _web_auth(settings: Settings, drafts_dir: Path) -> web_auth.WebAuth | None:
     """Login OIDC ligado só com BIOGEN_OIDC_* completo; eventos vão para a trilha de auditoria."""
     provider = oidc.Provider.from_env(os.environ)
     if provider is None:
@@ -614,6 +638,7 @@ def _web_auth(settings: Settings) -> web_auth.WebAuth | None:
         keys=web_auth.KeySource(lambda: web_auth.http_get_json(jwks_url)),
         store=web_session.SessionStore(),
         events=events,
+        curation=_curation_store(settings, drafts_dir),
     )
 
 
@@ -622,7 +647,7 @@ def _api(args: argparse.Namespace, settings: Settings) -> int:
         api_mod.check_host(args.host)
         token = api_mod.check_token(os.environ.get("BIOGEN_API_TOKEN"))
         static = web_static.load(Path(args.web_dir)) if args.web_dir else None
-        web = _web_auth(settings)
+        web = _web_auth(settings, Path(args.drafts_dir))
         if web is not None and static is None:
             raise ValueError("login web (BIOGEN_OIDC_*) exige --web-dir")
     except ValueError as exc:

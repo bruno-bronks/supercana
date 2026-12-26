@@ -151,16 +151,7 @@ async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
     ...(signal ? { signal } : {}),
   };
   const resp = await fetch(path, init);
-  if (!resp.ok) {
-    let detail = `HTTP ${resp.status}`;
-    try {
-      const body = (await resp.json()) as { detail?: unknown };
-      if (typeof body.detail === "string") detail = body.detail;
-    } catch {
-      // corpo não é JSON: mantém o status
-    }
-    throw new ApiFailure(resp.status, detail);
-  }
+  if (!resp.ok) throw await failure(resp);
   return resp.json();
 }
 
@@ -238,4 +229,115 @@ export async function baseline(signal?: AbortSignal): Promise<Baseline> {
 export async function gaps(signal?: AbortSignal): Promise<Gaps> {
   const body = await getJson("/v1/gaps", signal);
   return envelope<Gaps>(body, "/v1/gaps", (d) => isObj(d.gaps) && Array.isArray(d.caveats));
+}
+
+// --- Sessão e curadoria (Sprint 11, etapa 4b; INV-62..64) -------------------------------------
+// O cookie de sessão é HttpOnly: o JavaScript nunca o vê. A escrita leva o token CSRF de
+// `/v1/session` no cabeçalho X-CSRF-Token; o servidor também confere Origin e Sec-Fetch-Site.
+
+export type Session = { sub: string; csrf: string; review_allowed: boolean; review_until: number | null };
+export type Card = {
+  drafted_by: string;
+  publication: string;
+  title: string | null;
+  locator: string;
+  cultivar: string;
+  trait: string;
+  value: number;
+  unit: string;
+  basis: string;
+  method: string;
+  context: Record<string, string | number>;
+  excerpt: string;
+  unit_excerpt: string;
+  context_excerpts: Record<string, string>;
+  header_excerpt: string | null;
+};
+export type Draft =
+  | { name: string; status: "valid"; draft_sha256: string; rows: number; already_recorded: number; pending: Card[] }
+  | { name: string; status: "invalid"; problems: number }
+  | { name: string; status: "unreadable" };
+export type Decision = "confirmed" | "rejected" | "skipped";
+export const DECISIONS: readonly Decision[] = ["confirmed", "rejected", "skipped"];
+export type ReviewSummary = {
+  draft_sha256: string;
+  rows: number;
+  already_recorded: number;
+  confirmed: number;
+  rejected: number;
+  skipped: number;
+  not_reviewed: number;
+  inserted: number;
+};
+
+const WRITE_PATHS = new Set(["/v1/curation/review", "/auth/logout"]);
+
+async function failure(resp: Response): Promise<ApiFailure> {
+  let detail = `HTTP ${resp.status}`;
+  try {
+    const body = (await resp.json()) as { detail?: unknown };
+    if (typeof body.detail === "string") detail = body.detail;
+  } catch {
+    // corpo não é JSON: mantém o status
+  }
+  return new ApiFailure(resp.status, detail);
+}
+
+async function post(path: string, csrf: string, body?: unknown): Promise<Response> {
+  if (!WRITE_PATHS.has(path)) throw new Error("rota de escrita não permitida");
+  const headers: Record<string, string> = { Accept: "application/json", "X-CSRF-Token": csrf };
+  const init: RequestInit = { method: "POST", credentials: "same-origin", headers };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  const resp = await fetch(path, init);
+  if (!resp.ok) throw await failure(resp);
+  return resp;
+}
+
+export async function session(signal?: AbortSignal): Promise<Session> {
+  const body = await getJson("/v1/session", signal);
+  need(
+    isObj(body) &&
+      typeof body.sub === "string" &&
+      typeof body.csrf === "string" &&
+      typeof body.review_allowed === "boolean" &&
+      (body.review_until === null || typeof body.review_until === "number"),
+    "/v1/session",
+  );
+  return body as Session;
+}
+
+function isDraft(d: unknown): d is Draft {
+  if (!isObj(d) || typeof d.name !== "string") return false;
+  if (d.status === "unreadable") return true;
+  if (d.status === "invalid") return typeof d.problems === "number";
+  return (
+    d.status === "valid" &&
+    typeof d.draft_sha256 === "string" &&
+    typeof d.rows === "number" &&
+    typeof d.already_recorded === "number" &&
+    Array.isArray(d.pending) &&
+    d.pending.every((c) => isObj(c) && typeof c.publication === "string" && typeof c.excerpt === "string")
+  );
+}
+
+export async function drafts(signal?: AbortSignal): Promise<Draft[]> {
+  const body = await getJson("/v1/curation/drafts", signal);
+  need(isObj(body) && Array.isArray(body.drafts) && body.drafts.every(isDraft), "/v1/curation/drafts");
+  return (body as { drafts: Draft[] }).drafts;
+}
+
+export async function review(
+  csrf: string,
+  req: { draft: string; draft_sha256: string; decisions: Decision[] },
+): Promise<ReviewSummary> {
+  const body: unknown = await (await post("/v1/curation/review", csrf, req)).json();
+  need(isObj(body) && typeof body.inserted === "number" && typeof body.confirmed === "number", "/v1/curation/review");
+  return body as ReviewSummary;
+}
+
+export async function logout(csrf: string): Promise<void> {
+  await post("/auth/logout", csrf);
 }

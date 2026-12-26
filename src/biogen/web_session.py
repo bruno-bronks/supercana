@@ -116,6 +116,13 @@ class SessionStore:
             s.csrf = _token()
         return True
 
+    def consume_stepup(self, s: Session) -> None:
+        """Um lote por passkey (ADR-0022, item 3): depois de gravar, exige novo step-up."""
+        with self._lock:
+            s.stepup_acr = None
+            s.stepup_time = None
+            s.csrf = _token()
+
     def review_ok(self, s: Session, webauthn_acr: str) -> bool:
         """INV-63: `acr` de passkey e `auth_time` de no máximo 5 minutos (e não no futuro)."""
         t = s.stepup_time

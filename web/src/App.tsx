@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Curadoria } from "./curadoria";
 import { href, parse, type Route } from "./route";
 import { Busca, Cultivar, Cultivares, Gate, Grafo, Hipoteses, Inicio, Publicacao } from "./views";
 
@@ -9,6 +10,7 @@ const NAV: { label: string; route: Route }[] = [
   { label: "Grafo", route: { name: "grafo", entities: [] } },
   { label: "Gate e lacunas", route: { name: "gate" } },
   { label: "Hipóteses", route: { name: "hipoteses" } },
+  { label: "Curadoria", route: { name: "curadoria" } },
 ];
 
 function useRoute(): Route {
@@ -39,6 +41,8 @@ function View({ route }: { route: Route }) {
       return <Gate />;
     case "hipoteses":
       return <Hipoteses />;
+    case "curadoria":
+      return <Curadoria />;
     case "desconhecida":
       return (
         <section>

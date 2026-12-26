@@ -26,8 +26,8 @@ export function Inicio() {
       </Status>
       <p>
         Consulta somente leitura do instantâneo local: publicações, cultivares, grafo de menções,
-        decisão do gate de treino e hipóteses. A revisão de curadoria pelo navegador chega em etapa
-        posterior.
+        decisão do gate de treino e hipóteses. A revisão de curadoria exige login e confirmação com
+        passkey.
       </p>
     </section>
   );

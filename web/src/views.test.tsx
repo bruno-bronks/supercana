@@ -267,12 +267,13 @@ describe("hipóteses", () => {
 });
 
 describe("erros", () => {
-  it("401 explica que falta o login pelo navegador", async () => {
+  it("401 oferece o login pelo navegador", async () => {
     stub({ "/v1/hypotheses": { status: 401, body: { detail: "token portador ausente ou inválido" } } });
     open("#/hipoteses");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("token portador ausente ou inválido");
     expect(alert.textContent).toContain("login pelo navegador");
+    expect(within(alert).getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe("/auth/login");
   });
 
   it("resposta fora do contrato vira erro, não tela vazia", async () => {

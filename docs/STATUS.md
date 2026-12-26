@@ -500,6 +500,15 @@ Etapa 4a (login OIDC, sessão e CSRF; 2026-12-25):
 - TDD: fase vermelha registrada para os três módulos (coleta falhou por falta do módulo). Testes: 60 (`test_oidc`), 20 (`test_web_session`), 24 de contrato (`test_web_auth`), 7 adversariais, 3 novos de CLI; 336 das suítes da API, estáticos e CLI passaram após a integração. Na primeira rodada, 2 testes de cookie usavam um identificador curto demais (erro do teste, corrigido no teste). Bandit: 1 falso positivo (B105 no nome `BIOGEN_OIDC_TOKEN_URL`), marcado com justificativa.
 - Ainda sem Keycloak real: os testes usam provedor falso com chaves geradas na memória. A tela de login e a revisão vêm na etapa 4b.
 
+Etapa 4b (revisão de curadoria pelo navegador; 2026-12-25):
+- `curation_service.py`: núcleo comum (`prepare`, `commit`, `card`) usado pelo terminal (`channel: terminal`) e pela web (`channel: web`); a saída de `biogen curation review` ficou igual (contratos de `test_cli_curation` passaram sem mudança).
+- `web_review.py` (`CurationStore`): diretório fixo `--drafts-dir`, nomes simples `*.jsonl`, limites de tamanho e quantidade, rascunho inválido só com contagem de problemas; ao gravar relê o arquivo e exige o mesmo SHA-256 e as mesmas pendências. `web_auth.py`: `GET /v1/curation/drafts` e `POST /v1/curation/review` (sessão, Origin, Sec-Fetch-Site, CSRF, JSON até 64 KiB com campos exatos, passkey recente, revisor = `sub`, um lote por passkey). `api.py`: corpo só em escrita, `Transfer-Encoding` recusado, 413 acima de 64 KiB.
+- Front-end: tela `#/curadoria` (`web/src/curadoria.tsx`), cliente `session`/`drafts`/`review`/`logout` em `api.ts`, link "Entrar" no aviso de 401.
+- TDD parcial, registrado: os serviços Python foram escritos antes dos testes; a fase vermelha só foi registrada para as rotas (4 falharam, 13 passaram) e para a tela (3 arquivos de teste falharam antes do código).
+- Resultados: 17 testes de contrato da revisão; 66 das suítes de revisão, autenticação e CLI; vitest 72; `scripts/web_check.py` todo aprovado, inclusive e2e com 8 testes (`reports/web-check-20261226T001859Z.json`). `scripts/check.py` (`reports/check-20261226T002310Z.json`): ruff, mypy, pip-audit e SBOM aprovados; pytest 1536 passaram, 1 falhou (`test_server_p95_under_100ms_with_8_concurrent_clients`), 2 pulados; bandit reprovou com 2 B101 (`assert` em `web_auth.py`, que some com `python -O`), corrigido com checagem explícita que responde 404; bandit, ruff, mypy e os 48 testes de autenticação e revisão aprovados depois.
+- Desempenho: rodando isolados com a CPU em 97% (processos de outro projeto), 2 testes de tempo falharam (servidor p95 e ranker 1,5×); no CI eles passaram nas etapas anteriores. Não é declarado aprovado até o CI desta etapa.
+- Limite: login, passkey e gravação de ponta a ponta no navegador sem Playwright, porque exige provedor OIDC com TLS; fica para a etapa 5 (Keycloak e Caddy).
+
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.

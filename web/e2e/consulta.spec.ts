@@ -86,3 +86,13 @@ test("sem token a API recusa e a tela explica", async ({ browser }) => {
   await expect(page.getByRole("alert")).toContainText("login pelo navegador");
   await ctx.close();
 });
+
+test("curadoria sem sessão oferece o login, sem dados", async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: BASE, extraHTTPHeaders: {} });
+  const page = await ctx.newPage();
+  await page.goto("/#/curadoria");
+  await expect(page.getByRole("heading", { name: "Curadoria" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/auth/login");
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await ctx.close();
+});
