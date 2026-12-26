@@ -1,0 +1,11 @@
+# Linux (CI e servidores sem Docker Desktop): o contêiner não alcança o loopback do host por
+# host.docker.internal, então só o Caddy usa a rede do host e escuta no endereço escolhido.
+# Uso: docker compose -f deploy/compose.yaml -f deploy/compose.linux.yaml up -d
+services:
+  caddy:
+    network_mode: host
+    ports: !reset []
+    environment:
+      STACK_LISTEN: ${STACK_BIND:-127.0.0.1}
+      STACK_UPSTREAM: 127.0.0.1:8765
+      KC_UPSTREAM: 127.0.0.1:8080

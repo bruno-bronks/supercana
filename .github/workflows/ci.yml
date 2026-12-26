@@ -47,6 +47,39 @@ jobs:
         with:
           name: reports-web
           path: reports/
+  stack:
+    # Sprint 11, etapa 5 (ADR-0023; T42, T43, T46): pilha local real (Keycloak e Caddy por
+    # digest, deploy/compose.yaml + compose.linux.yaml) e o fluxo completo no Chromium com
+    # autenticador WebAuthn virtual. Senha do administrador gerada no job, nunca versionada.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.14.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          npm exec -- playwright install --with-deps chromium
+      - name: senha do administrador só neste job
+        run: |
+          umask 077
+          pw="$(openssl rand -base64 30 | tr -d '/+=')"
+          echo "::add-mask::$pw"
+          printf 'KC_ADMIN_USER=biogen-admin\nKC_ADMIN_PASSWORD=%s\n' "$pw" > deploy/.env
+      - run: uv run python scripts/stack_e2e.py --up --down --linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: reports-stack
+          path: |
+            reports/
+            web/test-results/
   security:
     # Sprint 8 (T03): varredura de segredos no histórico inteiro e análise estática.
     # Só ferramentas gratuitas e open source; sem token, login ou serviço pago.

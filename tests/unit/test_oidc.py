@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -58,9 +59,10 @@ def test_audience_list_requires_azp() -> None:
         ({"iss": "https://evil.test/realms/biogen"}, "iss"),
         ({"aud": "outro-cliente"}, "aud"),
         ({"aud": ["outro", "mais"], "azp": "outro"}, "aud"),
-        ({"exp": int(time.time()) - 120}, "expirado"),
-        ({"iat": int(time.time()) + 600}, "iat"),
-        ({"nbf": int(time.time()) + 600}, "nbf"),
+        # horários relativos calculados na execução, não na coleta (a suíte inteira leva minutos)
+        (lambda now: {"exp": now - 120}, "expirado"),
+        (lambda now: {"iat": now + 600}, "iat"),
+        (lambda now: {"nbf": now + 600}, "nbf"),
         ({"nonce": "outro"}, "nonce"),
         ({"nonce": None}, "nonce"),
         ({"sub": ""}, "sub"),
@@ -71,9 +73,12 @@ def test_audience_list_requires_azp() -> None:
         ({"acr": 3}, "acr"),
     ],
 )
-def test_claims_are_checked(over: dict[str, Any], reason: str) -> None:
+def test_claims_are_checked(
+    over: dict[str, Any] | Callable[[int], dict[str, Any]], reason: str
+) -> None:
+    fields = over(int(time.time())) if callable(over) else over
     with pytest.raises(oidc.TokenError, match=reason):
-        verify(sign(claims(**over)))
+        verify(sign(claims(**fields)))
 
 
 def test_leeway_of_60_seconds() -> None:

@@ -35,3 +35,5 @@ mutants/
 node_modules/
 web/test-results/
 web/playwright-report/
+# pilha local (etapa 5): senha do administrador do Keycloak
+deploy/.env

@@ -1,0 +1,30 @@
+# Proxy TLS da pilha local (Sprint 11, etapa 5; INV-65, T46). Certificados da CA interna do
+# Caddy; a raiz fica no volume caddy-data (docs/deploy-local.md explica como confiar nela).
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+(base) {
+	bind {$STACK_LISTEN}
+	tls internal
+	header -Server
+}
+
+# Interface e API: o servidor Python em loopback
+{$STACK_SITE}:8443 {
+	import base
+	reverse_proxy {$STACK_UPSTREAM}
+}
+
+# Keycloak, mesmo site da interface (o cookie SameSite=Strict precisa voltar no step-up).
+# Administração e realm master não passam pela rede: só em http://127.0.0.1:8080.
+{$STACK_SITE}:8444 {
+	import base
+	@admin path /admin /admin/*
+	respond @admin 403
+	@master path /realms/master /realms/master/*
+	respond @master 403
+	reverse_proxy {$KC_UPSTREAM}
+}

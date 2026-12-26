@@ -3,7 +3,8 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0022 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0023 em docs/adr/
+- [Pilha local](deploy-local.md) — Keycloak, Caddy e servidor para a interface web na rede local
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
 - [context](context.md)

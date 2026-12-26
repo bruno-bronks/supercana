@@ -37,6 +37,12 @@ A revisão de curadoria só grava medida confirmada por uma pessoa (INV-56). Hoj
 - O terminal (`biogen curation review`) passou a usar o mesmo núcleo, com `channel: terminal` na auditoria.
 - Limite desta etapa: o fluxo completo no navegador (login, passkey, gravação) não tem teste Playwright porque exige um provedor OIDC com TLS; ele entra na etapa 5 com Keycloak e Caddy. Até lá, o fluxo é coberto pelo contrato HTTP com provedor falso e pelos testes de componente.
 
+## Pilha local (etapa 5, implementado em 2026-12-26)
+- `deploy/compose.yaml`: Keycloak 26.8.4 e Caddy 2.11.9 por digest, sem capacidades, `no-new-privileges`; senha do administrador só em `deploy/.env`. `deploy/compose.linux.yaml` para Linux (Caddy na rede do host). Guia: [deploy-local.md](../deploy-local.md); decisões: [ADR-0023](../adr/0023-pilha-local-keycloak-caddy.md).
+- Caddy com CA interna: interface em 8443 e Keycloak em 8444, no mesmo host (o cookie `SameSite=Strict` precisa voltar no step-up); `/admin` e `/realms/master` respondem 403 pela rede.
+- Realm `biogen`: cliente público `biogen-web` com PKCE S256, redirecionamento exato, sem fluxo implícito nem senha direta; `acr` `pwd` (nível 1) e `passkey` (nível 2, idade máxima 0); passkey com verificação do usuário obrigatória, cadastrada no primeiro login por ação obrigatória; nada de cadastro de credencial durante o step-up.
+- E2E completo (`scripts/stack_e2e.py`, `web/e2e-stack`): login com senha, cadastro da passkey, revisão bloqueada sem step-up, step-up com senha e passkey (autenticador WebAuthn virtual do Chromium), decisões restauradas, lote gravado, um lote por passkey. Local e no job `stack` do CI.
+
 ## Telas
 - **Busca:** texto livre, filtros (genótipo, característica, programa), paginação.
 - **Cultivar:** metadados ENA e medidas verificadas. Etapa 3 (2026-12-24): a API `/v1/cultivars/{key}` entrega as medidas agregadas por característica, unidade e base (n), sem trecho, fonte, contexto ou revisor; a tela mostra só isso e diz que o restante está no inventário local. Expor o trecho exige mudar o contrato da API (decisão pendente).
