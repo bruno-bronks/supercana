@@ -522,6 +522,11 @@ Etapa 5 (pilha local com Keycloak e Caddy; 2026-12-26):
 
 Fechamento da Sprint 11 (2026-12-27): critérios da especificação atendidos (telas de consulta, login OIDC com PKCE e sessão no servidor, step-up com passkey por lote, revisão pelo mesmo núcleo do terminal, pilha local por compose sem segredo no Git, testes de componente, contrato, adversariais e ponta a ponta no CI). Ficam abertos: decisão sobre expor o trecho literal na API de cultivar, troca de equireResidentKey, banco do Keycloak para uso além da rede local e confiança manual na CA interna nos clientes.
 
+### 2026-12-27 — Decisões do responsável: glucana e hipóteses
+Sem sprint aberta; só decisões humanas registradas, sem código novo.
+- Glucana × celulose (PMC6796448): **manter fora** (ADR-0020, relatório de curadoria). Inventário e gate v2 inalterados.
+- Revisão humana do registro de hipóteses (`data/hypotheses/registry.jsonl`): H-001, H-003 e H-006 (classe `documentado`) aceitas (`accepted`, revisor `humano`), como confirmação do fato na fonte. H-006 aceita não resolve o conflito de espécie de LAPURPLE. H-002 continua `reviewed-ia`, com nota do resultado negativo parcial da Sprint 10. H-004 e H-005 continuam `proposed`.
+- Verificação: `biogen hypotheses check` válido (6 hipóteses: 3 `accepted`, 1 `reviewed-ia`, 2 `proposed`).
 ## Pendências da Sprint 0 (situação após a Sprint 1)
 1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
 2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
@@ -536,7 +541,7 @@ Fechamento da Sprint 11 (2026-12-27): critérios da especificação atendidos (t
 
 8. Sprint 5: o gate só abre com (a) curadoria humana de fenótipos com fonte para ≥ 30 cultivares genotipadas em ≥ 3 publicações e (b) uma fonte local de marcadores com licença compatível. Revisar os limites do protocolo na Sprint 6 (nova versão se mudarem).
 
-9. Sprint 6: revisão humana das hipóteses H-001…H-006 (só humano aceita); lista revisada de nomes curtos; descritor colado a código (IJ76418APINKSTALK, R-09 parcial); conflito cultivar × táxon (R-08); níveis de evidência por profundidade (R-02); léxico do grafo v2 com novo benchmark (R-31…R-34); esquema de observação v2 com contexto de ensaio e método analítico.
+9. Sprint 6: ~~revisão humana das hipóteses H-001…H-006~~ feita em 2026-12-27 (H-001, H-003, H-006 aceitas; H-002 aberta com nota; H-004 e H-005 propostas até alguém conferir a origem do SES208 e os estudos AMPLICON); lista revisada de nomes curtos; descritor colado a código (IJ76418APINKSTALK, R-09 parcial); conflito cultivar × táxon (R-08); níveis de evidência por profundidade (R-02); léxico do grafo v2 com novo benchmark (R-31…R-34); esquema de observação v2 com contexto de ensaio e método analítico.
 
 10. Sprint 7: descrição do AgroShield pelo responsável (eventos, transporte e autenticação) antes de qualquer integração; exposição fora do loopback exige TLS e OIDC; teste de carga com conexões lentas no CI Linux.
 

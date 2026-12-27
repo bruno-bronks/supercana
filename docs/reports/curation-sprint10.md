@@ -132,3 +132,6 @@ uv run --frozen --no-sync biogen curation review var/curation/drafts/PMC6796448-
 ```
 
 Depois: `biogen baseline assess` e `biogen inventory report`.
+
+## Glucana × celulose: decisão (2026-12-27)
+O responsável decidiu manter a glucana fora: não é registrada como celulose nem como característica própria (ADR-0020). Nenhuma linha nova; inventário e gate v2 inalterados.

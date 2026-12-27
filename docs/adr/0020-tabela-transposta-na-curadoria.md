@@ -19,4 +19,5 @@ O `check` da ADR-0019 exige cultivar e valor no mesmo trecho literal. Em tabelas
 ## Consequências
 - Nova ameaça T41 (cabeçalho de outra tabela ou coluna errada), coberta por INV-61 e pela revisão humana.
 - Glucana não é registrada como celulose: o artigo mede glucana; a equivalência fica para decisão humana separada.
+- Decisão do responsável (2026-12-27): **manter fora**. A glucana de PMC6796448 não é registrada como celulose nem como característica própria. Motivos apresentados: a glucana medida pode incluir glucanos não celulósicos (conhecimento geral, não verificado nas fontes do repositório) e o grupo de celulose ainda não registra o método analítico (revisão R-17). Sem efeito no gate v2: mesmo registrada, seriam 6 cultivares com genótipo de 1 publicação, contra 30 cultivares e 3 publicações exigidas.
 - Tabelas com células mescladas podem desalinhar posições; nesse caso o `check` recusa ou a revisão humana pega.
