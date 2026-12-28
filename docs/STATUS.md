@@ -527,28 +527,41 @@ Sem sprint aberta; só decisões humanas registradas, sem código novo.
 - Glucana × celulose (PMC6796448): **manter fora** (ADR-0020, relatório de curadoria). Inventário e gate v2 inalterados.
 - Revisão humana do registro de hipóteses (`data/hypotheses/registry.jsonl`): H-001, H-003 e H-006 (classe `documentado`) aceitas (`accepted`, revisor `humano`), como confirmação do fato na fonte. H-006 aceita não resolve o conflito de espécie de LAPURPLE. H-002 continua `reviewed-ia`, com nota do resultado negativo parcial da Sprint 10. H-004 e H-005 continuam `proposed`.
 - Verificação: `biogen hypotheses check` válido (6 hipóteses: 3 `accepted`, 1 `reviewed-ia`, 2 `proposed`).
-## Pendências da Sprint 0 (situação após a Sprint 1)
-1. ~~Teste de mutação~~: concluído; gate atingido nos módulos críticos. Endurecer catalog/ingest (abaixo de 80%) no início da Sprint 2.
-2. gitleaks e Semgrep: imagem Docker fixada por digest (autorização B) ou só no CI Linux.
-3. ~~Remote e CI~~: concluído (público, CI aprovado). Pendente: Semgrep/gitleaks no CI Linux, que agora é viável sem Docker local.
-4. Especializar as skills na sprint de uso (skills/INDEX.md).
+## Pendências (revisadas em 2026-12-27)
+Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
 
-5. Licenças: `cc*` com NC/ND conta como `open`, e `public-domain` conta como `other` (docs/data.md). Refinar antes de reutilizar texto completo.
+### Bloqueio do objetivo científico
+1. Gate de treino v2: **0/30** cultivares com genótipo e fenótipo nos dois alvos (biomassa em t/ha/ano e celulose em % seca), 0/3 publicações e nenhuma fonte local de marcadores com licença compatível. As 87 observações verificadas não contam: são t/ha por corte e fibra total. Pela literatura aberta, 2 de 24 artigos deram linhas no escopo; o caminho realista são dados de parceiros (item 2).
 
-6. Sprint 3: conjunto de consultas separado (held-out) com julgamento humano de relevância; sinal de grafo ponderado (IDF por entidade) quando houver relações não textuais; embeddings densos só com autorização.
+### Decisões e ações do responsável
+2. Propostas a parceiros (Sprint 9): preencher os dados do proponente, confirmar cargos e e-mails, revisão jurídica da seção de dados, leitura por especialista e decisão de envio (ordem: Embrapa, UENF, UFRRJ, RIDESA). Importar dado de parceiro exige acordo assinado e nova especificação.
+3. Backup fora desta máquina: `var/audit.key` e a âncora de auditoria em locais diferentes (Sprint 8); `propostas/`, que não entra no backup do projeto.
+4. Ler os termos de uso do Europe PMC (curadoria da Sprint 10).
+5. LAPURPLE: decidir se entra como elegível, dado o conflito de espécie (H-006, aceita como fato).
+6. API de cultivar: decidir se expõe o trecho literal das medidas (spec da interface web, etapa 3).
+7. Hipóteses H-004 (origem do SES208) e H-005 (estudos AMPLICON): continuam `proposed` até alguém conferir as fontes; H-002 aberta com nota.
+8. AgroShield (Sprint 7): descrição de eventos, transporte e autenticação antes de qualquer integração.
 
-7. Sprint 4: curadoria humana de observações fenotípicas (biomassa, fibra, lignina, base seca) com trecho e publicação; revisão das grafias próximas (ex.: RB8677515 × RB867515); mais literatura com códigos de cultivar; NCBI só com termos verificados e sem o e-mail do responsável; Semgrep/gitleaks no CI.
+### Melhorias técnicas (não bloqueiam; precisam de pedido)
+9. Esquema de observação v2 com método analítico controlado (revisão R-17), pré-requisito para registrar celulose com segurança; também deduplicação por ensaio (R-18).
+10. Licenças: `cc*` com NC/ND conta como `open` e `public-domain` como `other` (docs/data.md); refinar antes de reutilizar texto completo.
+11. Revisão científica da Sprint 6 ainda aberta: lista revisada de nomes curtos (allowlist), descritor colado a código (IJ76418APINKSTALK, R-09 parcial), conflito cultivar × táxon (R-08), níveis de evidência por profundidade (R-02), léxico do grafo v2 com novo benchmark (R-31…R-34).
+12. Busca (Sprint 3): conjunto de consultas separado com julgamento humano de relevância; sinal de grafo ponderado por entidade; embeddings densos só com autorização.
+13. Inventário (Sprint 4): revisão das grafias próximas (ex.: RB8677515 × RB867515); NCBI só com termos verificados e sem o e-mail do responsável.
+14. Auditoria: assinatura assimétrica, rotação de chave e backup criptografado (a biblioteca `cryptography` já está no projeto desde a Sprint 11).
+15. Pilha local (Sprint 11): trocar `requireResidentKey` (obsoleta no Keycloak 26.8) ao recriar o realm; banco do Keycloak além de `dev-file` se o uso passar da rede local; confiança na CA interna é manual em cada cliente.
+16. Teste de carga com conexões lentas no CI Linux (Sprint 7).
+17. Especializar as skills genéricas na sprint em que forem usadas (skills/INDEX.md; só `frontend` está especializada).
+18. A opção TLS relaxada da curadoria vale só nesta máquina (variável `SSL_CERT_FILE`, T13); a correção no sistema é do responsável.
 
-8. Sprint 5: o gate só abre com (a) curadoria humana de fenótipos com fonte para ≥ 30 cultivares genotipadas em ≥ 3 publicações e (b) uma fonte local de marcadores com licença compatível. Revisar os limites do protocolo na Sprint 6 (nova versão se mudarem).
+### Concluídos (antes listados como pendentes)
+- ~~Teste de mutação e endurecimento de catalog/ingest~~: gate de 80% nos módulos críticos (Sprint 0) e endurecimento na Sprint 2 (catalog 78,1% com todos os sobreviventes equivalentes; total 95,5%).
+- ~~gitleaks e Semgrep~~: job `security` do CI desde a Sprint 8, imagens por digest.
+- ~~Remote e CI~~: repositório público com CI.
+- ~~Revisão de PMC10949791~~: 40 linhas de biomassa seca confirmadas pelo responsável (Sprint 10); PMC8247395 (40) e PMC6796448 (7) também.
+- ~~Exposição fora do loopback com TLS e OIDC~~: Sprint 11, etapas 4 e 5 (Caddy, Keycloak, passkey).
+- ~~Revisão humana das hipóteses~~: 2026-12-27 (H-001, H-003, H-006 aceitas).
+- ~~Glucana × celulose~~: decidido em 2026-12-27, mantida fora (ADR-0020).
+- ~~Revisar os limites do protocolo do gate~~: gate v2 publicado na Sprint 6.
 
-9. Sprint 6: ~~revisão humana das hipóteses H-001…H-006~~ feita em 2026-12-27 (H-001, H-003, H-006 aceitas; H-002 aberta com nota; H-004 e H-005 propostas até alguém conferir a origem do SES208 e os estudos AMPLICON); lista revisada de nomes curtos; descritor colado a código (IJ76418APINKSTALK, R-09 parcial); conflito cultivar × táxon (R-08); níveis de evidência por profundidade (R-02); léxico do grafo v2 com novo benchmark (R-31…R-34); esquema de observação v2 com contexto de ensaio e método analítico.
-
-10. Sprint 7: descrição do AgroShield pelo responsável (eventos, transporte e autenticação) antes de qualquer integração; exposição fora do loopback exige TLS e OIDC; teste de carga com conexões lentas no CI Linux.
-
-11. Sprint 8: copiar a âncora de auditoria e a chave (`var/audit.key`, em local diferente da âncora) para fora desta máquina; assinatura assimétrica e chave fora da máquina, rotação de chave e backup criptografado ou remoto ficam para quando houver autorização de dependência ou serviço.
-
-12. Sprint 9: o responsável preenche os dados do proponente, confirma cargos e e-mails e decide o envio; revisão jurídica da seção de dados; leitura por especialista. Importar dado de parceiro exige acordo assinado e nova especificação. `propostas/` não entra no backup: copiar à parte.
-
-13. Sprint 10: o responsável revisa os rascunhos de PMC10949791 (`biogen curation review`, em terminal interativo) e decide cada linha; mais artigos com tabela por cultivar genotipada; reavaliar o gate depois da revisão. Termos de uso do Europe PMC ainda não lidos. A opção TLS relaxada vale só nesta máquina.
-
-O roadmap terminou na Sprint 9; a Sprint 10 foi pedida à parte. Próxima tarefa (decisão de 2026-12-23): o responsável preenche os dados do proponente e decide o envio das propostas (ordem: Embrapa, UENF, UFRRJ, RIDESA). A curadoria segue em t/ha, em ritmo baixo.
+Próxima tarefa (decisão de 2026-12-23, mantida): o responsável preenche os dados do proponente e decide o envio das propostas. A curadoria segue em t/ha, em ritmo baixo.
