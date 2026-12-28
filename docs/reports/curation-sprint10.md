@@ -32,7 +32,7 @@ Valor lido de figura não entra: o `check` exige que o número esteja escrito no
 - O ano da colheita é ambíguo no artigo; ficou nulo.
 
 ## Revisão humana (2026-12-22)
-O responsável revisou o rascunho de biomassa com `biogen curation review` (revisor `BB`) e confirmou as 40 linhas; o inventário passou a ter 40 observações verificadas (`trait:biomass`, t/ha, base seca; 20 cultivares × planta e soca). O rascunho de fibra não foi gravado.
+O responsável revisou o rascunho de biomassa com `biogen curation review` (revisor `BB`) e confirmou as 40 linhas; o inventário passou a ter 40 observações verificadas (`trait:biomass`, t/ha, base seca; 20 cultivares × planta e soca). O rascunho de fibra não foi gravado. Na Sprint 12 as 87 medidas gravadas receberam classe do método e tecido pelo arquivo versionado `data/curation/classification-v2.jsonl` (decisões do responsável em 2026-12-28; ADR-0024), sem mudar valor, trecho, hash nem revisor.
 
 `biogen baseline assess` (entradas `8283418002c1…`): decisão **não treinar**. As 40 linhas formam o grupo `trait:biomass (t/ha, dry)`, que não é alvo do protocolo v2 (o alvo é t/ha/ano; converter exigiria dividir pela idade, e a curadoria só aceita números escritos); 0 elegíveis, porque nenhuma das 20 cultivares tem genótipo; 0 com contexto completo, porque o ano é nulo.
 

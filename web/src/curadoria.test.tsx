@@ -23,6 +23,8 @@ const CARD = {
   unit_excerpt: "t/ha",
   context_excerpts: {},
   header_excerpt: null,
+  method_class: "plot-harvest",
+  tissue: "aboveground",
 };
 const DRAFTS = {
   drafts: [
@@ -83,6 +85,12 @@ describe("Curadoria", () => {
     // texto da API é texto (INV-66)
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getAllByText(/Energy cane <img/).length).toBeGreaterThan(0);
+  });
+
+  it("mostra a classe do método e o tecido de cada medida (esquema v2)", async () => {
+    stub({ "GET /v1/session": { body: SESSION }, "GET /v1/curation/drafts": { body: DRAFTS } });
+    open();
+    expect(await screen.findAllByText("Classe do método: plot-harvest · tecido: aboveground")).toHaveLength(2);
   });
 
   it("nenhuma decisão vem marcada; enviar exige todas", async () => {

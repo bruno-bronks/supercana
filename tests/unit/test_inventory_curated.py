@@ -55,6 +55,8 @@ def extra(**kw: object) -> dict[str, object]:
         context_excerpt="ten months, three replicates (sintético)",
         source_sha256=SHA,
         drafted_by="assistant",
+        method_class="nir-prediction",  # esquema v2 (Sprint 12)
+        tissue="stalk",
     )
     base.update(kw)
     return base
@@ -96,8 +98,11 @@ def test_curated_hash_covers_context_but_not_reviewer(inv: Inventory) -> None:
 
 
 def pre_adr20_hash(o: Observation, e: dict[str, object]) -> str:
-    """Fórmula do hash curado antes da ADR-0020 (sem `header_excerpt`), escrita de novo aqui."""
-    old = {k: v for k, v in e.items() if k != "header_excerpt"}
+    """Fórmula do hash curado antes da ADR-0020 (sem `header_excerpt`), escrita de novo aqui.
+
+    Classe do método e tecido (ADR-0024) não existiam e nunca entram no hash (INV-69).
+    """
+    old = {k: v for k, v in e.items() if k not in ("header_excerpt", "method_class", "tissue")}
     text = json.dumps({**asdict(o), **old}, ensure_ascii=False, sort_keys=True,
                       separators=(",", ":"))  # fmt: skip
     return hashlib.sha256(text.encode("utf-8")).hexdigest()

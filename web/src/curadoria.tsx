@@ -119,6 +119,9 @@ function Medida({ card, index, name, value, onChange }: {
       <blockquote>{card.excerpt}</blockquote>
       <p>Trecho da unidade: {card.unit_excerpt}</p>
       {card.header_excerpt && <p>Cabeçalho: {card.header_excerpt}</p>}
+      <p>
+        Classe do método: {card.method_class ?? "—"} · tecido: {card.tissue ?? "—"}
+      </p>
       {ctxEx.map(([k, v]) => (
         <p key={k}>
           Trecho de {k}: {v}

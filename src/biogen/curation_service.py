@@ -51,7 +51,11 @@ def prepare(data: bytes, inv: Inventory, catalog: Catalog, store: RawStore) -> P
     rows = catalog.dump()
     pubs = frozenset(publication_ref(r)[0] for r in rows)
     valid, problems, total = curation.validate(
-        data.decode("utf-8"), publications=set(pubs), traits=traits(), sources=sources(inv, store)
+        data.decode("utf-8"),
+        publications=set(pubs),
+        traits=traits(),
+        sources=sources(inv, store),
+        require_v2=True,
     )
     pending: list[dict[str, Any]] = []
     if not problems:
@@ -118,4 +122,6 @@ def card(row: Mapping[str, Any], title: str | None) -> dict[str, Any]:
         "unit_excerpt": row["unit_excerpt"],
         "context_excerpts": curation.context_excerpts(row),
         "header_excerpt": row.get("header_excerpt"),
+        "method_class": row.get("method_class"),
+        "tissue": row.get("tissue"),
     }

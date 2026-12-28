@@ -520,13 +520,23 @@ Etapa 5 (pilha local com Keycloak e Caddy; 2026-12-26):
 - CI: novo job `stack` (Ubuntu, `compose.linux.yaml`, senha do administrador gerada no job). Commit 9dd14c6, run 52186180449 aprovado nos quatro jobs; o log do `stack` mostra o teste executado (`1 passed`), não pulado, e todos os passos do orquestrador ok, inclusive a remoção do usuário de teste. Foi o primeiro teste do override Linux. Os testes de desempenho, que falharam localmente com a CPU ocupada, passaram no job `gates`.
 - Pendências: a opção `requireResidentKey` do realm é aceita, mas o Keycloak 26.8 a marca como obsoleta (trocar ao recriar o realm); `dev-file` não serve para produção; confiar na CA interna é manual em cada cliente.
 
-Fechamento da Sprint 11 (2026-12-27): critérios da especificação atendidos (telas de consulta, login OIDC com PKCE e sessão no servidor, step-up com passkey por lote, revisão pelo mesmo núcleo do terminal, pilha local por compose sem segredo no Git, testes de componente, contrato, adversariais e ponta a ponta no CI). Ficam abertos: decisão sobre expor o trecho literal na API de cultivar, troca de equireResidentKey, banco do Keycloak para uso além da rede local e confiança manual na CA interna nos clientes.
+Fechamento da Sprint 11 (2026-12-27): critérios da especificação atendidos (telas de consulta, login OIDC com PKCE e sessão no servidor, step-up com passkey por lote, revisão pelo mesmo núcleo do terminal, pilha local por compose sem segredo no Git, testes de componente, contrato, adversariais e ponta a ponta no CI). Ficam abertos: decisão sobre expor o trecho literal na API de cultivar, troca de 
+equireResidentKey, banco do Keycloak para uso além da rede local e confiança manual na CA interna nos clientes.
 
 ### 2026-12-27 — Decisões do responsável: glucana e hipóteses
 Sem sprint aberta; só decisões humanas registradas, sem código novo.
 - Glucana × celulose (PMC6796448): **manter fora** (ADR-0020, relatório de curadoria). Inventário e gate v2 inalterados.
 - Revisão humana do registro de hipóteses (`data/hypotheses/registry.jsonl`): H-001, H-003 e H-006 (classe `documentado`) aceitas (`accepted`, revisor `humano`), como confirmação do fato na fonte. H-006 aceita não resolve o conflito de espécie de LAPURPLE. H-002 continua `reviewed-ia`, com nota do resultado negativo parcial da Sprint 10. H-004 e H-005 continuam `proposed`.
 - Verificação: `biogen hypotheses check` válido (6 hipóteses: 3 `accepted`, 1 `reviewed-ia`, 2 `proposed`).
+### 2026-12-28 — Sprint 12, etapa 1: esquema de observação v2
+Pedido do responsável: esquema de observação v2 (pendência 9, revisão R-17). Spec [specs/observation-schema-v2.md](specs/observation-schema-v2.md), aprovada sem ajustes (vocabulário, gate v3 e classificação dos 87 registros); decisões em ADR-0024. Etapa 2 (gate v3, INV-70) ainda não começou.
+- `inventory.py`: `METHOD_CLASSES` (classe → características), `TISSUES`, colunas `method_class` e `tissue` (migração aditiva), fora do hash de conteúdo; `add_curated` exige as duas, válidas e compatíveis (INV-68); `Inventory.classify` só preenche nulos, casa publicação e texto exato do método, exige revisor `humano` e é atômico (INV-69).
+- `curation.py`: campos opcionais no rascunho e conferidos quando presentes (INV-67); a revisão (terminal e web, via `curation_service.prepare`) exige os dois; cartão do terminal e da web mostram classe e tecido.
+- CLI `biogen curation classify --file`, com evento de auditoria `curation.classified` (entradas, atualizadas, SHA-256 do arquivo).
+- `data/curation/classification-v2.jsonl`: as 3 decisões aprovadas, com o texto do método lido do banco. Aplicado a `var/inventory.sqlite`: 87 linhas atualizadas e 0 na segunda execução; hash, valor, trecho e revisor iguais aos da cópia anterior. Ficaram 40 `model-estimate`, 40 `component-sum` (biomassa, `aboveground`) e 7 `two-stage-acid` (fibra, `stalk`).
+- Testes (TDD): fase vermelha registrada (unitário com falha de importação; contrato com 13 falhas e 1 aprovado). Novos: `tests/unit/test_observation_v2.py`, `tests/contract/test_curation_v2.py`, teste da tela em `web/src/curadoria.test.tsx`. Ajustados: fixtures `ROW` e `extra()` com os campos v2; `test_curated_hash_without_header_is_the_pre_adr20_hash` (a fórmula antiga não tinha os campos v2, então também prova o INV-69); conjunto de campos opcionais em `test_curation.py`.
+- `scripts/check.py --system-certs` (`reports/check-20261228T211846Z.json`): ruff, mypy, bandit, pip-audit e SBOM aprovados; pytest com 1576 aprovados, 2 pulados e 2 falhas de desempenho (`test_api_p95_under_50ms_on_3000_cultivars`, `test_server_p95_under_100ms_with_8_concurrent_clients`), por carga de CPU de outros processos na máquina; o CI decide. `scripts/web_check.py` (`reports/web-check-20261228T211129Z.json`): tudo aprovado, inclusive o e2e.
+
 ## Pendências (revisadas em 2026-12-27)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
 
@@ -543,7 +553,7 @@ Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Spri
 8. AgroShield (Sprint 7): descrição de eventos, transporte e autenticação antes de qualquer integração.
 
 ### Melhorias técnicas (não bloqueiam; precisam de pedido)
-9. Esquema de observação v2 com método analítico controlado (revisão R-17), pré-requisito para registrar celulose com segurança; também deduplicação por ensaio (R-18).
+9. Esquema de observação v2 (R-17): etapa 1 (campos, revisão e classificação) feita na Sprint 12; falta a etapa 2, gate v3 com deduplicação por ensaio (R-18).
 10. Licenças: `cc*` com NC/ND conta como `open` e `public-domain` como `other` (docs/data.md); refinar antes de reutilizar texto completo.
 11. Revisão científica da Sprint 6 ainda aberta: lista revisada de nomes curtos (allowlist), descritor colado a código (IJ76418APINKSTALK, R-09 parcial), conflito cultivar × táxon (R-08), níveis de evidência por profundidade (R-02), léxico do grafo v2 com novo benchmark (R-31…R-34).
 12. Busca (Sprint 3): conjunto de consultas separado com julgamento humano de relevância; sinal de grafo ponderado por entidade; embeddings densos só com autorização.

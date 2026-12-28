@@ -50,6 +50,7 @@ ROW: dict[str, Any] = {
     "context_excerpt": "rainfed at Campos, harvested in 2019 at 12 months, plant cane, "
     "with four replicates (trial E1)",
     "source_sha256": SHA, "drafted_by": "assistant",
+    "method_class": "plot-harvest", "tissue": "aboveground",  # esquema v2 (Sprint 12)
 }  # fmt: skip
 
 

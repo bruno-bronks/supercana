@@ -43,6 +43,7 @@ BIOGEN_INGEST_NETWORK_ENABLED=true uv run biogen curation fetch --doi <DOI>   # 
 uv run biogen curation text --doi <DOI> --out texto.txt   # texto normalizado para leitura
 uv run biogen curation check rascunho.jsonl   # confere trechos, valores e cultivares na fonte guardada
 uv run biogen curation review rascunho.jsonl --reviewer <ID>   # confirmação humana, só em terminal interativo
+uv run biogen curation classify --file data/curation/classification-v2.jsonl   # classe do método e tecido das medidas antigas (só preenche nulos)
 uv run python scripts/graphify_validate.py   # Graphify × oráculo ast (precisão/recall)
 uv run python scripts/check.py         # gates: lint, tipos, testes, cobertura, bandit, pip-audit, SBOM
 uv run python scripts/graphify_code.py # grafo de código local (ADR-0006)

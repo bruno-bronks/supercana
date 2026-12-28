@@ -3,7 +3,7 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0023 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0024 em docs/adr/
 - [Pilha local](deploy-local.md) — Keycloak, Caddy e servidor para a interface web na rede local
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
@@ -31,6 +31,7 @@
 - [Proposta a parceiros e verificador de dados (Sprint 9)](specs/partner-proposal.md)
 - [Curadoria de fenótipos publicados (Sprint 10)](specs/published-phenotype-curation.md); registro: [reports/curation-sprint10.md](reports/curation-sprint10.md)
 - [Interface web: consulta e revisão no navegador (Sprint 11)](specs/web-interface.md)
+- [Esquema de observação v2: classe do método e tecido (Sprint 12)](specs/observation-schema-v2.md); decisões: [ADR-0024](adr/0024-esquema-observacao-v2.md)
 - [contrato de exportação v1](contracts/export-v1.schema.json)
 - [operations](operations.md)
 - [roadmap](roadmap.md)

@@ -32,6 +32,37 @@ UNITS: dict[str, frozenset[str]] = {
 }
 BASES = frozenset({"dry", "fresh"})
 MAX_TEXT = 2000
+# Esquema de observação v2 (Sprint 12; ADR-0024; INV-67, INV-68): classe do método analítico
+# e tecido medido. Vocabulário v1 aprovado pelo responsável em 2026-12-28.
+_BIOMASS = frozenset({"trait:biomass"})
+_COMPOSITION = frozenset({"trait:fiber", "trait:cellulose", "trait:hemicellulose", "trait:lignin"})
+METHOD_CLASSES: dict[str, frozenset[str]] = {
+    "plot-harvest": _BIOMASS,
+    "component-sum": _BIOMASS,
+    "model-estimate": _BIOMASS,
+    "two-stage-acid": _COMPOSITION,
+    "detergent": _COMPOSITION,
+    "nir-prediction": _COMPOSITION,
+    "other": _BIOMASS | _COMPOSITION,
+}
+TISSUES = frozenset({"aboveground", "stalk", "leaf", "other"})
+CLASSIFICATION_FIELDS = ("method_class", "tissue")
+HUMAN_REVIEWER = "humano"
+
+
+def classification_problems(
+    trait: str, method_class: object, tissue: object
+) -> list[tuple[str, str]]:
+    """Problemas de classe do método e tecido já preenchidos (INV-67)."""
+    out = []
+    if not isinstance(method_class, str) or method_class not in METHOD_CLASSES:
+        out.append(("method_class", "opção inválida"))
+    elif trait not in METHOD_CLASSES[method_class]:
+        out.append(("method_class", f"não vale para {trait}"))
+    if not isinstance(tissue, str) or tissue not in TISSUES:
+        out.append(("tissue", "opção inválida"))
+    return out
+
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS harvest (
@@ -73,6 +104,8 @@ CURATION_COLUMNS = (
     ("header_excerpt", "TEXT"),  # ADR-0020: cabeçalho de tabela transposta; opcional
     ("source_sha256", "TEXT"),
     ("drafted_by", "TEXT"),
+    ("method_class", "TEXT"),  # ADR-0024: fora do hash de conteúdo
+    ("tissue", "TEXT"),
 )
 REVIEW_COLUMNS = (("reviewer", "TEXT"), ("reviewed_at", "TEXT"))
 CURATION_FIELDS = tuple(name for name, _ in CURATION_COLUMNS)
@@ -146,12 +179,29 @@ def _now() -> str:
 # Campos de curadoria criados depois da primeira gravação: entram no hash só quando
 # preenchidos, para que observações já gravadas mantenham o hash (INV-61).
 _HASH_IF_SET = frozenset({"header_excerpt"})
+# Classificação descreve a medida, não a muda: nunca entra no hash (INV-69, ADR-0024).
+_NOT_HASHED = frozenset(CLASSIFICATION_FIELDS)
 
 
 def curated_sha(o: Observation, extra: Mapping[str, object]) -> str:
     """Hash de conteúdo da observação curada: campos v1 + curadoria, sem revisor nem data."""
-    kept = {f: extra[f] for f in CURATION_FIELDS if f not in _HASH_IF_SET or extra[f] is not None}
+    kept = {
+        f: extra[f]
+        for f in CURATION_FIELDS
+        if f not in _NOT_HASHED and (f not in _HASH_IF_SET or extra[f] is not None)
+    }
     return _sha(_canonical({**asdict(o), **kept}))
+
+
+@dataclass(frozen=True, slots=True)
+class Classification:
+    """Decisão humana que classifica medidas gravadas antes da v2 (INV-69)."""
+
+    publication: str
+    method: str  # texto exato do campo `method` gravado
+    method_class: str
+    tissue: str
+    reviewer: str
 
 
 def _check(o: Observation, publications: set[str], traits: set[str]) -> str:
@@ -375,6 +425,13 @@ class Inventory:
                 raise InventoryError(f"linha {n}: {exc}") from None
             if set(extra) != set(CURATION_FIELDS):
                 raise InventoryError(f"linha {n}: campos de curadoria incompletos")
+            for name in CLASSIFICATION_FIELDS:  # INV-68: v1 não se grava mais
+                if extra[name] is None:
+                    raise InventoryError(f"linha {n}: {name}: ausente (esquema v2)")
+            for name, problem in classification_problems(
+                o.trait, extra["method_class"], extra["tissue"]
+            ):
+                raise InventoryError(f"linha {n}: {name}: {problem}")
             data = {**asdict(o), **{f: extra[f] for f in CURATION_FIELDS}}
             rows.append(
                 (
@@ -392,6 +449,41 @@ class Inventory:
             for row in rows:
                 inserted += self.conn.execute(_INSERT_CURATED, row).rowcount
         return inserted
+
+    def classify(self, entries: Iterable[Classification]) -> int:
+        """Preenche classe e tecido só onde são nulos (INV-69); lote atômico.
+
+        Casa por publicação e texto exato do método. Recusa revisor não humano, valor fora do
+        vocabulário, classe incompatível com a característica e entrada que não casa nada.
+        Valor, trecho, hash e revisor da medida não mudam. Devolve quantas linhas mudaram.
+        """
+        checked = []
+        for n, e in enumerate(entries, 1):
+            if e.reviewer != HUMAN_REVIEWER:
+                raise InventoryError(f"entrada {n}: exige revisor humano")
+            matched = [
+                str(r[0])
+                for r in self.conn.execute(
+                    "SELECT DISTINCT trait FROM observation WHERE publication = ? AND method = ?",
+                    (e.publication, e.method),
+                )
+            ]
+            if not matched:
+                raise InventoryError(f"entrada {n}: nenhum registro com essa publicação e método")
+            for trait in sorted(matched):
+                for name, problem in classification_problems(trait, e.method_class, e.tissue):
+                    raise InventoryError(f"entrada {n}: {name}: {problem}")
+            checked.append(e)
+        updated = 0
+        with self.conn:
+            for e in checked:
+                updated += self.conn.execute(
+                    "UPDATE observation SET method_class = COALESCE(method_class, ?), "
+                    "tissue = COALESCE(tissue, ?) WHERE publication = ? AND method = ? "
+                    "AND (method_class IS NULL OR tissue IS NULL)",
+                    (e.method_class, e.tissue, e.publication, e.method),
+                ).rowcount
+        return updated
 
     def content_hashes(self) -> set[str]:
         return {str(r[0]) for r in self.conn.execute("SELECT content_sha256 FROM observation")}

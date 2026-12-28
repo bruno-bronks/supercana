@@ -252,6 +252,8 @@ export type Card = {
   unit_excerpt: string;
   context_excerpts: Record<string, string>;
   header_excerpt: string | null;
+  method_class: string | null; // esquema v2 (ADR-0024)
+  tissue: string | null;
 };
 export type Draft =
   | { name: string; status: "valid"; draft_sha256: string; rows: number; already_recorded: number; pending: Card[] }

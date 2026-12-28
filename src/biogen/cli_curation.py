@@ -1,12 +1,16 @@
-"""CLI `biogen curation search|fetch|text|check|review` (Sprint 10; ADR-0019).
+"""CLI `biogen curation search|fetch|text|check|review|classify` (Sprint 10; ADR-0019).
 
 `search` e `fetch` usam rede (Europe PMC e OpenAlex) e exigem
 BIOGEN_INGEST_NETWORK_ENABLED=true. `text`, `check` e `review` não usam rede. `review` só
 roda em terminal interativo: a confirmação é humana (INV-56, T39). Os cartões e a pergunta
-vão para stderr; stdout continua só com JSON.
+vão para stderr; stdout continua só com JSON. `classify` aplica o arquivo versionado de
+decisões humanas de classe do método e tecido às medidas anteriores à v2 (Sprint 12; INV-69).
 """
 
 import argparse
+import hashlib
+import json
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -27,7 +31,7 @@ from biogen.ingest.http import (
 )
 from biogen.ingest.openalex import API_HOST as OPENALEX_HOST
 from biogen.ingest.raw_store import RawStore, RawStoreError
-from biogen.inventory import Inventory, InventoryError
+from biogen.inventory import Classification, Inventory, InventoryError
 from biogen.kg_build import publication_ref
 from biogen.policy import PolicyViolation
 
@@ -57,6 +61,49 @@ def add_parser(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> No
     rv = csub.add_parser("review", help="confirmação humana linha a linha (terminal interativo)")
     rv.add_argument("file")
     rv.add_argument("--reviewer", required=True)
+    cl = csub.add_parser("classify", help="aplica decisões humanas de classe e tecido (v2)")
+    cl.add_argument("--file", required=True)
+
+
+CLASSIFY_FIELDS = frozenset(
+    {"publication", "method", "method_class", "tissue", "reviewer", "decided"}
+)
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _decisions(text: str) -> list[Classification]:
+    """JSONL de decisões → entradas; vocabulário e casamento são conferidos pelo inventário."""
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if not isinstance(row, dict) or set(row) != CLASSIFY_FIELDS:
+            names = ", ".join(sorted(CLASSIFY_FIELDS))
+            raise InventoryError(f"entrada {n}: campos devem ser exatamente {names}")
+        if not all(isinstance(v, str) for v in row.values()):
+            raise InventoryError(f"entrada {n}: valores devem ser texto")
+        if not _DATE.match(row.pop("decided")):
+            raise InventoryError(f"entrada {n}: decided deve ser AAAA-MM-DD")
+        out.append(Classification(**row))
+    if not out:
+        raise InventoryError("arquivo de decisões vazio")
+    return out
+
+
+def _classify(args: argparse.Namespace, inv: Inventory, emit: Emit, audit: AuditLog) -> int:
+    data = Path(args.file).read_bytes()
+    try:
+        entries = _decisions(data.decode("utf-8"))
+        updated = inv.classify(entries)
+    except (InventoryError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        emit({"status": "error", "error": str(exc)})
+        return EXIT_FAIL
+    summary = {"entries": len(entries), "updated": updated}
+    sha = hashlib.sha256(data).hexdigest()
+    audit.append(f"classify-{sha[:12]}", "curation.classified", {**summary, "file_sha256": sha})
+    emit({"status": "completed", **summary})
+    return EXIT_OK
 
 
 def _page_size(value: str) -> int:
@@ -180,6 +227,9 @@ def _offline(
         if args.curation_cmd == "review":
             with open_audit(settings) as audit:
                 return _review(args, (inv, catalog, store), emit, audit)
+        if args.curation_cmd == "classify":
+            with open_audit(settings) as audit:
+                return _classify(args, inv, emit, audit)
         pubs = {publication_ref(r)[0] for r in catalog.dump()}
         text = Path(args.file).read_bytes().decode("utf-8")
         out = curation.check(

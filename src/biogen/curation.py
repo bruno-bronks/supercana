@@ -16,7 +16,14 @@ from typing import Any
 
 from biogen import jats
 from biogen.cultivar import CultivarClass, classify, cultivar_key
-from biogen.inventory import CURATION_FIELDS, MAX_TEXT, UNITS, Observation
+from biogen.inventory import (
+    CLASSIFICATION_FIELDS,
+    CURATION_FIELDS,
+    MAX_TEXT,
+    UNITS,
+    Observation,
+    classification_problems,
+)
 from biogen.jsonl import lines as jsonl_lines
 
 OBSERVATION_FIELDS = (
@@ -39,7 +46,9 @@ SCOPE = frozenset(
 DRAFTERS = frozenset({"assistant", "human"})
 IRRIGATION = frozenset({"yes", "no", "partial"})
 EXCERPTS = ("excerpt", "unit_excerpt", "context_excerpt", "header_excerpt")
-OPTIONAL_DRAFT_FIELDS = frozenset({"header_excerpt"})  # ausente = null (ADR-0020)
+# Ausente = null: cabeçalho (ADR-0020); classe e tecido, que a revisão exige (ADR-0024).
+OPTIONAL_DRAFT_FIELDS = frozenset({"header_excerpt", *CLASSIFICATION_FIELDS})
+V2_REQUIRED = "campo exigido na revisão (esquema v2)"
 CELL = " | "
 MAX_HEADER_GAP = 50  # linhas entre o cabeçalho e a linha do valor (INV-61)
 COLUMN_MISMATCH = "coluna da cultivar não confere"
@@ -167,6 +176,14 @@ def _choice_problems(
         out.append(("drafted_by", "opção inválida"))
     if not _SHA.match(row["source_sha256"]):
         out.append(("source_sha256", "SHA-256 inválido"))
+    if row["method_class"] is not None or row["tissue"] is not None:  # INV-67
+        out += [
+            (name, problem)
+            for name, problem in classification_problems(
+                row["trait"], row["method_class"], row["tissue"]
+            )
+            if row[name] is not None
+        ]
     return out
 
 
@@ -310,8 +327,12 @@ def validate(
     publications: set[str],
     traits: set[str],
     sources: Mapping[str, Source],
+    require_v2: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
-    """(linhas válidas, problemas, total de linhas)."""
+    """(linhas válidas, problemas, total de linhas).
+
+    `check` aceita rascunho v1; a revisão passa `require_v2` e exige classe e tecido (INV-68).
+    """
     parsed = _parse(text)
     problems: list[dict[str, Any]] = []
     valid: list[dict[str, Any]] = []
@@ -325,6 +346,8 @@ def validate(
             report(line, "", row)
             continue
         bad = _field_problems(row, publications, traits) or _source_problems(row, sources)
+        if require_v2:
+            bad += [(name, V2_REQUIRED) for name in CLASSIFICATION_FIELDS if row[name] is None]
         for field, problem in bad:
             report(line, field, problem)
         if bad:
@@ -387,6 +410,11 @@ def _card(n: int, total: int, row: Mapping[str, Any], title: str | None) -> str:
             f"Trecho da unidade: {row['unit_excerpt']}",
             "Trecho(s) do contexto: " + (" … ".join(context_excerpts(row)) or "—"),
             *([f"Trecho do cabeçalho: {h}"] if (h := row.get("header_excerpt")) else []),
+            *(
+                [f"Classe do método: {row['method_class']} · tecido: {row['tissue']}"]
+                if row.get("method_class") or row.get("tissue")
+                else []
+            ),
         ]
     )
 

@@ -21,7 +21,7 @@ Decisões do responsável (2026-12-21):
 3. `biogen curation text --doi D --out F` (sem rede): grava o texto normalizado para leitura.
 4. O assistente escreve o rascunho JSONL (`var/curation/drafts/`), uma medida por linha.
 5. `biogen curation check F` (sem rede): relata problemas por linha; não grava nada.
-6. `biogen curation review F --reviewer NOME` (sem rede): só em terminal interativo. Mostra cada linha aprovada pelo `check` com publicação, trecho e localização; o responsável responde `s` (confirma), `n` (rejeita), `p` (pula) ou `q` (encerra). As confirmadas entram no inventário num único lote, com revisor e data. Linha já registrada é informada e não repetida.
+6. `biogen curation review F --reviewer NOME` (sem rede): só em terminal interativo. Mostra cada linha aprovada pelo `check` com publicação, trecho e localização; o responsável responde `s` (confirma), `n` (rejeita), `p` (pula) ou `q` (encerra). As confirmadas entram no inventário num único lote, com revisor e data. Linha já registrada é informada e não repetida. Desde a Sprint 12 a revisão exige `method_class` e `tissue` em cada linha; o `check` ainda aceita rascunho v1 ([observation-schema-v2.md](observation-schema-v2.md)).
 
 ## Rascunho (JSONL, uma medida por linha)
 | Campo | Regra |
