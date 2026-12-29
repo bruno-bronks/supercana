@@ -20,6 +20,7 @@
 - [relatório de compatibilidade e lacunas (Sprint 4, histórico)](reports/inventory-sprint4.md)
 - [relatório de compatibilidade e lacunas (Sprint 6, classificador revisado)](reports/inventory-sprint6.md)
 - [gate de baseline pré-registrado (Sprint 5)](specs/baseline-gate.md)
+- [Gate v4: alvos substitutos, fibra e TCH (decisões tomadas em 2026-12-29; implementação não iniciada)](specs/baseline-gate-v4.md)
 - [decisão de baseline (Sprint 5, protocolo v1, histórico)](reports/baseline-decision-sprint5.md)
 - [decisão de baseline (protocolo v2, Sprint 6, histórico)](reports/baseline-decision-v2.md)
 - [decisão de baseline (protocolo v3, Sprint 12, vigente)](reports/baseline-decision-v3.md)
