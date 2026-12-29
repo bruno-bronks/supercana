@@ -41,6 +41,13 @@ CONTEXT = {"cycle": "planta", "age_months": 12, "irrigation": "não", "site": "s
            "year": 2020, "replicates": 4, "trial": "t"}  # fmt: skip
 
 
+def classification(trait: str) -> dict[str, str]:
+    """Classe medida e tecido do alvo primário (gate v3); ensaio próprio de cada publicação."""
+    if trait == "trait:biomass":
+        return {"tissue": "aboveground", "method_class": "plot-harvest"}
+    return {"tissue": "stalk", "method_class": "two-stage-acid"}
+
+
 def ob(
     key: str,
     pub: str,
@@ -51,8 +58,9 @@ def ob(
 ) -> dict[str, Any]:
     trait, unit, basis = group
     base = {"cultivar_key": key, "trait": trait, "unit": unit, "basis": basis,
-            "publication": pub, "value": 1.0, "verified": verified}  # fmt: skip
-    return {**base, **(CONTEXT if context else {})}
+            "publication": pub, "value": 1.0, "verified": verified,
+            **classification(trait)}  # fmt: skip
+    return {**base, **({**CONTEXT, "trial": f"t-{pub}"} if context else {})}
 
 
 def spread(n: int, pubs: int, group: tuple[str, str, str] = BIO) -> list[dict[str, Any]]:
@@ -62,6 +70,13 @@ def spread(n: int, pubs: int, group: tuple[str, str, str] = BIO) -> list[dict[st
 
 def keys(n: int) -> set[str]:
     return {f"C{i:03d}" for i in range(n)}
+
+
+def reason(group: str) -> str:
+    return (
+        f"{group}: 0/30 cultivares com genótipo e fenótipo; 0/3 fontes independentes; "
+        "0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio"
+    )
 
 
 def bio(rec: dict[str, Any]) -> dict[str, Any]:
@@ -74,16 +89,20 @@ def test_empty_inventory_means_do_not_train_with_numeric_reasons() -> None:
         "train": False,
         "outcome": NO_TRAIN,
         "reasons": [
-            "trait:biomass (t/ha/yr, dry): 0/30 cultivares com genótipo e fenótipo; "
-            "0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio",
-            "trait:cellulose (%, dry): 0/30 cultivares com genótipo e fenótipo; "
-            "0/3 publicações; 0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio",
+            reason("trait:biomass (t/ha/yr, dry, aboveground, plot-harvest)"),
+            reason("trait:biomass (t/ha/yr, dry, aboveground, component-sum)"),
+            reason("trait:cellulose (%, dry, stalk, two-stage-acid)"),
+            reason("trait:cellulose (%, dry, stalk, detergent)"),
+            reason("trait:cellulose (%, dry, stalk, nir-prediction)"),
             NO_MARKERS,
             NO_CONTEXT,
         ],
     }
     assert [(g["trait"], g["primary"], g["passes"]) for g in rec["groups"]] == [
         ("trait:biomass", True, False),
+        ("trait:biomass", True, False),
+        ("trait:cellulose", True, False),
+        ("trait:cellulose", True, False),
         ("trait:cellulose", True, False),
     ]
     assert rec["inputs"] == {
@@ -104,19 +123,23 @@ def test_sufficient_data_opens_the_gate() -> None:
         "trait": "trait:biomass",
         "unit": "t/ha/yr",
         "basis": "dry",
+        "tissue": "aboveground",
+        "method_class": "plot-harvest",
         "primary": True,
         "cultivars_with_phenotype": 30,
         "eligible_cultivars": 30,
         "publications": 3,
+        "sources": 3,
         "folds": 3,
         "cultivars_with_markers": 30,
         "cultivars_with_context": 30,
         "checks": {
             "cultivars": True,
-            "publications": True,
+            "sources": True,
             "folds": True,
             "markers": True,
             "context": True,
+            "method": True,
         },
         "passes": True,
     }
@@ -127,7 +150,7 @@ def test_sufficient_data_opens_the_gate() -> None:
     ("n", "pubs", "markers", "failed"),
     [
         (29, 3, 30, ["cultivars", "markers", "context"]),  # marcadas e contexto ⊆ elegíveis
-        (30, 2, 30, ["publications"]),
+        (30, 2, 30, ["sources"]),
         (30, 3, 29, ["markers"]),
     ],
 )
@@ -187,6 +210,9 @@ def test_groups_are_primary_first_then_sorted() -> None:
     rec = assess(report(1), obs)
     assert [g["trait"] for g in rec["groups"]] == [
         "trait:biomass",
+        "trait:biomass",
+        "trait:cellulose",
+        "trait:cellulose",
         "trait:cellulose",
         "trait:fiber",
         "trait:lignin",
@@ -223,10 +249,11 @@ def test_fingerprint_ignores_order_and_tracks_content() -> None:
 
 def test_markdown_states_decision_reasons_and_tables() -> None:
     md = render_markdown(assess(report(2, assemblies=1), []))
-    assert md.startswith("# Decisão de baseline preditivo (protocolo v2)\n")
+    assert md.startswith("# Decisão de baseline preditivo (protocolo v3)\n")
     assert "**não treinar** (treinar: não)." in md
     assert f"- {NO_MARKERS}" in md
-    assert "| trait:biomass (t/ha/yr, dry) | sim | 0 | 0 | 0 | 0 | 0 | 0 | não |" in md
+    row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | sim | 0 | 0 | 0 | 0 |"
+    assert row + " 0 | 0 | 0 | não |" in md
     assert "| C000 | 1 | não | 0 |" in md
     assert md.endswith("\n")
     open_md = render_markdown(assess(report(30), spread(30, 3), keys(30)))

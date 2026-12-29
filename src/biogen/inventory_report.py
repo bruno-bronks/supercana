@@ -39,11 +39,11 @@ NO_TRAIN = (
 )
 CAN_TRAIN = (
     "há pares comparáveis, mas isso não autoriza treino: o critério de ≥ 1 par é da "
-    "Sprint 6 e foi substituído pelo gate v2"
+    "Sprint 6 e foi substituído pelo gate v2 (hoje v3)"
 )
 GATE_V2_NOTE = (
-    "Decisão vinculante de treino: gate v2 (`biogen baseline assess`, "
-    "docs/reports/baseline-decision-v2.md, docs/specs/baseline-gate.md). "
+    "Decisão vinculante de treino: gate v3 (`biogen baseline assess`, "
+    "docs/reports/baseline-decision-v3.md, docs/specs/baseline-gate.md). "
     "Este inventário não autoriza treino."
 )
 CAVEATS = (

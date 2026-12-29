@@ -34,7 +34,11 @@ def _flat(d: dict[str, Any]) -> dict[str, Any]:
         "publication": d["publication"],
         "value": 1.0,
         "verified": d["verified"],
-        **(CONTEXT if d["context"] else {}),
+        "tissue": "aboveground" if trait == "trait:biomass" else "stalk",
+        "method_class": "plot-harvest" if trait == "trait:biomass" else "two-stage-acid",
+        # ensaio próprio de cada publicação: a ligação entre publicações por ensaio comum
+        # (gate v3, R-18) tem propriedades próprias em tests/unit/test_baseline_gate_v3.py
+        **({**CONTEXT, "trial": f"t-{d['publication']}"} if d["context"] else {}),
     }
 
 
@@ -72,10 +76,11 @@ def _group(o: dict[str, Any]) -> tuple[str, str, str]:
 def test_more_evidence_never_closes_an_open_gate(
     obs: list[dict[str, Any]], extra: list[dict[str, Any]], markers: set[str], more: set[str]
 ) -> None:
-    """INV-35 (v2): marcadores novos e cultivares novas no grupo nunca fecham o gate.
+    """INV-35 (v3): marcadores novos e cultivares novas no grupo nunca fecham o gate.
 
     Nova observação de cultivar já presente pode revelar que ela não é exclusiva de uma
-    publicação e fechar uma dobra: isso é correto e fica fora da monotonia.
+    fonte e fechar uma dobra; nova observação que revele ensaio comum a duas publicações
+    junta as duas numa fonte (INV-70). As duas coisas são corretas e ficam fora da monotonia.
     """
     present = {(_group(o), o["cultivar_key"]) for o in obs if o["verified"]}
     new = [o for o in extra if o["verified"] and (_group(o), o["cultivar_key"]) not in present]
@@ -116,7 +121,8 @@ def test_dry_and_fresh_are_never_pooled(obs: list[dict[str, Any]], markers: set[
             o["cultivar_key"]
             for o in obs
             if o["verified"]
-            and (o["trait"], o["unit"], o["basis"]) == (g["trait"], g["unit"], g["basis"])
+            and (o["trait"], o["unit"], o["basis"], o["tissue"], o["method_class"])
+            == (g["trait"], g["unit"], g["basis"], g["tissue"], g["method_class"])
         }
         assert g["cultivars_with_phenotype"] == len(expected)
 

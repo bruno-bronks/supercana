@@ -77,12 +77,13 @@ const routes: Record<string, Reply> = {
     body: {
       snapshot_id: SNAP,
       data: {
-        protocol: { version: "2", min_cultivars: 30, min_publications: 3 },
+        protocol: { version: "3", min_cultivars: 30, min_sources: 3 },
         input_sha256: "892a6c5ca10f0000",
         groups: [
-          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", primary: true, cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
+          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", tissue: "aboveground", method_class: "plot-harvest", primary: true, cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
+          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", tissue: "aboveground", method_class: "component-sum", primary: true, cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
         ],
-        decision: { train: false, outcome: "não treinar", reasons: ["trait:biomass (t/ha/yr, dry): 0/30 cultivares"] },
+        decision: { train: false, outcome: "não treinar", reasons: ["trait:biomass (t/ha/yr, dry, aboveground, plot-harvest): 0/30 cultivares"] },
       },
     },
   },
@@ -251,7 +252,8 @@ describe("gate", () => {
   it("decisão, razões, grupos e lacunas vêm da API", async () => {
     open("#/gate");
     expect(await screen.findByText("não treinar")).toBeTruthy();
-    expect(screen.getByText("trait:biomass (t/ha/yr, dry): 0/30 cultivares")).toBeTruthy();
+    expect(screen.getByText("trait:biomass (t/ha/yr, dry, aboveground, plot-harvest): 0/30 cultivares")).toBeTruthy();
+    expect(screen.getByText("trait:biomass (t/ha/yr, dry, aboveground, component-sum)")).toBeTruthy();
     expect(await screen.findByText("Cultivares com genótipo e sem fenótipo: 2")).toBeTruthy();
     expect(screen.getByText("Entradas: 892a6c5ca10f…")).toBeTruthy();
   });

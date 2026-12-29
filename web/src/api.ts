@@ -92,10 +92,13 @@ export type GateGroup = {
   trait: string;
   unit: string;
   basis: string;
+  tissue: string; // gate v3 (ADR-0024)
+  method_class: string;
   primary: boolean;
   cultivars_with_phenotype: number;
   eligible_cultivars: number;
   publications: number;
+  sources: number;
   folds: number;
   cultivars_with_markers: number;
   cultivars_with_context: number;
@@ -103,7 +106,7 @@ export type GateGroup = {
 };
 export type Baseline = {
   input_sha256: string;
-  protocol: { version: string; min_cultivars: number; min_publications: number };
+  protocol: { version: string; min_cultivars: number; min_sources: number };
   groups: GateGroup[];
   decision: { train: boolean; outcome: string; reasons: string[] };
 };

@@ -58,8 +58,8 @@ def test_hash_ignores_classification(cls: str, tissue: str) -> None:
 @pytest.mark.parametrize(
     ("kw", "problem"),
     [
-        ({"method_class": None}, "method_class"),
-        ({"tissue": None}, "tissue"),
+        ({"method_class": None}, r"method_class: ausente \(esquema v2\)"),
+        ({"tissue": None}, r"tissue: ausente \(esquema v2\)"),
         ({"method_class": "colorimetria"}, "method_class"),
         ({"tissue": "raiz"}, "tissue"),
         ({"method_class": "plot-harvest"}, "não vale para"),  # classe de biomassa em fibra
@@ -145,6 +145,16 @@ def test_classify_never_overwrites(tmp_path: Path) -> None:
         inv.classify([entry()])
         assert inv.classify([entry(method_class="detergent")]) == 0
         assert {r["method_class"] for r in inv.observations()} == {"nir-prediction"}
+
+
+def test_classify_fills_the_missing_field_and_keeps_the_other(tmp_path: Path) -> None:
+    path = _legacy(tmp_path)
+    with closing(sqlite3.connect(path)) as con, con:
+        con.execute("UPDATE observation SET method_class = 'detergent'")
+    with Inventory(path, clock=lambda: NOW) as inv:
+        assert inv.classify([entry()]) == 2
+        rows = {(r["method_class"], r["tissue"]) for r in inv.observations()}
+    assert rows == {("detergent", "stalk")}
 
 
 @pytest.mark.parametrize(

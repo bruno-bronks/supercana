@@ -9,7 +9,7 @@ import pytest
 
 from biogen.baseline_gate import assess
 from biogen.ingest.ena import parse_records
-from biogen.inventory import Inventory, Observation
+from biogen.inventory import Classification, Inventory, Observation
 from biogen.inventory_report import build_report
 
 PUB = "pub:doi:10.1/a"
@@ -24,6 +24,13 @@ def path(tmp_path: Path) -> Path:
 def obs(cultivar: str, value: float, basis: str = "dry", pub: str = PUB) -> Observation:
     return Observation(cultivar, "trait:biomass", value, "t/ha/yr", basis, "e", "m", pub,
                        "Tab. 1", f"{cultivar} {value}")  # fmt: skip
+
+
+def measured(inv: Inventory, pubs: set[str]) -> None:
+    """Classe medida e tecido do alvo (gate v3), para o ataque valer contra grupo que passa."""
+    inv.classify(
+        [Classification(p, "m", "plot-harvest", "aboveground", "humano") for p in sorted(pubs)]
+    )
 
 
 def genotype(inv: Inventory, cultivars: list[str]) -> None:
@@ -56,10 +63,12 @@ def test_one_source_repeated_cannot_fake_independence(path: Path) -> None:
     with Inventory(path) as inv:
         genotype(inv, names)
         inv.add_observations(batch, pubs, TRAITS)
+        measured(inv, pubs)
         rec = assess(build_report(inv, []), inv.observations())
     bio = rec["groups"][0]
-    assert (bio["cultivars_with_phenotype"], bio["publications"], bio["folds"]) == (60, 1, 1)
-    assert (bio["eligible_cultivars"], bio["checks"]["publications"]) == (60, False)
+    assert (bio["method_class"], bio["primary"]) == ("plot-harvest", True)
+    assert (bio["cultivars_with_phenotype"], bio["sources"], bio["folds"]) == (60, 1, 1)
+    assert (bio["eligible_cultivars"], bio["checks"]["sources"]) == (60, False)
     assert rec["decision"]["train"] is False
 
 
@@ -68,8 +77,10 @@ def test_fresh_mass_cannot_fill_the_dry_target(path: Path) -> None:
     batch = [obs(f"SP{800000 + i}", 80.0, "fresh", f"pub:doi:10.1/{i % 3}") for i in range(45)]
     with Inventory(path) as inv:
         inv.add_observations(batch, pubs, TRAITS)
+        measured(inv, pubs)
         rec = assess(build_report(inv, []), inv.observations())
-    dry, fresh = rec["groups"][0], rec["groups"][2]
+    dry = rec["groups"][0]
+    (fresh,) = [g for g in rec["groups"] if g["basis"] == "fresh"]
     assert (dry["basis"], dry["cultivars_with_phenotype"]) == ("dry", 0)
     assert (fresh["basis"], fresh["cultivars_with_phenotype"], fresh["primary"]) == (
         "fresh",

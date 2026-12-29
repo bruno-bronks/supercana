@@ -14,7 +14,20 @@ Roadmap: "baseline preditivo somente se dados suficientes; aceite: validação i
 - `observations`: `Inventory.observations()`; só as com `verified = true` contam.
 - `markers`: chaves de cultivar com matriz de marcadores local e versionada. **Hoje nenhuma fonte de marcadores está implementada**: o valor é sempre vazio. Metadado ENA indica que existe sequência, não que exista genótipo chamado; chamar variantes em cana poliploide exige baixar leituras e um pipeline revisado (fora do escopo e do orçamento local).
 
-## Protocolo vigente: versão 2 (Sprint 6, pré-registrada antes de haver dado elegível)
+## Protocolo vigente: versão 3 (Sprint 12; ADR-0024)
+Motivo: esquema de observação v2 ([observation-schema-v2.md](observation-schema-v2.md)), que aplica as regras R-17 e R-18 deixadas pendentes na v2. Aprovado pelo responsável em 2026-12-28. Limites numéricos inalterados. A decisão segue **não treinar** ([reports/baseline-decision-v3.md](../reports/baseline-decision-v3.md)). A v2 abaixo fica registrada como substituída; nada nela foi editado.
+
+| Mudança v2 → v3 | Regra v3 | Achado |
+|---|---|---|
+| grupo | (característica, unidade, base, **tecido**, **classe de método**); classes e tecidos diferentes nunca se somam | R-17 |
+| alvos primários | biomassa (t/ha/yr, seca, `aboveground`) em `plot-harvest` ou `component-sum`; celulose (%, seca, `stalk`) em `two-stage-acid`, `detergent` ou `nir-prediction`: 5 grupos primários, listados sempre | R-17 |
+| classes que nunca passam | `model-estimate`, `other` e `unclassified` (observação sem classe) aparecem no relatório com o check `method` reprovado | R-17 |
+| fonte independente | publicações ligadas por um mesmo ensaio (local, ano e identificador, todos informados; espaços colapsados, sem distinção de caixa, ano inteiro) formam uma fonte só; a ligação é transitiva e vale entre grupos; sem os três campos, a publicação é a fonte. O check `publications` vira `sources`, com o mesmo piso (3) | R-18 |
+| dobras e validação | dobra = fonte com ≥ 10 cultivares elegíveis exclusivas dela; validação leave-one-source-out | R-18 |
+
+Monotonia (INV-35, v3): como na v2, e também uma observação nova que revele ensaio comum a duas publicações junta as duas numa fonte e pode fechar o gate. Isso é desejado (INV-70).
+
+## Protocolo versão 2 (Sprint 6, pré-registrada antes de haver dado elegível; substituída pela v3)
 Motivo: revisão científica da Sprint 6 (`docs/reports/scientific-review-sprint6.md`, R-11 a R-18). A decisão "não treinar" não muda (0 observações, 0 marcadores). A v1 abaixo fica registrada como substituída; nada nela foi editado.
 
 | Mudança v1 → v2 | Regra v2 | Achado |
@@ -65,9 +78,10 @@ Prioridades de curadoria: cultivares com `genotype = true` e sem observação ve
 - INV-34 train ⇒ ∃ g • g passa; observação não verificada nunca conta; base dry nunca agregada com fresh.
 - INV-35 monotonia (v1): acrescentar observação verificada ou marcador nunca fecha um gate aberto; remover nunca abre. Na v2, ver a regra acima.
 - INV-36 independência: repetir observações da mesma publicação não aumenta |publicações| nem |dobras|.
+- INV-70 (v3) classes de método e tecidos diferentes nunca se somam; `other`, `model-estimate` e `unclassified` nunca passam; publicações do mesmo ensaio contam uma fonte.
 
 ## Saídas
-- `reports/baseline-sprint5.json` (registro completo) e `docs/reports/baseline-decision-sprint5.md`.
+- `reports/baseline-sprint5.json` (registro completo) e `docs/reports/baseline-decision-sprint5.md`; v2: `docs/reports/baseline-decision-v2.md`; v3 (vigente, padrão da CLI): `reports/baseline-v3.json` e `docs/reports/baseline-decision-v3.md`.
 - Evento de auditoria `baseline.assessed` com `input_sha256`, versão do protocolo, `train` e `outcome`.
 - CLI `biogen baseline assess [--json-out] [--md-out]`, sem rede.
 

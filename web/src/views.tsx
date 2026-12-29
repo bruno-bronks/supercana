@@ -395,12 +395,13 @@ export function Gate() {
               ))}
             </ul>
             <table>
-              <caption>Grupos-alvo (mínimo {b.protocol.min_cultivars} cultivares e {b.protocol.min_publications} publicações)</caption>
+              <caption>Grupos-alvo (mínimo {b.protocol.min_cultivars} cultivares e {b.protocol.min_sources} fontes independentes)</caption>
               <thead>
                 <tr>
                   <th scope="col">Característica</th>
                   <th scope="col">Cultivares elegíveis</th>
                   <th scope="col">Publicações</th>
+                  <th scope="col">Fontes</th>
                   <th scope="col">Dobras</th>
                   <th scope="col">Com marcadores</th>
                   <th scope="col">Com contexto</th>
@@ -409,12 +410,13 @@ export function Gate() {
               </thead>
               <tbody>
                 {b.groups.map((g) => (
-                  <tr key={`${g.trait}|${g.unit}|${g.basis}`}>
+                  <tr key={`${g.trait}|${g.unit}|${g.basis}|${g.tissue}|${g.method_class}`}>
                     <th scope="row">
-                      {g.trait} ({g.unit}, {g.basis})
+                      {g.trait} ({g.unit}, {g.basis}, {g.tissue}, {g.method_class})
                     </th>
                     <td>{g.eligible_cultivars}</td>
                     <td>{g.publications}</td>
+                    <td>{g.sources}</td>
                     <td>{g.folds}</td>
                     <td>{g.cultivars_with_markers}</td>
                     <td>{g.cultivars_with_context}</td>

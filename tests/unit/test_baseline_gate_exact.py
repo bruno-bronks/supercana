@@ -30,24 +30,37 @@ CONTEXT = {"cycle": "planta", "age_months": 12, "irrigation": "não", "site": "s
            "year": 2020, "replicates": 4, "trial": "t"}  # fmt: skip
 
 
+def classification(trait: str) -> dict[str, str]:
+    """Classe medida e tecido do alvo primário (gate v3); ensaio próprio de cada publicação."""
+    if trait == "trait:biomass":
+        return {"tissue": "aboveground", "method_class": "plot-harvest"}
+    return {"tissue": "stalk", "method_class": "two-stage-acid"}
+
+
 def ob(key: str, pub: str, *, value: float = 1.0, verified: bool = True,
        group: tuple[str, str, str] = BIO, context: bool = False) -> dict[str, Any]:  # fmt: skip
     trait, unit, basis = group
     base = {"cultivar_key": key, "trait": trait, "unit": unit, "basis": basis,
-            "publication": pub, "value": value, "verified": verified}  # fmt: skip
-    return {**base, **(CONTEXT if context else {})}
+            "publication": pub, "value": value, "verified": verified,
+            **classification(trait)}  # fmt: skip
+    return {**base, **({**CONTEXT, "trial": f"t-{pub}"} if context else {})}
 
 
 def test_protocol_is_exact() -> None:
     assert protocol() == {
-        "version": "2",
+        "version": "3",
+        "group": ["trait", "unit", "basis", "tissue", "method_class"],
         "min_cultivars": 30,
-        "min_publications": 3,
+        "min_sources": 3,
+        "source_rule": "fonte = publicações ligadas por um mesmo ensaio (local, ano e "
+        "identificador, todos informados e normalizados); sem os três campos, a publicação é a "
+        "fonte",
+        "never_pass": ["model-estimate", "other", "unclassified"],
         "min_fold_cultivars": 10,
         "min_folds": 2,
-        "validation": "leave-one-publication-out agrupado por publicação e cultivar: "
-        "cultivares da publicação de teste saem do treino",
-        "fold_rule": "dobra = publicação com ≥ min_fold_cultivars cultivares exclusivas dela",
+        "validation": "leave-one-source-out agrupado por fonte e cultivar (fonte = "
+        "publicações do mesmo ensaio): cultivares da fonte de teste saem do treino",
+        "fold_rule": "dobra = fonte com ≥ min_fold_cultivars cultivares exclusivas dela",
         "unit": "cultivar × publicação × ambiente; média dentro da publicação, ponderada pelo n "
         "informado",
         "context_fields": [
@@ -64,13 +77,20 @@ def test_protocol_is_exact() -> None:
         "win_rule": "RMSE menor que o da média do treino em ≥ 2/3 das dobras e Spearman "
         "agrupado com IC 95% por bootstrap acima de 0; reportar também o RMSE após centralizar "
         "pela média da publicação de teste (limites de engenharia, sem calibração)",
-        "primary_targets": [["trait:biomass", "t/ha/yr", "dry"], ["trait:cellulose", "%", "dry"]],
+        "primary_targets": [
+            ["trait:biomass", "t/ha/yr", "dry", "aboveground", "plot-harvest"],
+            ["trait:biomass", "t/ha/yr", "dry", "aboveground", "component-sum"],
+            ["trait:cellulose", "%", "dry", "stalk", "two-stage-acid"],
+            ["trait:cellulose", "%", "dry", "stalk", "detergent"],
+            ["trait:cellulose", "%", "dry", "stalk", "nir-prediction"],
+        ],
     }
 
 
 def test_fingerprint_is_pinned_and_covers_observation_content() -> None:
     rep = {"cultivars": {"Ä1": cultivar()}}
-    obs = [ob("Ä1", "p")]
+    # forma da observação anterior à v3: prova que a fórmula da impressão digital não mudou
+    obs = [{k: v for k, v in ob("Ä1", "p").items() if k not in ("tissue", "method_class")}]
     pinned = input_sha256(rep, obs, ["Ä1"])
     assert pinned == "d3fa13f2b9f00466f822d334f60f8c49e0207c0e1808f4524e04005ad997cb1d"
     assert pinned != input_sha256(rep, [ob("Ä1", "p", value=2.0)], ["Ä1"])
@@ -134,4 +154,5 @@ def test_markdown_marks_passing_group() -> None:
     rep = {"cultivars": {f"C{i:02d}": cultivar() for i in range(30)}}
     obs = [ob(f"C{i:02d}", f"pub{i % 3}", context=True) for i in range(30)]
     md = render_markdown(assess(rep, obs, [f"C{i:02d}" for i in range(30)]))
-    assert "| trait:biomass (t/ha/yr, dry) | sim | 30 | 30 | 3 | 3 | 30 | 30 | sim |" in md
+    row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | sim | 30 | 30 | 3 | 3 |"
+    assert row + " 3 | 30 | 30 | sim |" in md
