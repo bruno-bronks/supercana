@@ -546,11 +546,11 @@ Pedido do responsável: "pode iniciar a etapa 2". Spec [specs/observation-schema
 - Mutação dirigida, um mutante por vez com os testes ligados (gate, inventário, curadoria, CLI): 25/29 na primeira rodada. Os 4 sobreviventes eram lacunas: tecido ausente podia contar como alvo (corrigido no código: tecido ausente reprova `method`), ano booleano, mensagem de campo ausente e classificação que sobrescreveria a classe quando só o tecido falta. Com 4 testes novos: **30/30** (`reports/mutation-sprint12.json`, local).
 - `scripts/check.py --system-certs` (`reports/check-20261229T152908Z.json`): ruff, mypy, bandit, pip-audit e SBOM aprovados; pytest 1597 aprovados, 2 pulados, 1 falha de desempenho (`test_server_p95_under_100ms_with_8_concurrent_clients`, carga de CPU de outros processos). CI 52556640481 (commit 0b146ed) aprovado nos quatro jobs (gates, web, stack, security), inclusive desempenho. `scripts/web_check.py` (`reports/web-check-20261229T152450Z.json`): tudo aprovado, inclusive e2e.
 
-## Pendências (revisadas em 2026-12-27)
+## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
 
 ### Bloqueio do objetivo científico
-1. Gate de treino v3 (Sprint 12): **0/30** cultivares com genótipo e fenótipo nos alvos (biomassa em t/ha/ano, parte aérea, e celulose em % seca do colmo, só em classes de método medidas), 0/3 publicações e nenhuma fonte local de marcadores com licença compatível. As 87 observações verificadas não contam: são t/ha por corte e fibra total. Pela literatura aberta, 2 de 24 artigos deram linhas no escopo; o caminho realista são dados de parceiros (item 2).
+1. Gate de treino v3 (Sprint 12): **0/30** cultivares com genótipo e fenótipo nos alvos (biomassa em t/ha/ano, parte aérea, e celulose em % seca do colmo, só em classes de método medidas), 0/3 fontes independentes e nenhuma fonte local de marcadores com licença compatível. As 87 observações verificadas não contam: são t/ha por corte e fibra total. Pela literatura aberta, 2 de 24 artigos deram linhas no escopo; o caminho realista são dados de parceiros (item 2).
 
 ### Decisões e ações do responsável
 2. Propostas a parceiros (Sprint 9): preencher os dados do proponente, confirmar cargos e e-mails, revisão jurídica da seção de dados, leitura por especialista e decisão de envio (ordem: Embrapa, UENF, UFRRJ, RIDESA). Importar dado de parceiro exige acordo assinado e nova especificação.
