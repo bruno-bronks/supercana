@@ -674,6 +674,15 @@ O responsável pediu: "pode enviar e iniciar a etapa 2". Commits 8db3a43 e 19699
 - **CI 52831815903 (commit 622261f):** gates, web e stack aprovados; o job `security` falhou porque o Semgrep acusou `hashlib.md5` em `dataset_fetch.py` (regra `insecure-hash-algorithm-md5`). O MD5 só confere o hash publicado pelo repositório, e a integridade fica com o SHA-256. A correção passou a declarar `usedforsecurity=False`, forma que a regra e o bandit aceitam, e tirou as supressões `noqa`/`nosec`. O Semgrep só roda no CI.
 - **CI 52832728233 (commit b8317a7):** aprovado nos quatro jobs (gates, web, stack, security), inclusive o Semgrep.
 
+### 2026-12-30 — Spec de matrizes de marcadores e painel comum (R-15)
+O responsável pediu: "pode especificar a spec de marcadores". Spec [specs/marker-panel.md](specs/marker-panel.md), com quatro decisões tomadas por ele (todas as recomendadas):
+- dosagem inteira com ploidia declarada;
+- painel por mesma referência e posição, sem liftover;
+- identidade automática no mesmo conjunto, ou por evidência literal com revisor humano;
+- limites usuais: faltantes ≤ 20% por marcador e por clone, frequência do alelo menor ≥ 0,05 e ≥ 1.000 marcadores comuns.
+
+A spec prevê o gate v5, com o check `panel`, e os invariantes INV-78 a INV-82. Nenhum código foi escrito. Implementação autorizada no mesmo dia (Sprint 15).
+
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
 
