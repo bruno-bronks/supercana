@@ -60,8 +60,9 @@ def ok(body: bytes = BODY) -> HttpResponse:
 
 
 def file_entry(url: str = FIG, body: bytes = BODY, **kw: Any) -> dict[str, Any]:
+    md5 = hashlib.md5(body, usedforsecurity=False).hexdigest()
     base = {"name": "pheno.csv", "role": "phenotype", "sha256": hashlib.sha256(body).hexdigest(),
-            "size": len(body), "url": url, "md5": hashlib.md5(body).hexdigest()}  # noqa: S324  # fmt: skip
+            "size": len(body), "url": url, "md5": md5}  # fmt: skip
     return {**base, **kw}
 
 

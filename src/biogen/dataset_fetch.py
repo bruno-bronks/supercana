@@ -105,7 +105,9 @@ def _download(f: DatasetFile, client: SafeHttpClient, out: dict[str, Any]) -> by
     except (HttpError, PolicyViolation) as exc:
         raise _Refused(str(exc)) from None
     sha = hashlib.sha256(body).hexdigest()
-    md5_ok = None if f.md5 is None else hashlib.md5(body).hexdigest() == f.md5  # noqa: S324  # nosec B324 - conferência do MD5 publicado, não segurança
+    # MD5 só confere o hash publicado pelo repositório; a integridade fica com o SHA-256.
+    md5 = hashlib.md5(body, usedforsecurity=False).hexdigest()
+    md5_ok = None if f.md5 is None else md5 == f.md5
     out |= {"final_host": urlsplit(final[-1]).hostname, "size": len(body), "sha256": sha,
             "md5_ok": md5_ok}  # fmt: skip
     if md5_ok is False:
