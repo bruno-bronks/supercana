@@ -26,21 +26,26 @@ COMPOSITION = {"trait:fiber", "trait:cellulose", "trait:hemicellulose", "trait:l
 
 
 def test_vocabulary_is_the_approved_one() -> None:
+    """Vocabulário v2 (ADR-0025): v1 intacto mais produção de colmos e fibra industrial."""
     assert set(METHOD_CLASSES) == {
         "plot-harvest",
         "component-sum",
         "model-estimate",
+        "plot-weighing",
         "two-stage-acid",
         "detergent",
         "nir-prediction",
+        "press-method",
+        "direct-wash",
         "other",
     }
     assert frozenset({"aboveground", "stalk", "leaf", "other"}) == TISSUES
-    for cls in ("plot-harvest", "component-sum", "model-estimate"):
+    for cls in ("plot-harvest", "component-sum"):
         assert METHOD_CLASSES[cls] == frozenset({"trait:biomass"})
+    assert METHOD_CLASSES["model-estimate"] == frozenset({"trait:biomass", "trait:cane-yield"})
     for cls in ("two-stage-acid", "detergent", "nir-prediction"):
         assert METHOD_CLASSES[cls] == frozenset(COMPOSITION)
-    assert METHOD_CLASSES["other"] == frozenset({"trait:biomass", *COMPOSITION})
+    assert METHOD_CLASSES["other"] == frozenset({"trait:biomass", "trait:cane-yield", *COMPOSITION})
 
 
 @given(

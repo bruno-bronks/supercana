@@ -29,23 +29,35 @@ UNITS: dict[str, frozenset[str]] = {
     "trait:hemicellulose": COMPOSITION_UNITS,
     "trait:lignin": COMPOSITION_UNITS,
     "trait:sucrose": COMPOSITION_UNITS,
+    # Produção de colmos (TCH): massa fresca por colheita (Sprint 13; ADR-0025; INV-72).
+    "trait:cane-yield": frozenset({"t/ha"}),
 }
 BASES = frozenset({"dry", "fresh"})
+CANE_YIELD = "trait:cane-yield"
 MAX_TEXT = 2000
 # Esquema de observação v2 (Sprint 12; ADR-0024; INV-67, INV-68): classe do método analítico
-# e tecido medido. Vocabulário v1 aprovado pelo responsável em 2026-12-28.
+# e tecido medido. Vocabulário v1 aprovado pelo responsável em 2026-12-28; v2 (produção de
+# colmos e fibra industrial) aprovado em 2026-12-29 (ADR-0025).
 _BIOMASS = frozenset({"trait:biomass"})
+_CANE = frozenset({CANE_YIELD})
+_FIBER = frozenset({"trait:fiber"})
 _COMPOSITION = frozenset({"trait:fiber", "trait:cellulose", "trait:hemicellulose", "trait:lignin"})
 METHOD_CLASSES: dict[str, frozenset[str]] = {
     "plot-harvest": _BIOMASS,
     "component-sum": _BIOMASS,
-    "model-estimate": _BIOMASS,
+    "model-estimate": _BIOMASS | _CANE,
+    "plot-weighing": _CANE,
     "two-stage-acid": _COMPOSITION,
     "detergent": _COMPOSITION,
     "nir-prediction": _COMPOSITION,
-    "other": _BIOMASS | _COMPOSITION,
+    "press-method": _FIBER,
+    "direct-wash": _FIBER,
+    "other": _BIOMASS | _CANE | _COMPOSITION,
 }
 TISSUES = frozenset({"aboveground", "stalk", "leaf", "other"})
+# Tecidos permitidos por característica; ausente = qualquer tecido do vocabulário.
+TRAIT_TISSUES: dict[str, frozenset[str]] = {CANE_YIELD: frozenset({"stalk"})}
+CANE_FRESH_ONLY = "produção de colmos só em base fresca"
 CLASSIFICATION_FIELDS = ("method_class", "tissue")
 HUMAN_REVIEWER = "humano"
 
@@ -61,6 +73,8 @@ def classification_problems(
         out.append(("method_class", f"não vale para {trait}"))
     if not isinstance(tissue, str) or tissue not in TISSUES:
         out.append(("tissue", "opção inválida"))
+    elif tissue not in TRAIT_TISSUES.get(trait, TISSUES):  # INV-72
+        out.append(("tissue", f"não vale para {trait}"))
     return out
 
 
@@ -219,6 +233,8 @@ def _check(o: Observation, publications: set[str], traits: set[str]) -> str:
         raise InventoryError(f"unidade não permitida para {o.trait}")
     if o.basis not in BASES:
         raise InventoryError("base deve ser dry ou fresh")
+    if o.trait == CANE_YIELD and o.basis != "fresh":  # INV-72
+        raise InventoryError(CANE_FRESH_ONLY)
     if o.publication not in publications:
         raise InventoryError("publicação inexistente no catálogo")
     if not o.excerpt.strip():

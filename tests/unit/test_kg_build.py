@@ -55,8 +55,8 @@ def test_lexicon_matches(text: str, expected: list[str]) -> None:
 
 def test_lexicon_ids_unique_and_version_declared() -> None:
     keys = [t.entity_id for t in LEXICON]
-    assert len(keys) == len(set(keys)) == 10
-    assert LEXICON_VERSION == "2026-12-11.2"
+    assert len(keys) == len(set(keys)) == 11  # + produção de colmos (Sprint 13)
+    assert LEXICON_VERSION == "2026-12-29.1"
 
 
 def test_normalize_strips_accents_and_case() -> None:

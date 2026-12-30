@@ -46,7 +46,7 @@ def test_build_query_export(capsys: pytest.CaptureFixture[str], env: Path) -> No
     assert code == 0
     assert out == {
         "status": "completed",
-        "lexicon_version": "2026-12-11.2",
+        "lexicon_version": "2026-12-29.1",
         "entities": 6,  # 3 publicações + cana, biomassa, celulose
         "evidence": 3,
         "edges": 3,
@@ -56,7 +56,7 @@ def test_build_query_export(capsys: pytest.CaptureFixture[str], env: Path) -> No
     )
     assert code == 0
     assert out["status"] == "answered"
-    assert out["lexicon_version"] == "2026-12-11.2"
+    assert out["lexicon_version"] == "2026-12-29.1"
     results = out["results"]
     assert isinstance(results, list)
     assert [r["publication"] for r in results] == ["pub:doi:10.9999/synth.0001"]

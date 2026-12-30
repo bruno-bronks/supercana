@@ -17,6 +17,8 @@ from typing import Any
 from biogen import jats
 from biogen.cultivar import CultivarClass, classify, cultivar_key
 from biogen.inventory import (
+    CANE_FRESH_ONLY,
+    CANE_YIELD,
     CLASSIFICATION_FIELDS,
     CURATION_FIELDS,
     MAX_TEXT,
@@ -41,7 +43,14 @@ OBSERVATION_FIELDS = (
 DRAFT_FIELDS = (*OBSERVATION_FIELDS, *CURATION_FIELDS)
 CONTEXT = ("cycle", "age_months", "irrigation", "site", "year", "replicates", "trial")
 SCOPE = frozenset(
-    {"trait:biomass", "trait:fiber", "trait:cellulose", "trait:hemicellulose", "trait:lignin"}
+    {
+        "trait:biomass",
+        "trait:fiber",
+        "trait:cellulose",
+        "trait:hemicellulose",
+        "trait:lignin",
+        CANE_YIELD,  # Sprint 13 (ADR-0025)
+    }
 )
 DRAFTERS = frozenset({"assistant", "human"})
 IRRIGATION = frozenset({"yes", "no", "partial"})
@@ -170,6 +179,8 @@ def _choice_problems(
         out.append(("basis", "opção inválida"))
     elif row["trait"] == "trait:biomass" and row["basis"] != "dry":
         out.append(("basis", "biomassa só em base seca"))
+    elif row["trait"] == CANE_YIELD and row["basis"] != "fresh":  # INV-72
+        out.append(("basis", CANE_FRESH_ONLY))
     if row["publication"] not in publications:
         out.append(("publication", "publicação inexistente no catálogo"))
     if row["drafted_by"] not in DRAFTERS:

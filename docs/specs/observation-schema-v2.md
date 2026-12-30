@@ -30,6 +30,14 @@
 
 Adicionar classe exige nova versão do vocabulário, com revisão humana.
 
+**Vocabulário v2 (Sprint 13, aprovado em 2026-12-29; [ADR-0025](../adr/0025-vocabulario-metodo-v2-tch.md)):**
+- entra a característica `trait:cane-yield`, a produção de colmos (TCH), em `t/ha`, só `fresh` e só `stalk` (INV-72);
+- entram as classes `plot-weighing` (TCH), `press-method` e `direct-wash` (fibra);
+- `model-estimate` e `other` passam a valer também para TCH;
+- as classes da v1 acima não mudam.
+
+Detalhes em [baseline-gate-v4.md](baseline-gate-v4.md).
+
 ## Compatibilidade com o que já existe
 - Rascunhos v1 (sem os campos novos) continuam válidos para o `check`, mas **não podem ser gravados** depois da v2: a revisão exige `method_class` e `tissue`.
 - `method_class` e `tissue` **não entram no hash de conteúdo** da observação: classificam a mesma medida, que continua identificada pelo trecho, local e valor. Assim os 87 registros mantêm o hash, e uma medida rascunhada de novo em v2 continua reconhecida como já gravada.

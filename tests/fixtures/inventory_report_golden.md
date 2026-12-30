@@ -51,7 +51,7 @@ Títulos do catálogo que citam um código de cultivar: 2.
 
 ## 5. Lacunas
 - Cultivares com genótipo e sem nenhuma observação fenotípica: 1.
-- Características do léxico sem observação: trait:biomass, trait:cellulose, trait:hemicellulose, trait:lignin, trait:sucrose.
+- Características do léxico sem observação: trait:biomass, trait:cane-yield, trait:cellulose, trait:hemicellulose, trait:lignin, trait:sucrose.
 - Registros sem cultivar identificada: sample 2.
 - Prefixo RB (Brasil): 1 — RB867515.
 - Prefixo SP (Brasil): 1 — SP803280.

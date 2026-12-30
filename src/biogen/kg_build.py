@@ -21,7 +21,7 @@ from biogen.kg import (
     Predicate,
 )
 
-LEXICON_VERSION = "2026-12-11.2"  # .2: plural de celulose
+LEXICON_VERSION = "2026-12-29.1"  # produção de colmos (Sprint 13); .2 anterior: plural de celulose
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +71,13 @@ LEXICON: tuple[Term, ...] = (
     Term("trait:lignin", EntityType.TRAIT, "lignina", r"\b(lignin|lignina)s?\b"),
     Term("trait:fiber", EntityType.TRAIT, "fibra", r"\b(fiber|fibre|fibra)s?\b"),
     Term("trait:sucrose", EntityType.TRAIT, "sacarose", r"\b(sucrose|sacarose)\b"),
+    Term(  # Sprint 13 (ADR-0025): TCH, massa fresca de colmos por hectare
+        "trait:cane-yield",
+        EntityType.TRAIT,
+        "produção de colmos",
+        r"\b(cane yields?|tch|tons? of cane per hectare|produtividade de colmos"
+        r"|producao de colmos)\b",
+    ),
 )
 
 

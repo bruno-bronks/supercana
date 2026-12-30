@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **12 (esquema de observação v2 e gate v3) concluída em 2026-12-29** ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **13, gate v4 com alvos substitutos (fibra e TCH)**. Etapa 1 (vocabulário de método v2 e `trait:cane-yield`) concluída em 2026-12-30; etapa 2 (gate v4) pendente ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -545,6 +545,39 @@ Pedido do responsável: "pode iniciar a etapa 2". Spec [specs/observation-schema
 - Testes: fase vermelha registrada (importação). Novo `tests/unit/test_baseline_gate_v3.py` (18 testes, inclusive propriedade de ordem e de fontes ≤ publicações). Testes v2 adaptados: fixtures com tecido e classe e ensaio próprio por publicação (o ensaio igual em todas as publicações viraria uma fonte só na v3); impressão digital fixada sobre a forma antiga da observação (prova que a fórmula não mudou); ataques adversariais classificados por `inv.classify` para valer contra grupo que passa; nota de monotonia (INV-35) atualizada.
 - Mutação dirigida, um mutante por vez com os testes ligados (gate, inventário, curadoria, CLI): 25/29 na primeira rodada. Os 4 sobreviventes eram lacunas: tecido ausente podia contar como alvo (corrigido no código: tecido ausente reprova `method`), ano booleano, mensagem de campo ausente e classificação que sobrescreveria a classe quando só o tecido falta. Com 4 testes novos: **30/30** (`reports/mutation-sprint12.json`, local).
 - `scripts/check.py --system-certs` (`reports/check-20261229T152908Z.json`): ruff, mypy, bandit, pip-audit e SBOM aprovados; pytest 1597 aprovados, 2 pulados, 1 falha de desempenho (`test_server_p95_under_100ms_with_8_concurrent_clients`, carga de CPU de outros processos). CI 52556640481 (commit 0b146ed) aprovado nos quatro jobs (gates, web, stack, security), inclusive desempenho. `scripts/web_check.py` (`reports/web-check-20261229T152450Z.json`): tudo aprovado, inclusive e2e.
+
+### 2026-12-29 — Pesquisa de dados abertos e spec do gate v4
+O responsável pediu sugestões de parceiros e autorizou a pesquisa na web, gratuita e sem enviar dado do projeto.
+- **O que existe aberto:** conjuntos conferidos nas páginas, com marcadores e fenótipo:
+  - USDA-ARS (397 acessos, GBS, TCH e Brix, CC0);
+  - LSU AgCenter e USDA-ARS Houma (567 clones, 20.451 SNPs, TCH e fibra; DOI 10.1002/tpg2.20545);
+  - Univ. de Tóquio (297 clones, 33.149 SNPs, "biomassa do colmo"; Dryad, exige login, licença não informada);
+  - CONICET (88 clones, DArT/TRAP; Dryad).
+- **O que falta:** nenhum desses conjuntos traz biomassa seca nem celulose. Duas páginas não abriram: Ag Data Commons (erro 403) e Springer (exige login).
+- **Spec do gate v4:** [specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), commit 32bce85. Fibra e TCH entram como alvos substitutos. O responsável respondeu as quatro decisões na opção recomendada.
+
+### 2026-12-29/30 — Sprint 13, etapa 1: vocabulário de método v2 e produção de colmos
+O responsável pediu: "pode fazer o commit e iniciar a etapa 1". Spec [specs/baseline-gate-v4.md](specs/baseline-gate-v4.md); [ADR-0025](adr/0025-vocabulario-metodo-v2-tch.md).
+- **Inventário:**
+  - característica nova `trait:cane-yield`, em `t/ha`;
+  - classes novas `plot-weighing` (TCH), `press-method` e `direct-wash` (fibra); `model-estimate` e `other` passam a valer para TCH;
+  - `TRAIT_TISSUES` limita o TCH ao colmo;
+  - TCH só em base fresca, regra que vale também no caminho v1 (INV-72).
+- **Curadoria:** TCH entra no escopo, com a regra "produção de colmos só em base fresca".
+- **Léxico do grafo:** versão `2026-12-29.1`, com o termo "produção de colmos" (cane yield, TCH, tons of cane per hectare, produtividade/produção de colmos). Agora são 11 termos.
+- **Golden do relatório de inventário:** regenerado e conferido. Só mudou uma linha: `trait:cane-yield` entrou entre as características sem observação.
+- **Inalterados:** a tela web (mostra os textos crus de classe e tecido) e os 87 registros.
+- **Testes:**
+  - fase vermelha registrada (16 falhas);
+  - novo `tests/unit/test_method_vocabulary_v2.py`, com 16 testes;
+  - adaptados: vocabulário aprovado, contagem do léxico e versão do léxico na CLI do grafo.
+- **Mutação dirigida:** 13/13 mutantes mortos (`reports/mutation-sprint13a.json`, local).
+- **`scripts/check.py --system-certs`** (`reports/check-20261230T002050Z.json`):
+  - aprovados: ruff, bandit, pip-audit e SBOM;
+  - mypy acusou 2 importações no teste novo; corrigidas, e ruff e mypy foram rodados de novo, aprovados;
+  - pytest: 1613 aprovados, 2 pulados e 1 falha de desempenho (`test_server_p95_under_100ms_with_8_concurrent_clients`, por carga de CPU de outros processos).
+- **Web:** `scripts/web_check.py` não foi rodado, porque nada em `web/` mudou.
+- **Próximo passo:** etapa 2, o gate v4.
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.

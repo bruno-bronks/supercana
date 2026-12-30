@@ -3,7 +3,7 @@
 - [science](science.md)
 - [requirements](requirements.md)
 - [architecture (C4)](architecture.md)
-- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0024 em docs/adr/
+- [ADRs](adr/0001-sqlite-arquivos-locais.md) — 0001…0025 em docs/adr/
 - [Pilha local](deploy-local.md) — Keycloak, Caddy e servidor para a interface web na rede local
 - [threat model](threat-model.md)
 - [graphify](graphify.md)
@@ -20,7 +20,7 @@
 - [relatório de compatibilidade e lacunas (Sprint 4, histórico)](reports/inventory-sprint4.md)
 - [relatório de compatibilidade e lacunas (Sprint 6, classificador revisado)](reports/inventory-sprint6.md)
 - [gate de baseline pré-registrado (Sprint 5)](specs/baseline-gate.md)
-- [Gate v4: alvos substitutos, fibra e TCH (decisões tomadas em 2026-12-29; implementação não iniciada)](specs/baseline-gate-v4.md)
+- [Gate v4: alvos substitutos, fibra e TCH (Sprint 13; etapa 1: vocabulário v2 e TCH)](specs/baseline-gate-v4.md); decisões: [ADR-0025](adr/0025-vocabulario-metodo-v2-tch.md)
 - [decisão de baseline (Sprint 5, protocolo v1, histórico)](reports/baseline-decision-sprint5.md)
 - [decisão de baseline (protocolo v2, Sprint 6, histórico)](reports/baseline-decision-v2.md)
 - [decisão de baseline (protocolo v3, Sprint 12, vigente)](reports/baseline-decision-v3.md)

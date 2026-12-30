@@ -1,6 +1,8 @@
 # Especificação — gate v4: alvos substitutos (fibra e TCH)
 
-- **Estado:** os quatro pontos de decisão foram respondidos pelo responsável em 2026-12-29, todos na opção recomendada. Falta autorizar o início da implementação, que ainda não começou.
+- **Estado:** aprovada pelo responsável em 2026-12-29. As quatro decisões estão abaixo, e as escolhas ficam registradas na [ADR-0025](../adr/0025-vocabulario-metodo-v2-tch.md).
+  - Etapa 1 (vocabulário v2 e `trait:cane-yield`): implementada na Sprint 13.
+  - Etapa 2 (gate v4): pendente.
 - **Base:**
   - gate v3 ([baseline-gate.md](baseline-gate.md));
   - esquema de observação v2 ([observation-schema-v2.md](observation-schema-v2.md), ADR-0024);

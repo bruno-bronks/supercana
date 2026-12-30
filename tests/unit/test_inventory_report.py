@@ -174,6 +174,7 @@ def test_summary_quality_gaps_and_decision(inv: Inventory) -> None:
     assert rep["gaps"]["genotype_without_phenotype"] == ["Q240", "SP803280"]
     assert rep["gaps"]["traits_without_observations"] == [
         "trait:biomass",
+        "trait:cane-yield",  # Sprint 13 (ADR-0025)
         "trait:cellulose",
         "trait:fiber",
         "trait:hemicellulose",
