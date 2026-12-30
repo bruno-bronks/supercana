@@ -20,6 +20,7 @@ from biogen import (
     baseline_gate,
     cli_curation,
     cli_dataset,
+    cli_markers,
     hypotheses,
     oidc,
     prioritize,
@@ -134,6 +135,7 @@ def _parser() -> argparse.ArgumentParser:
     _add_partner(sub)
     cli_curation.add_parser(sub)
     cli_dataset.add_parser(sub)
+    cli_markers.add_parser(sub)
     return p
 
 
@@ -573,6 +575,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "partner": _partner,
         "curation": lambda a, s: cli_curation.run(a, s, _emit, _open_audit),
         "dataset": lambda a, s: cli_dataset.run(a, s, _emit, _open_audit),
+        "markers": lambda a, s: cli_markers.run(a, s, _emit, _open_audit),
     }
     try:
         return handlers[args.cmd](args, settings)

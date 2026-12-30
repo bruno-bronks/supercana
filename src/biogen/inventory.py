@@ -104,6 +104,15 @@ CREATE TABLE IF NOT EXISTS source (
 CREATE TABLE IF NOT EXISTS dataset (
   id TEXT PRIMARY KEY, license TEXT NOT NULL, manifest_sha256 TEXT NOT NULL,
   files TEXT NOT NULL, registered_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS marker_panel (
+  id INTEGER PRIMARY KEY, dataset TEXT NOT NULL, file TEXT NOT NULL, reference TEXT NOT NULL,
+  reference_version TEXT NOT NULL, ploidy INTEGER NOT NULL, markers INTEGER NOT NULL,
+  clones INTEGER NOT NULL, matrix_sha256 TEXT NOT NULL, mapping_sha256 TEXT NOT NULL,
+  qc_version TEXT NOT NULL, imported_at TEXT NOT NULL,
+  UNIQUE (mapping_sha256, matrix_sha256));
+CREATE TABLE IF NOT EXISTS marker_clone (
+  panel_id INTEGER NOT NULL REFERENCES marker_panel(id), cultivar_key TEXT NOT NULL,
+  sample TEXT NOT NULL, missing REAL NOT NULL, PRIMARY KEY (panel_id, cultivar_key));
 """
 # Colunas da curadoria (Sprint 10; INV-56, INV-60). Opcionais: observação v1 fica com NULL.
 CONTEXT_COLUMNS = (
@@ -560,6 +569,46 @@ class Inventory:
             "SELECT id, license, manifest_sha256, files, registered_at FROM dataset ORDER BY id"
         ).fetchall()
         return [{**dict(r), "files": json.loads(r["files"])} for r in rows]
+
+    def add_marker_panel(
+        self, panel: dict[str, Any], clones: list[tuple[str, str, float]]
+    ) -> tuple[int, bool]:
+        """Grava o painel e seus clones numa transação (INV-82); devolve (id, se era novo).
+        O mesmo mapeamento com a mesma matriz reaproveita o painel; nunca sobrescreve."""
+        old = self.conn.execute(
+            "SELECT id FROM marker_panel WHERE mapping_sha256 = ? AND matrix_sha256 = ?",
+            (panel["mapping_sha256"], panel["matrix_sha256"]),
+        ).fetchone()
+        if old is not None:
+            return int(old[0]), False
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO marker_panel (dataset, file, reference, reference_version, ploidy, "
+                "markers, clones, matrix_sha256, mapping_sha256, qc_version, imported_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (panel["dataset"], panel["file"], panel["reference"], panel["reference_version"],
+                 panel["ploidy"], panel["markers"], panel["clones"], panel["matrix_sha256"],
+                 panel["mapping_sha256"], panel["qc_version"], self.clock()),
+            )  # fmt: skip
+            panel_id = int(cur.lastrowid or 0)
+            self.conn.executemany(
+                "INSERT INTO marker_clone (panel_id, cultivar_key, sample, missing) "
+                "VALUES (?, ?, ?, ?)",
+                [(panel_id, key, sample, missing) for key, sample, missing in clones],
+            )
+        return panel_id, True
+
+    def marker_panels(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute("SELECT * FROM marker_panel ORDER BY id").fetchall()
+        return [dict(r) for r in rows]
+
+    def marker_clones(self, panel_id: int) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT cultivar_key, sample, missing FROM marker_clone WHERE panel_id = ? "
+            "ORDER BY cultivar_key",
+            (panel_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     def content_hashes(self) -> set[str]:
         return {str(r[0]) for r in self.conn.execute("SELECT content_sha256 FROM observation")}

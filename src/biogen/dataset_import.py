@@ -315,7 +315,7 @@ def _traits(
 # --- leitura do arquivo ---
 
 
-def _lines(data: bytes, name: str) -> list[str]:
+def table_lines(data: bytes, name: str) -> list[str]:
     if b"\x00" in data:
         raise DatasetError(f"{name}: byte nulo")
     try:
@@ -339,12 +339,12 @@ def _lines(data: bytes, name: str) -> list[str]:
     return out
 
 
-def _cells(line: str, delimiter: str) -> list[str]:
+def split_cells(line: str, delimiter: str) -> list[str]:
     return next(csv.reader([line], delimiter=delimiter, strict=False))
 
 
 def _header(line: str, mp: DatasetMapping) -> dict[str, int]:
-    names = [c.strip() for c in _cells(line, mp.delimiter)]
+    names = [c.strip() for c in split_cells(line, mp.delimiter)]
     if len(set(names)) < len(names):
         raise DatasetError(f"{mp.file}: cabeçalho com colunas repetidas")
     index = {c: i for i, c in enumerate(names)}
@@ -412,7 +412,7 @@ def _rows(lines: list[str], mp: DatasetMapping, quarantine: Counter[str]) -> lis
     for n, line in enumerate(lines[1:], 2):
         if not line.strip():
             continue
-        cells = _cells(line, mp.delimiter)
+        cells = split_cells(line, mp.delimiter)
         if len(cells) != len(index):
             quarantine["colunas diferentes do cabeçalho"] += 1
             continue
@@ -466,7 +466,7 @@ def looks_like_code(cell: str) -> bool:
 def value_in_line(line: str, delimiter: str, value: float) -> bool:
     """INV-74: alguma célula da linha literal é o valor gravado (igualdade decimal)."""
     target = Decimal(str(value))
-    for cell in _cells(line, delimiter):
+    for cell in split_cells(line, delimiter):
         try:
             if Decimal(cell.strip().replace(",", ".")) == target:
                 return True
@@ -531,7 +531,7 @@ def _values(
     out = []
     top = _UNIT_MAX.get(t.unit, math.inf)
     for r in rows:
-        cell = _cells(r.line, mp.delimiter)[index[t.column]].strip()
+        cell = split_cells(r.line, mp.delimiter)[index[t.column]].strip()
         if cell.casefold() in MISSING:
             quarantine["valor ausente"] += 1
             continue
@@ -554,7 +554,7 @@ def build(
     mp: DatasetMapping, data: bytes, file_sha: str
 ) -> tuple[int, list[tuple[Observation, dict[str, object]]], Counter[str]]:
     """Arquivo conferido → (linhas lidas, registros, quarentena por motivo)."""
-    lines = _lines(data, mp.file)
+    lines = table_lines(data, mp.file)
     quarantine: Counter[str] = Counter()
     index = _header(lines[0], mp)
     rows = _rows(lines, mp, quarantine)
@@ -612,7 +612,7 @@ def _shown(o: Observation, e: dict[str, object]) -> dict[str, Any]:
     }
 
 
-def _file(registered: dict[str, Any], name: str) -> DatasetFile:
+def registered_file(registered: dict[str, Any], name: str) -> DatasetFile:
     for f in registered["files"]:
         if f["name"] == name:
             return DatasetFile(**f)
@@ -626,7 +626,7 @@ def prepare(mapping_text: str, inv: Inventory, root: Path) -> Prepared:
     if registered is None:
         raise DatasetError(f"{mp.dataset}: conjunto não registrado")
     try:
-        pheno, doc = _file(registered, mp.file), _file(registered, mp.doc_file)
+        pheno, doc = registered_file(registered, mp.file), registered_file(registered, mp.doc_file)
     except DatasetError as exc:
         field = "file" if str(exc).startswith(mp.file) else "doc_file"
         raise DatasetError(f"{field}: {exc}") from None

@@ -1,6 +1,6 @@
 # Especificação — matrizes de marcadores e painel comum entre fontes
 
-- **Estado:** decisões tomadas pelo responsável em 2026-12-30: dosagem declarada, painel por mesma referência e posição, identidade por mesmo conjunto ou evidência humana, e limites usuais. Implementação autorizada no mesmo dia (Sprint 15).
+- **Estado:** decisões tomadas pelo responsável em 2026-12-30: dosagem declarada, painel por mesma referência e posição, identidade por mesmo conjunto ou evidência humana, e limites usuais. Implementação autorizada no mesmo dia (Sprint 15). **Etapa 1 concluída em 2026-12-30:** mapeamento, `markers check`, `markers import`, QC e tabelas `marker_panel` e `marker_clone` (ADR-0029, INV-78, INV-79 e INV-82). Nenhuma matriz real foi lida.
 - **Base:**
   - revisão científica R-15 ([scientific-review-sprint6.md](../reports/scientific-review-sprint6.md)): "marcadores" não estava definido. Faltavam fonte, pipeline, tratamento da dosagem em poliploide, limite de faltantes e a ligação entre o material sequenciado e o clone fenotipado;
   - gate v4 ([baseline-gate-v4.md](baseline-gate-v4.md), "Dependências antes de qualquer treino"): o leave-one-source-out exige um painel comum entre fontes;

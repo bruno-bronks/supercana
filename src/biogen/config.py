@@ -34,6 +34,7 @@ _PATH_KEYS = {
     "BIOGEN_CACHE_PATH": "cache_path",
     "BIOGEN_INVENTORY_PATH": "inventory_path",
     "BIOGEN_DATASETS_DIR": "datasets_dir",
+    "BIOGEN_MARKERS_DIR": "markers_dir",
 }
 # Segredos lidos direto do ambiente por quem os usa; nunca entram em Settings (repr, logs).
 _SECRET_KEYS = {"BIOGEN_API_TOKEN"}
@@ -79,6 +80,7 @@ class Settings:
     cache_path: str = "var/cache.sqlite"
     inventory_path: str = "var/inventory.sqlite"
     datasets_dir: str = "var/datasets"  # Sprint 14: arquivos de conjuntos abertos
+    markers_dir: str = "var/markers"  # Sprint 15: matrizes canônicas de marcadores
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "Settings":

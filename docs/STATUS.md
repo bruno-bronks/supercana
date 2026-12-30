@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **14 (importação de conjuntos abertos de fenótipo), concluída em 2026-12-30** ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026 a ADR-0028): manifesto e registro, mapeamento com `check` e amostra, `import` com revisão por mapeamento, e `fetch` com allowlist fixa. Nenhum conjunto real foi baixado, registrado nem importado. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **15 (matrizes de marcadores e painel comum), etapa 1 concluída em 2026-12-30** ([specs/marker-panel.md](specs/marker-panel.md), ADR-0029): mapeamento, `markers check`, `markers import`, QC pré-registrado e tabelas `marker_panel` e `marker_clone`; nenhuma matriz real lida; etapa 2 (vínculos e gate v5) pendente. Sprint 14 (importação de conjuntos abertos de fenótipo) concluída em 2026-12-30 ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026 a ADR-0028): manifesto e registro, mapeamento com `check` e amostra, `import` com revisão por mapeamento, e `fetch` com allowlist fixa. Nenhum conjunto real foi baixado, registrado nem importado. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -682,6 +682,32 @@ O responsável pediu: "pode especificar a spec de marcadores". Spec [specs/marke
 - limites usuais: faltantes ≤ 20% por marcador e por clone, frequência do alelo menor ≥ 0,05 e ≥ 1.000 marcadores comuns.
 
 A spec prevê o gate v5, com o check `panel`, e os invariantes INV-78 a INV-82. Nenhum código foi escrito. Implementação autorizada no mesmo dia (Sprint 15).
+
+### 2026-12-30 — Sprint 15, etapa 1: matrizes de marcadores e QC
+O responsável pediu: "sim, pode fazer o commit e iniciar a etapa 1". Decisão: [ADR-0029](adr/0029-matrizes-de-marcadores-e-qc.md).
+- **`markers.py` (INV-78, INV-79, INV-82):**
+  - mapeamento `markers.json` com referência, ploidia e alelo contado justificados por trecho literal. O valor tem de aparecer como token: a versão "2.1" não casa com "2.10" nem com "2.1.3";
+  - leitura com hash conferido nos mesmos bytes; dose fora de 0..ploidia recusa a matriz inteira; a dose do alelo de referência é convertida para a do alternativo;
+  - quarentena com motivo para linhas de marcador e amostras (nome que não parece código, clone repetido, amostra fora da tabela);
+  - QC na ordem fixa, só com conta inteira; matriz canônica ordenada, com hash que não depende da ordem do arquivo;
+  - `import_panel` grava a matriz em `var/markers/<slug>/<sha>.tsv` sem sobrescrever, mais as tabelas `marker_panel` e `marker_clone`, numa transação idempotente.
+- **CLI `biogen markers check|import`:** saídas 0, 2 e 5; o `import` exige revisor humano e o hash da amostra do `check`; auditoria `markers.imported`. Nova variável `BIOGEN_MARKERS_DIR` (padrão `var/markers`).
+- **Refatoração:** as funções de tabela de `dataset_import.py` ficaram públicas (`table_lines`, `split_cells`, `registered_file`) para serem reaproveitadas.
+- **Testes:**
+  - `test_markers.py`: 57 casos, incluindo a propriedade "ordem de linhas e colunas não muda o hash";
+  - `test_cli_markers.py`: 4 casos;
+  - todos aprovados.
+- **Mutação** (`reports/mutation-sprint15a.json`):
+  - primeira rodada: 38/42. Sobreviveram linha com colunas a mais, frequência calculada só pelo alternativo, frequência calculada com o clone já descartado e sorteio sem semente;
+  - foram acrescentados testes para os quatro e para a fronteira de token (dois mutantes novos). Resultado final: 44/44.
+- **`scripts/check.py --system-certs`** (`reports/check-20261230T213407Z.json`):
+  - aprovados: ruff, mypy (190 arquivos), bandit, pip-audit e SBOM;
+  - pytest: 1848 aprovados, 4 pulados e 3 falhas de desempenho;
+  - rodados sozinhos, dois desses testes passaram, e `test_server_p95_under_100ms_with_8_concurrent_clients` continuou falhando. A causa é a carga de CPU de outros processos da máquina; o CI roda esses testes.
+- **Limitações:**
+  - nenhuma matriz real foi lida, e o gate continua v4: um painel importado ainda não marca nenhuma cultivar;
+  - a ordem dos cromossomos na matriz canônica é a de texto ("chr10" antes de "chr2"). Isso basta para o hash ser determinístico, mas não é a ordem genômica.
+- **Próximo:** etapa 2, com `markers link`, gate v5 e check `panel` (INV-80, INV-81).
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
