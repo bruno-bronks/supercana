@@ -113,6 +113,12 @@ CREATE TABLE IF NOT EXISTS marker_panel (
 CREATE TABLE IF NOT EXISTS marker_clone (
   panel_id INTEGER NOT NULL REFERENCES marker_panel(id), cultivar_key TEXT NOT NULL,
   sample TEXT NOT NULL, missing REAL NOT NULL, PRIMARY KEY (panel_id, cultivar_key));
+CREATE TABLE IF NOT EXISTS identity_link (
+  source TEXT NOT NULL, cultivar_key TEXT NOT NULL, matrix_sha256 TEXT NOT NULL,
+  sample TEXT NOT NULL, evidence_kind TEXT NOT NULL, evidence_ref TEXT NOT NULL,
+  excerpt TEXT NOT NULL, locator TEXT NOT NULL, reviewer TEXT NOT NULL, decided TEXT NOT NULL,
+  content_sha256 TEXT NOT NULL, linked_at TEXT NOT NULL,
+  PRIMARY KEY (source, cultivar_key, matrix_sha256));
 """
 # Colunas da curadoria (Sprint 10; INV-56, INV-60). Opcionais: observação v1 fica com NULL.
 CONTEXT_COLUMNS = (
@@ -607,6 +613,40 @@ class Inventory:
             "SELECT cultivar_key, sample, missing FROM marker_clone WHERE panel_id = ? "
             "ORDER BY cultivar_key",
             (panel_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def add_identity_links(self, rows: list[dict[str, Any]]) -> int:
+        """Grava vínculos de identidade numa transação (INV-82); devolve quantos eram novos.
+        O mesmo vínculo é ignorado; a mesma chave com outro conteúdo recusa o lote inteiro."""
+        new = []
+        for r in rows:
+            old = self.conn.execute(
+                "SELECT content_sha256 FROM identity_link WHERE source = ? AND cultivar_key = ? "
+                "AND matrix_sha256 = ?",
+                (r["source"], r["cultivar_key"], r["matrix_sha256"]),
+            ).fetchone()
+            if old is None:
+                new.append(r)
+            elif old[0] != r["content_sha256"]:
+                raise InventoryError(
+                    f"{r['source']} {r['cultivar_key']}: vínculo já existe com outro conteúdo"
+                )
+        now = self.clock()
+        with self.conn:
+            self.conn.executemany(
+                "INSERT INTO identity_link (source, cultivar_key, matrix_sha256, sample, "
+                "evidence_kind, evidence_ref, excerpt, locator, reviewer, decided, "
+                "content_sha256, linked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(r["source"], r["cultivar_key"], r["matrix_sha256"], r["sample"],
+                  r["evidence_kind"], r["evidence_ref"], r["excerpt"], r["locator"],
+                  r["reviewer"], r["decided"], r["content_sha256"], now) for r in new],
+            )  # fmt: skip
+        return len(new)
+
+    def identity_links(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM identity_link ORDER BY source, cultivar_key, matrix_sha256"
         ).fetchall()
         return [dict(r) for r in rows]
 

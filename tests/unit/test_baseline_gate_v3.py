@@ -14,10 +14,10 @@ from biogen.baseline_gate import (
     NEVER_PASS,
     PRIMARY_GROUPS,
     PROTOCOL_VERSION,
-    assess,
     protocol,
     trial_key,
 )
+from tests.gate_marking import gate as assess
 
 BIO = ("trait:biomass", "t/ha/yr", "dry", "aboveground", "plot-harvest")
 CEL = ("trait:cellulose", "%", "dry", "stalk", "two-stage-acid")
@@ -60,7 +60,7 @@ def group_of(rec: dict[str, Any], g: tuple[str, ...]) -> dict[str, Any]:
 
 
 def test_v3_primary_groups_and_never_pass_hold_in_v4() -> None:
-    assert PROTOCOL_VERSION == "4"  # v4 mantém as regras da v3 (ADR-0025)
+    assert PROTOCOL_VERSION == "5"  # v4 e v5 mantêm as regras da v3 (ADR-0025, ADR-0030)
     assert PRIMARY_GROUPS == (
         BIO,
         ("trait:biomass", "t/ha/yr", "dry", "aboveground", "component-sum"),
@@ -71,7 +71,7 @@ def test_v3_primary_groups_and_never_pass_hold_in_v4() -> None:
     assert frozenset({"model-estimate", "other", "unclassified"}) == NEVER_PASS
     assert MEASURED_CLASSES.isdisjoint(NEVER_PASS)
     p = protocol()
-    assert (p["version"], p["min_sources"]) == ("4", 3)
+    assert (p["version"], p["min_sources"]) == ("5", 3)
     assert p["group"] == ["trait", "unit", "basis", "tissue", "method_class"]
     assert p["never_pass"] == ["model-estimate", "other", "unclassified"]
 
@@ -172,7 +172,7 @@ def test_empty_inventory_lists_every_primary_group_with_reasons() -> None:
     assert rec["decision"]["reasons"][0] == (
         "trait:biomass (t/ha/yr, dry, aboveground, plot-harvest): 0/30 cultivares com genótipo "
         "e fenótipo; 0/3 fontes independentes; 0/2 dobras; 0/30 com marcadores; "
-        "0/30 com contexto de ensaio"
+        "0/30 com contexto de ensaio; painel: nenhum painel ligado"
     )
 
 

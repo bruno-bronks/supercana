@@ -22,7 +22,7 @@
 - [gate de baseline pré-registrado (Sprint 5)](specs/baseline-gate.md)
 - [Gate v4: alvos substitutos, fibra e TCH (Sprint 13)](specs/baseline-gate-v4.md); decisões: [ADR-0025](adr/0025-vocabulario-metodo-v2-tch.md)
 - [Importação de conjuntos abertos de fenótipo (Sprint 14, concluída em 2026-12-30)](specs/open-dataset-import.md); decisões: [ADR-0026](adr/0026-conjuntos-abertos-registro.md), [ADR-0027](adr/0027-mapeamento-e-importacao-de-conjuntos.md), [ADR-0028](adr/0028-download-de-conjuntos-com-allowlist.md)
-- [Matrizes de marcadores e painel comum entre fontes (Sprint 15; decisões tomadas em 2026-12-30; etapa 1 concluída)](specs/marker-panel.md); decisão: [ADR-0029](adr/0029-matrizes-de-marcadores-e-qc.md)
+- [Matrizes de marcadores e painel comum entre fontes (Sprint 15; decisões tomadas em 2026-12-30; etapas 1 e 2a concluídas)](specs/marker-panel.md); decisões: [ADR-0029](adr/0029-matrizes-de-marcadores-e-qc.md), [ADR-0030](adr/0030-vinculos-de-identidade-e-gate-v5.md)
 - [decisão de baseline (Sprint 5, protocolo v1, histórico)](reports/baseline-decision-sprint5.md)
 - [decisão de baseline (protocolo v2, Sprint 6, histórico)](reports/baseline-decision-v2.md)
 - [decisão de baseline (protocolo v3, Sprint 12, histórico)](reports/baseline-decision-v3.md)

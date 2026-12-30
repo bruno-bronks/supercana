@@ -14,11 +14,12 @@ from biogen.baseline_gate import (
     NO_MARKERS,
     NO_TRAIN,
     TRAIN,
-    assess,
     input_sha256,
     protocol,
     render_markdown,
 )
+from tests.gate_marking import gate as assess
+from tests.gate_marking import links, panel
 
 BIO = ("trait:biomass", "t/ha/yr", "dry")
 
@@ -75,7 +76,8 @@ def keys(n: int) -> set[str]:
 def reason(group: str) -> str:
     return (
         f"{group}: 0/30 cultivares com genótipo e fenótipo; 0/3 fontes independentes; "
-        "0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio"
+        "0/2 dobras; 0/30 com marcadores; 0/30 com contexto de ensaio; "
+        "painel: nenhum painel ligado"
     )
 
 
@@ -122,6 +124,8 @@ def test_empty_inventory_means_do_not_train_with_numeric_reasons() -> None:
         "verified_observations": 0,
         "unverified_excluded": 0,
         "marker_cultivars": 0,
+        "marker_panels": 0,
+        "identity_links": 0,
     }
     assert rec["protocol"] == protocol()
     assert rec["curation_priorities"] == []
@@ -144,12 +148,17 @@ def test_sufficient_data_opens_the_gate() -> None:
         "sources": 3,
         "folds": 3,
         "cultivars_with_markers": 30,
+        "panels": 1,
+        "reference": "R570 1",
+        "common_markers": 1000,
+        "panel_problem": None,
         "cultivars_with_context": 30,
         "checks": {
             "cultivars": True,
             "sources": True,
             "folds": True,
             "markers": True,
+            "panel": True,
             "context": True,
             "method": True,
         },
@@ -260,20 +269,22 @@ def test_curation_priorities_order_flags_and_cap() -> None:
 
 def test_fingerprint_ignores_order_and_tracks_content() -> None:
     rep, obs = report(3), spread(3, 2)
-    base = input_sha256(rep, obs, ["C001", "C000"])
-    assert base == input_sha256(rep, list(reversed(obs)), ["C000", "C001", "C000"])
-    assert base != input_sha256(rep, obs, ["C000"])
-    assert base != input_sha256(rep, obs[:2], ["C000", "C001"])
+    two = [panel(["C000", "C001"])]
+    base = input_sha256(rep, obs, two, links(obs, ["C001", "C000"]))
+    assert base == input_sha256(rep, list(reversed(obs)), two, links(obs, ["C000", "C001"]) * 2)
+    assert base != input_sha256(rep, obs, [panel(["C000"])], links(obs, ["C000", "C001"]))
+    assert base != input_sha256(rep, obs, two, links(obs, ["C000"]))
+    assert base != input_sha256(rep, obs[:2], two, links(obs, ["C000", "C001"]))
     assert assess(rep, obs, ["C000", "C001"])["input_sha256"] == base
 
 
 def test_markdown_states_decision_reasons_and_tables() -> None:
     md = render_markdown(assess(report(2, assemblies=1), []))
-    assert md.startswith("# Decisão de baseline preditivo (protocolo v4)\n")
+    assert md.startswith("# Decisão de baseline preditivo (protocolo v5)\n")
     assert "**não treinar** (treinar: não)." in md
     assert f"- {NO_MARKERS}" in md
     row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | energia | 0 | 0 | 0 | 0 |"
-    assert row + " 0 | 0 | 0 | não |" in md
+    assert row + " 0 | 0 | 0 | 0 | 0 | não |" in md
     assert "| C000 | 1 | não | 0 |" in md
     assert md.endswith("\n")
     open_md = render_markdown(assess(report(30), spread(30, 3), keys(30)))

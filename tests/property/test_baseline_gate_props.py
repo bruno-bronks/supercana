@@ -8,7 +8,7 @@ from typing import Any
 from hypothesis import given
 from hypothesis import strategies as st
 
-from biogen.baseline_gate import assess
+from tests.gate_marking import gate as assess
 
 GROUPS = [
     ("trait:biomass", "t/ha/yr", "dry"),

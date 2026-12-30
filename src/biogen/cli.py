@@ -22,6 +22,7 @@ from biogen import (
     cli_dataset,
     cli_markers,
     hypotheses,
+    markers,
     oidc,
     prioritize,
     web_auth,
@@ -336,7 +337,9 @@ def _baseline(args: argparse.Namespace, settings: Settings) -> int:
             Inventory(Path(settings.inventory_path)) as inv,
             Catalog(Path(settings.catalog_path)) as catalog,
         ):
-            rec = baseline_gate.assess(build_report(inv, catalog.dump()), inv.observations())
+            panels, links = markers.gate_inputs(inv, Path(settings.markers_dir))
+            report = build_report(inv, catalog.dump())
+            rec = baseline_gate.assess(report, inv.observations(), panels, links)
         for out, text in (
             (Path(args.json_out), json.dumps(rec, ensure_ascii=False, indent=2) + "\n"),
             (Path(args.md_out), baseline_gate.render_markdown(rec)),

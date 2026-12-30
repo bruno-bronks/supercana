@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from biogen import jats
+from biogen.baseline_gate import Link, Panel
 from biogen.cultivar import CultivarClass, classify
 from biogen.dataset_import import (
     DELIMITERS,
@@ -596,6 +597,34 @@ def _store(p: Prepared, out_root: Path) -> Path:
     except FileExistsError:  # pragma: no cover - corrida com outro processo
         tmp.unlink()
     return path
+
+
+def _matrix_markers(path: Path, sha: str) -> frozenset[tuple[str, int, str, str]] | None:
+    """Marcadores da matriz canônica; None se ausente, link simbólico ou com outro hash."""
+    if path.is_symlink() or not path.is_file():
+        return None
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != sha:
+        return None
+    out = set()
+    for line in data.decode("utf-8").splitlines()[1:]:
+        _, chrom, pos, ref, alt = line.split("\t", 5)[:5]
+        out.add((chrom, int(pos), ref, alt))
+    return frozenset(out)
+
+
+def gate_inputs(inv: Inventory, out_root: Path) -> tuple[list[Panel], list[Link]]:
+    """Painéis importados e vínculos por evidência, na forma que o gate v5 recebe (INV-80)."""
+    panels = []
+    for row in inv.marker_panels():
+        sha = str(row["matrix_sha256"])
+        path = out_root / slug(doi_of(str(row["dataset"]))) / f"{sha}.tsv"
+        clones = frozenset(str(c["cultivar_key"]) for c in inv.marker_clones(int(row["id"])))
+        ref = (str(row["reference"]), str(row["reference_version"]))
+        panels.append(Panel(sha, str(row["dataset"]), *ref, clones, _matrix_markers(path, sha)))
+    links = [(str(x["source"]), str(x["cultivar_key"]), str(x["matrix_sha256"]))
+             for x in inv.identity_links()]  # fmt: skip
+    return panels, links
 
 
 def import_panel(

@@ -6,11 +6,12 @@ from typing import Any
 from biogen.baseline_gate import (
     NO_CONTEXT,
     NO_MARKERS,
-    assess,
     input_sha256,
     protocol,
     render_markdown,
 )
+from tests.gate_marking import gate as assess
+from tests.gate_marking import links, panel
 
 GOLDEN = Path(__file__).resolve().parents[1] / "fixtures" / "baseline_decision_golden.md"
 BIO = ("trait:biomass", "t/ha/yr", "dry")
@@ -48,7 +49,7 @@ def ob(key: str, pub: str, *, value: float = 1.0, verified: bool = True,
 
 def test_protocol_is_exact() -> None:
     assert protocol() == {
-        "version": "4",
+        "version": "5",
         "group": ["trait", "unit", "basis", "tissue", "method_class"],
         "min_cultivars": 30,
         "min_sources": 3,
@@ -96,18 +97,28 @@ def test_protocol_is_exact() -> None:
         "tier_rule": "só grupo-alvo decide; nível registrado = energia se algum alvo de energia "
         "passa, senão substituto; baseline substituto nunca é apresentado como preditor de "
         "biomassa seca ou celulose",
-        "eligibility": "elegível = cultivar com genótipo no relatório ENA ou com linha na "
-        "matriz de marcadores",
+        "eligibility": "elegível = cultivar com genótipo no relatório ENA ou com vínculo de "
+        "identidade a um painel de marcadores importado",
+        "identity_rule": "marcada = cultivar do grupo cuja observação verificada tem vínculo de "
+        "identidade: mesmo conjunto do painel e mesma chave, ou vínculo por evidência literal "
+        "com revisor humano; nome igual sozinho nunca basta",
+        "min_common_markers": 1000,
+        "panel_rule": "painéis ligados às cultivares marcadas do grupo: mesma referência (nome "
+        "e versão) e ≥ min_common_markers marcadores comuns a todos (cromossomo, posição, ref e "
+        "alt; sem liftover nem reorientação de alelos)",
     }
 
 
 def test_fingerprint_is_pinned_and_covers_observation_content() -> None:
     rep = {"cultivars": {"Ä1": cultivar()}}
-    # forma da observação anterior à v3: prova que a fórmula da impressão digital não mudou
+    # v5: a fórmula passa a cobrir painéis e vínculos (ADR-0030); o valor fixado prova que ela
+    # não muda sem querer. Forma da observação anterior à v3.
     obs = [{k: v for k, v in ob("Ä1", "p").items() if k not in ("tissue", "method_class")}]
-    pinned = input_sha256(rep, obs, ["Ä1"])
-    assert pinned == "d3fa13f2b9f00466f822d334f60f8c49e0207c0e1808f4524e04005ad997cb1d"
-    assert pinned != input_sha256(rep, [ob("Ä1", "p", value=2.0)], ["Ä1"])
+    pan, lin = [panel(["Ä1"])], links(obs, ["Ä1"])
+    pinned = input_sha256(rep, obs, pan, lin)
+    assert pinned == "05f387f366db3eae614363e0d06de81cebd16e2a3e0ab03a717b63e9569955c0"
+    assert pinned != input_sha256(rep, [ob("Ä1", "p", value=2.0)], pan, lin)
+    assert pinned != input_sha256(rep, obs, [panel(["Ä1"], sha="b" * 64)], lin)
 
 
 def test_fold_needs_ten_cultivars_not_nine() -> None:
@@ -142,6 +153,8 @@ def test_input_counts_are_exact() -> None:
         "verified_observations": 2,
         "unverified_excluded": 1,
         "marker_cultivars": 2,
+        "marker_panels": 1,
+        "identity_links": 2,
     }
 
 
@@ -170,4 +183,4 @@ def test_markdown_marks_passing_group() -> None:
     obs = [ob(f"C{i:02d}", f"pub{i % 3}", context=True) for i in range(30)]
     md = render_markdown(assess(rep, obs, [f"C{i:02d}" for i in range(30)]))
     row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | energia | 30 | 30 | 3 | 3 |"
-    assert row + " 3 | 30 | 30 | sim |" in md
+    assert row + " 3 | 30 | 1 | 1000 | 30 | sim |" in md

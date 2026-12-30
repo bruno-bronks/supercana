@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **15 (matrizes de marcadores e painel comum), etapa 1 concluída em 2026-12-30** ([specs/marker-panel.md](specs/marker-panel.md), ADR-0029): mapeamento, `markers check`, `markers import`, QC pré-registrado e tabelas `marker_panel` e `marker_clone`; nenhuma matriz real lida; etapa 2 (vínculos e gate v5) pendente. Sprint 14 (importação de conjuntos abertos de fenótipo) concluída em 2026-12-30 ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026 a ADR-0028): manifesto e registro, mapeamento com `check` e amostra, `import` com revisão por mapeamento, e `fetch` com allowlist fixa. Nenhum conjunto real foi baixado, registrado nem importado. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **15 (matrizes de marcadores e painel comum), etapas 1 e 2a concluídas em 2026-12-30** ([specs/marker-panel.md](specs/marker-panel.md), ADR-0029 e ADR-0030): mapeamento, `markers check`, `markers import`, QC pré-registrado, `markers link` e gate v5 com o check `panel`; nenhuma matriz real lida; decisão continua **não treinar**; etapa 2b (snapshot, API e tela web) pendente. Sprint 14 (importação de conjuntos abertos de fenótipo) concluída em 2026-12-30 ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026 a ADR-0028): manifesto e registro, mapeamento com `check` e amostra, `import` com revisão por mapeamento, e `fetch` com allowlist fixa. Nenhum conjunto real foi baixado, registrado nem importado. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -708,6 +708,35 @@ O responsável pediu: "sim, pode fazer o commit e iniciar a etapa 1". Decisão: 
   - nenhuma matriz real foi lida, e o gate continua v4: um painel importado ainda não marca nenhuma cultivar;
   - a ordem dos cromossomos na matriz canônica é a de texto ("chr10" antes de "chr2"). Isso basta para o hash ser determinístico, mas não é a ordem genômica.
 - **Próximo:** etapa 2, com `markers link`, gate v5 e check `panel` (INV-80, INV-81).
+- **Envio:** autorizado pelo responsável ("sim, pode enviar e iniciar a etapa 2"); `d50d1f9` e `da0815b` enviados. CI 52848896541 (commit da0815b) aprovado nos quatro jobs (gates, web, stack, security).
+
+### 2026-12-30 — Sprint 15, etapa 2a: vínculos de identidade e gate v5
+Decisão: [ADR-0030](adr/0030-vinculos-de-identidade-e-gate-v5.md). A etapa 2 foi dividida, como na Sprint 14: a 2a traz vínculos, gate e relatório; a 2b traz snapshot, API e tela web.
+- **`identity_links.py` e `biogen markers link --file` (INV-80, INV-82):**
+  - cada linha traz um trecho conferido num texto guardado ou num arquivo de conjunto registrado. O trecho tem de citar a cultivar, a amostra tem de ser desse clone no painel, e o revisor é humano;
+  - vínculo da mesma fonte do painel é recusado, porque já é automático;
+  - o lote é atômico, e a mesma chave com outro conteúdo é recusada;
+  - tabela `identity_link`; auditoria `markers.linked`.
+- **Gate v5 (`baseline_gate.py`, INV-80, INV-81):**
+  - marcada = observação verificada com vínculo (mesmo conjunto ou evidência);
+  - check `panel`: referência idêntica (nome e versão em separado), matriz canônica presente com o hash certo e ≥ 1.000 marcadores comuns;
+  - relatório com painéis e marcadores comuns por grupo;
+  - impressão digital cobre painéis e vínculos;
+  - `markers.gate_inputs` alimenta o `baseline assess`.
+- **Testes antigos do gate:** passam por `tests/gate_marking.py`, que converte as chaves marcadas num painel sintético de 1.000 marcadores com vínculos. Os goldens do relatório e do dashboard foram regenerados e revisados: mudam só a versão, as regras novas, as colunas, o motivo do painel e o id do snapshot.
+- **Testes novos:** 12 do gate v5, 29 de vínculos e entrada do gate, e 4 de contrato (o arquivo de contrato tem 8), incluindo a integração `markers import` → `markers link` → `baseline assess`.
+- **Mutação** (`reports/mutation-sprint15b.json`): primeira rodada 33/36.
+  - Sobreviveram vínculo automático sem conferir o clone e data "20261230", que o Python aceita: os dois ganharam testes.
+  - O terceiro (regex do hash do painel) era equivalente, porque só hashes importados passam; a verificação redundante saiu do código.
+  - Final: 35/35.
+- **Correção durante a etapa:** a referência era comparada como texto único ("R570 1" sem versão empataria com "R570" versão "1"). Agora a comparação é da tupla, com teste.
+- **`scripts/check.py --system-certs`** (`reports/check-20261230T224507Z.json`):
+  - aprovados: ruff, mypy (194 arquivos), bandit, pip-audit e SBOM;
+  - pytest: 1894 aprovados, 4 pulados e 2 falhas. Uma é de desempenho (`test_api_p95_under_50ms_on_3000_cultivars`). A outra era o golden do dashboard, regenerado depois do check;
+  - rodados de novo, `test_dashboard.py` e os testes de desempenho passaram (12 aprovados).
+- **Limitações:**
+  - o snapshot da API e a tela web ainda calculam o gate sem painéis (etapa 2b);
+  - nenhuma matriz real foi lida, e não há vínculo real: 0 painéis, decisão **não treinar**.
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.

@@ -14,10 +14,10 @@ from biogen.baseline_gate import (
     TARGET_GROUPS,
     TRAIN,
     TRAIN_PROXY,
-    assess,
     protocol,
     render_markdown,
 )
+from tests.gate_marking import gate as assess
 from tests.unit.test_baseline_gate_v3 import BIO, group_of, keys, report, spread
 
 CANE = ("trait:cane-yield", "t/ha", "fresh", "stalk", "plot-weighing")
@@ -27,7 +27,7 @@ LIGNIN = ("trait:lignin", "%", "dry", "stalk", "detergent")
 
 
 def test_protocol_is_v4_with_seven_proxy_groups() -> None:
-    assert PROTOCOL_VERSION == "4"
+    assert PROTOCOL_VERSION == "5"  # v5 mantém os alvos da v4 (ADR-0030)
     assert PROXY_GROUPS == (
         CANE,
         FIB_FRESH,
@@ -40,9 +40,9 @@ def test_protocol_is_v4_with_seven_proxy_groups() -> None:
     assert TARGET_GROUPS == PRIMARY_GROUPS + PROXY_GROUPS
     assert len(set(TARGET_GROUPS)) == 12
     p = protocol()
-    assert p["version"] == "4"
+    assert p["version"] == "5"
     assert p["proxy_targets"] == [list(g) for g in PROXY_GROUPS]
-    assert "matriz de marcadores" in p["eligibility"]
+    assert "painel de marcadores" in p["eligibility"]  # v5: vínculo de identidade
     for key in ("min_cultivars", "min_sources", "min_fold_cultivars", "min_folds"):
         assert p[key] == {"min_cultivars": 30, "min_sources": 3,
                           "min_fold_cultivars": 10, "min_folds": 2}[key]  # fmt: skip
@@ -112,7 +112,7 @@ def test_fresh_and_dry_fiber_never_pool() -> None:
 
 
 def test_marker_matrix_makes_a_clone_eligible_without_ena_genotype() -> None:
-    """Decisão 4: elegível = genótipo ENA ou linha na matriz de marcadores."""
+    """Decisão 4: elegível = genótipo ENA ou vínculo a um painel de marcadores (v5)."""
     no_ena = {
         "cultivars": {k: {**c, "genotype": False} for k, c in report(30)["cultivars"].items()}
     }
@@ -132,7 +132,7 @@ def test_marker_only_clone_outside_the_report_is_eligible() -> None:
 
 def test_markdown_shows_tier_and_proxy_warning() -> None:
     md = render_markdown(assess(report(30), spread(30, 3, CANE), keys(30)))
-    assert "# Decisão de baseline preditivo (protocolo v4)" in md
+    assert "# Decisão de baseline preditivo (protocolo v5)" in md
     assert "| Grupo | Nível |" in md
     assert "| trait:cane-yield (t/ha, fresh, stalk, plot-weighing) | substituto |" in md
     assert "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | energia |" in md
