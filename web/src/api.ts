@@ -95,6 +95,7 @@ export type GateGroup = {
   tissue: string; // gate v3 (ADR-0024)
   method_class: string;
   primary: boolean;
+  tier: string | null; // gate v4: energia, substituto ou null (ADR-0025)
   cultivars_with_phenotype: number;
   eligible_cultivars: number;
   publications: number;
@@ -108,7 +109,7 @@ export type Baseline = {
   input_sha256: string;
   protocol: { version: string; min_cultivars: number; min_sources: number };
   groups: GateGroup[];
-  decision: { train: boolean; outcome: string; reasons: string[] };
+  decision: { train: boolean; outcome: string; target_tier: string | null; reasons: string[] };
 };
 export type Gaps = {
   summary: Record<string, number>;

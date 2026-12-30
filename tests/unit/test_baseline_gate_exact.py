@@ -48,7 +48,7 @@ def ob(key: str, pub: str, *, value: float = 1.0, verified: bool = True,
 
 def test_protocol_is_exact() -> None:
     assert protocol() == {
-        "version": "3",
+        "version": "4",
         "group": ["trait", "unit", "basis", "tissue", "method_class"],
         "min_cultivars": 30,
         "min_sources": 3,
@@ -84,6 +84,20 @@ def test_protocol_is_exact() -> None:
             ["trait:cellulose", "%", "dry", "stalk", "detergent"],
             ["trait:cellulose", "%", "dry", "stalk", "nir-prediction"],
         ],
+        "proxy_targets": [
+            ["trait:cane-yield", "t/ha", "fresh", "stalk", "plot-weighing"],
+            ["trait:fiber", "%", "fresh", "stalk", "press-method"],
+            ["trait:fiber", "%", "fresh", "stalk", "direct-wash"],
+            ["trait:fiber", "%", "fresh", "stalk", "nir-prediction"],
+            ["trait:fiber", "%", "dry", "stalk", "two-stage-acid"],
+            ["trait:fiber", "%", "dry", "stalk", "detergent"],
+            ["trait:fiber", "%", "dry", "stalk", "nir-prediction"],
+        ],
+        "tier_rule": "só grupo-alvo decide; nível registrado = energia se algum alvo de energia "
+        "passa, senão substituto; baseline substituto nunca é apresentado como preditor de "
+        "biomassa seca ou celulose",
+        "eligibility": "elegível = cultivar com genótipo no relatório ENA ou com linha na "
+        "matriz de marcadores",
     }
 
 
@@ -112,10 +126,11 @@ def test_no_markers_reason_only_when_markers_are_absent() -> None:
     rep = {"cultivars": {"A1": cultivar()}}
     reasons = assess(rep, [], ["A1"])["decision"]["reasons"]
     assert NO_MARKERS not in reasons
-    assert reasons[-2].startswith("trait:cellulose")
+    last_target = "trait:fiber (%, dry, stalk, nir-prediction)"  # v4: último alvo substituto
+    assert reasons[-2].startswith(last_target)
     assert reasons[-1] == NO_CONTEXT
     with_ctx = assess(rep, [ob("A1", "p", context=True)], ["A1"])["decision"]["reasons"]
-    assert with_ctx[-1].startswith("trait:cellulose")
+    assert with_ctx[-1].startswith(last_target)
 
 
 def test_input_counts_are_exact() -> None:
@@ -154,5 +169,5 @@ def test_markdown_marks_passing_group() -> None:
     rep = {"cultivars": {f"C{i:02d}": cultivar() for i in range(30)}}
     obs = [ob(f"C{i:02d}", f"pub{i % 3}", context=True) for i in range(30)]
     md = render_markdown(assess(rep, obs, [f"C{i:02d}" for i in range(30)]))
-    row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | sim | 30 | 30 | 3 | 3 |"
+    row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | energia | 30 | 30 | 3 | 3 |"
     assert row + " 3 | 30 | 30 | sim |" in md

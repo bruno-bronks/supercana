@@ -94,9 +94,18 @@ def test_empty_inventory_means_do_not_train_with_numeric_reasons() -> None:
             reason("trait:cellulose (%, dry, stalk, two-stage-acid)"),
             reason("trait:cellulose (%, dry, stalk, detergent)"),
             reason("trait:cellulose (%, dry, stalk, nir-prediction)"),
+            # v4: alvos substitutos (ADR-0025)
+            reason("trait:cane-yield (t/ha, fresh, stalk, plot-weighing)"),
+            reason("trait:fiber (%, fresh, stalk, press-method)"),
+            reason("trait:fiber (%, fresh, stalk, direct-wash)"),
+            reason("trait:fiber (%, fresh, stalk, nir-prediction)"),
+            reason("trait:fiber (%, dry, stalk, two-stage-acid)"),
+            reason("trait:fiber (%, dry, stalk, detergent)"),
+            reason("trait:fiber (%, dry, stalk, nir-prediction)"),
             NO_MARKERS,
             NO_CONTEXT,
         ],
+        "target_tier": None,
     }
     assert [(g["trait"], g["primary"], g["passes"]) for g in rec["groups"]] == [
         ("trait:biomass", True, False),
@@ -104,6 +113,8 @@ def test_empty_inventory_means_do_not_train_with_numeric_reasons() -> None:
         ("trait:cellulose", True, False),
         ("trait:cellulose", True, False),
         ("trait:cellulose", True, False),
+        ("trait:cane-yield", False, False),
+        *[("trait:fiber", False, False)] * 6,
     ]
     assert rec["inputs"] == {
         "named_cultivars": 0,
@@ -126,6 +137,7 @@ def test_sufficient_data_opens_the_gate() -> None:
         "tissue": "aboveground",
         "method_class": "plot-harvest",
         "primary": True,
+        "tier": "energia",
         "cultivars_with_phenotype": 30,
         "eligible_cultivars": 30,
         "publications": 3,
@@ -143,7 +155,12 @@ def test_sufficient_data_opens_the_gate() -> None:
         },
         "passes": True,
     }
-    assert rec["decision"] == {"train": True, "outcome": TRAIN, "reasons": []}
+    assert rec["decision"] == {
+        "train": True,
+        "outcome": TRAIN,
+        "target_tier": "energia",
+        "reasons": [],
+    }
 
 
 @pytest.mark.parametrize(
@@ -189,14 +206,16 @@ def test_context_is_required_per_cultivar() -> None:
 
 def test_unverified_fresh_and_ungenotyped_never_count() -> None:
     rep = report(30)
-    rep["cultivars"]["C000"]["genotype"] = False
+    rep["cultivars"]["C000"]["genotype"] = False  # v4: sem genótipo ENA e sem marcadores
     obs = spread(30, 3)
     obs[1]["verified"] = False
     fresh = [ob(f"C{i:03d}", "pubF", ("trait:biomass", "t/ha/yr", "fresh")) for i in range(30)]
-    rec = assess(rep, obs + fresh, keys(30))
+    rec = assess(rep, obs + fresh, keys(30) - {"C000"})
     g = bio(rec)
     assert (g["cultivars_with_phenotype"], g["eligible_cultivars"]) == (29, 28)
-    fresh_g = next(x for x in rec["groups"] if x["basis"] == "fresh")
+    fresh_g = next(  # v4: fibra fresca também é grupo listado
+        x for x in rec["groups"] if x["basis"] == "fresh" and x["trait"] == "trait:biomass"
+    )
     assert (fresh_g["primary"], fresh_g["publications"]) == (False, 1)
     assert rec["inputs"]["unverified_excluded"] == 1
     assert rec["decision"]["train"] is False
@@ -214,7 +233,8 @@ def test_groups_are_primary_first_then_sorted() -> None:
         "trait:cellulose",
         "trait:cellulose",
         "trait:cellulose",
-        "trait:fiber",
+        "trait:cane-yield",  # v4: alvos substitutos depois dos de energia
+        *["trait:fiber"] * 6,
         "trait:lignin",
     ]
 
@@ -249,10 +269,10 @@ def test_fingerprint_ignores_order_and_tracks_content() -> None:
 
 def test_markdown_states_decision_reasons_and_tables() -> None:
     md = render_markdown(assess(report(2, assemblies=1), []))
-    assert md.startswith("# Decisão de baseline preditivo (protocolo v3)\n")
+    assert md.startswith("# Decisão de baseline preditivo (protocolo v4)\n")
     assert "**não treinar** (treinar: não)." in md
     assert f"- {NO_MARKERS}" in md
-    row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | sim | 0 | 0 | 0 | 0 |"
+    row = "| trait:biomass (t/ha/yr, dry, aboveground, plot-harvest) | energia | 0 | 0 | 0 | 0 |"
     assert row + " 0 | 0 | 0 | não |" in md
     assert "| C000 | 1 | não | 0 |" in md
     assert md.endswith("\n")

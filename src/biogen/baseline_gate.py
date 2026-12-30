@@ -14,10 +14,12 @@ from typing import Any
 from biogen.inventory import METHOD_CLASSES
 from biogen.inventory_report import GENOMIC, GENOTYPING, brazil_program
 
+# v4 (Sprint 13, ADR-0025): alvos substitutos (TCH e fibra) ao lado dos alvos de energia
+# da v3; só grupo-alvo decide; elegível = genótipo ENA ou matriz de marcadores. Limites da v3.
 # v3 (Sprint 12, ADR-0024; R-17, R-18): grupo inclui tecido e classe do método; alvos
 # primários só em classes medidas; publicações do mesmo ensaio (local, ano, identificador)
-# contam como uma fonte. Limites numéricos da v2. v1 e v2 ficam em docs/specs/baseline-gate.md.
-PROTOCOL_VERSION = "3"
+# contam como uma fonte. v1 a v3 ficam em docs/specs/baseline-gate.md.
+PROTOCOL_VERSION = "4"
 MIN_CULTIVARS = 30
 MIN_PUBLICATIONS = 3  # mínimo de fontes independentes (nome mantido: partner.py)
 MIN_FOLD_CULTIVARS = 10
@@ -52,6 +54,20 @@ COMPARATOR = "média do treino"
 METRICS = ("RMSE", "Spearman")
 NO_TRAIN = "não treinar"
 TRAIN = "elegível: treinar conforme o protocolo pré-registrado (treino exige ADR e revisão)"
+TRAIN_PROXY = (
+    "elegível só em alvo substituto: treinar baseline substituto conforme o protocolo "
+    "pré-registrado; não prevê biomassa seca nem celulose (treino exige ADR e revisão)"
+)
+ENERGY = "energia"
+PROXY = "substituto"
+ELIGIBILITY = (
+    "elegível = cultivar com genótipo no relatório ENA ou com linha na matriz de marcadores"
+)
+TIER_RULE = (
+    "só grupo-alvo decide; nível registrado = energia se algum alvo de energia passa, "
+    "senão substituto; baseline substituto nunca é apresentado como preditor de "
+    "biomassa seca ou celulose"
+)
 NO_MARKERS = (
     "nenhuma matriz de marcadores local: metadado ENA indica sequência disponível, "
     "não genótipo chamado"
@@ -70,6 +86,18 @@ PRIMARY_GROUPS: tuple[Group, ...] = tuple(
     for cls in METHOD_CLASSES
     if cls in MEASURED_CLASSES and trait in METHOD_CLASSES[cls]
 )
+# Alvos substitutos da v4, fixados na spec antes de qualquer importação (ordem da spec).
+PROXY_GROUPS: tuple[Group, ...] = (
+    ("trait:cane-yield", "t/ha", "fresh", "stalk", "plot-weighing"),
+    ("trait:fiber", "%", "fresh", "stalk", "press-method"),
+    ("trait:fiber", "%", "fresh", "stalk", "direct-wash"),
+    ("trait:fiber", "%", "fresh", "stalk", "nir-prediction"),
+    ("trait:fiber", "%", "dry", "stalk", "two-stage-acid"),
+    ("trait:fiber", "%", "dry", "stalk", "detergent"),
+    ("trait:fiber", "%", "dry", "stalk", "nir-prediction"),
+)
+TARGET_GROUPS = PRIMARY_GROUPS + PROXY_GROUPS
+_TIER = {**dict.fromkeys(PRIMARY_GROUPS, ENERGY), **dict.fromkeys(PROXY_GROUPS, PROXY)}
 
 
 def protocol() -> dict[str, Any]:
@@ -90,6 +118,9 @@ def protocol() -> dict[str, Any]:
         "metrics": list(METRICS),
         "win_rule": WIN_RULE,
         "primary_targets": [list(t) for t in PRIMARY_GROUPS],
+        "proxy_targets": [list(t) for t in PROXY_GROUPS],
+        "tier_rule": TIER_RULE,
+        "eligibility": ELIGIBILITY,
     }
 
 
@@ -163,7 +194,7 @@ def _group_stats(  # noqa: PLR0913  # depois do grupo, todos nomeados
     markers: frozenset[str],
     with_context: set[str],
 ) -> dict[str, Any]:
-    eligible = sorted(k for k in pubs_by_cultivar if k in genotyped)
+    eligible = sorted(k for k in pubs_by_cultivar if k in genotyped or k in markers)
     pubs: set[str] = set()
     sources: set[str] = set()
     exclusive: dict[str, int] = defaultdict(int)
@@ -192,6 +223,7 @@ def _group_stats(  # noqa: PLR0913  # depois do grupo, todos nomeados
         "tissue": tissue,
         "method_class": cls,
         "primary": group in PRIMARY_GROUPS,
+        "tier": _TIER.get(group),  # INV-71
         "cultivars_with_phenotype": len(pubs_by_cultivar),
         "eligible_cultivars": len(eligible),
         "publications": len(pubs),
@@ -261,7 +293,7 @@ def assess(
         by_group[g][o["cultivar_key"]].add(o["publication"])
         if _has_context(o):
             context[g].add(o["cultivar_key"])
-    order = list(PRIMARY_GROUPS) + sorted(set(by_group) - set(PRIMARY_GROUPS))
+    order = list(TARGET_GROUPS) + sorted(set(by_group) - set(TARGET_GROUPS))
     groups = [
         _group_stats(
             g,
@@ -273,8 +305,10 @@ def assess(
         )
         for g in order
     ]
-    train = any(g["passes"] for g in groups)
-    reasons = [] if train else [_reason(g) for g in groups if g["primary"]]
+    passed = {g["tier"] for g in groups if g["passes"] and g["tier"]}
+    tier = ENERGY if ENERGY in passed else PROXY if PROXY in passed else None
+    train = tier is not None
+    reasons = [] if train else [_reason(g) for g in groups if g["tier"]]
     if not train and not marker_set:
         reasons.append(NO_MARKERS)
     if not train and not any(context.values()):
@@ -291,7 +325,12 @@ def assess(
             "marker_cultivars": len(marker_set),
         },
         "groups": groups,
-        "decision": {"train": train, "outcome": TRAIN if train else NO_TRAIN, "reasons": reasons},
+        "decision": {
+            "train": train,
+            "outcome": {ENERGY: TRAIN, PROXY: TRAIN_PROXY, None: NO_TRAIN}[tier],
+            "target_tier": tier,
+            "reasons": reasons,
+        },
         "curation_priorities": _priorities(cultivars, observed),
     }
 
@@ -307,12 +346,14 @@ def render_markdown(rec: Mapping[str, Any]) -> str:
         "",
         "Gerado por `biogen baseline assess` a partir do inventário e do relatório da "
         "Sprint 4, sem rede e sem treino. Protocolo pré-registrado em "
-        "`docs/specs/baseline-gate.md`.",
+        "`docs/specs/baseline-gate.md` (v1 a v3) e `docs/specs/baseline-gate-v4.md`.",
         "",
         "## 1. Decisão",
         f"**{dec['outcome']}** (treinar: {_yes(dec['train'])}).",
         "",
     ]
+    if dec["target_tier"]:
+        lines += [f"Nível do alvo que passou: {dec['target_tier']}.", ""]
     lines += [f"- {r}" for r in dec["reasons"]]
     lines += [
         "",
@@ -329,6 +370,9 @@ def render_markdown(rec: Mapping[str, Any]) -> str:
         f"- Mínimo de cultivares com genótipo e fenótipo no grupo: {p['min_cultivars']}.",
         f"- Grupo: {', '.join(p['group'])}; classes que nunca passam: "
         f"{', '.join(p['never_pass'])}.",
+        f"- Alvos: {len(p['primary_targets'])} de energia e {len(p['proxy_targets'])} "
+        f"substitutos; {p['tier_rule']}.",
+        f"- Elegibilidade: {p['eligibility']}.",
         f"- Mínimo de fontes independentes: {p['min_sources']} ({p['source_rule']}).",
         f"- Dobras: fontes com ≥ {p['min_fold_cultivars']} cultivares elegíveis "
         f"exclusivas; mínimo {p['min_folds']}.",
@@ -341,12 +385,12 @@ def render_markdown(rec: Mapping[str, Any]) -> str:
         "",
         "## 4. Grupos (característica, unidade, base, tecido, classe de método)",
         "",
-        "| Grupo | Primário | Com fenótipo | Elegíveis | Publicações | Fontes | Dobras "
+        "| Grupo | Nível | Com fenótipo | Elegíveis | Publicações | Fontes | Dobras "
         "| Marcadores | Contexto | Passa |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     lines += [
-        f"| {_label(g)} | {_yes(g['primary'])} | "
+        f"| {_label(g)} | {g['tier'] or '—'} | "
         f"{g['cultivars_with_phenotype']} | {g['eligible_cultivars']} | {g['publications']} | "
         f"{g['sources']} | {g['folds']} | {g['cultivars_with_markers']} | "
         f"{g['cultivars_with_context']} | {_yes(g['passes'])} |"

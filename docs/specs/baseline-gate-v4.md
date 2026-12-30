@@ -2,7 +2,7 @@
 
 - **Estado:** aprovada pelo responsável em 2026-12-29. As quatro decisões estão abaixo, e as escolhas ficam registradas na [ADR-0025](../adr/0025-vocabulario-metodo-v2-tch.md).
   - Etapa 1 (vocabulário v2 e `trait:cane-yield`): implementada na Sprint 13.
-  - Etapa 2 (gate v4): pendente.
+  - Etapa 2 (gate v4): implementada na Sprint 13. Relatório em [baseline-decision-v4.md](../reports/baseline-decision-v4.md).
 - **Base:**
   - gate v3 ([baseline-gate.md](baseline-gate.md));
   - esquema de observação v2 ([observation-schema-v2.md](observation-schema-v2.md), ADR-0024);
@@ -33,6 +33,7 @@ Com o v3, o gate nunca abre com esses dados.
 ## Regra central: alvos de energia e alvos substitutos
 - **Coexistência:** os 5 grupos primários da v3 continuam valendo como **alvos de energia**. A v4 acrescenta **alvos substitutos**. Os dois níveis aparecem sempre no relatório, os de energia primeiro.
 - **Registro do nível:** a decisão registra em `target_tier` (`energia` ou `substituto`) o nível do grupo que passou. Se grupos dos dois níveis passarem, o nível registrado é `energia`.
+- **Só grupo-alvo decide:** só os 12 grupos-alvo podem abrir o gate. Um grupo observado fora deles (ex.: lignina) aparece no relatório com o nível "—", e mesmo passando nos checks não leva a treino. Na v3, qualquer grupo que passasse abria o gate. A v4 fecha essa porta para que todo treino tenha um nível declarado (INV-71).
 - **Uso de um baseline substituto (INV-71):** um baseline treinado em alvo substituto **nunca** é apresentado como preditor de biomassa seca ou celulose.
   - Ele serve para validar o pipeline genótipo → fenótipo e a transferência entre fontes.
   - Também ordena clones em características que o melhoramento já mede.

@@ -80,7 +80,9 @@ def test_fresh_mass_cannot_fill_the_dry_target(path: Path) -> None:
         measured(inv, pubs)
         rec = assess(build_report(inv, []), inv.observations())
     dry = rec["groups"][0]
-    (fresh,) = [g for g in rec["groups"] if g["basis"] == "fresh"]
+    (fresh,) = [  # v4: fibra fresca também aparece, como alvo substituto
+        g for g in rec["groups"] if g["basis"] == "fresh" and g["trait"] == "trait:biomass"
+    ]
     assert (dry["basis"], dry["cultivars_with_phenotype"]) == ("dry", 0)
     assert (fresh["basis"], fresh["cultivars_with_phenotype"], fresh["primary"]) == (
         "fresh",

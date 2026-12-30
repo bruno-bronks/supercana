@@ -23,7 +23,8 @@ Data: 2026-12-29. Status: aceito pelo responsável. As quatro decisões da espec
    - alvos de energia e alvos substitutos coexistem;
    - a fibra conta nas duas bases;
    - os ciclos ficam juntos, com o ciclo como covariável;
-   - a elegibilidade vale também para clones com matriz de marcadores.
+   - a elegibilidade vale também para clones com matriz de marcadores;
+   - só os 12 grupos-alvo (5 de energia e 7 substitutos) decidem. Um grupo observado fora deles nunca abre o gate. Na v3, qualquer grupo que passasse abria. A mudança garante que todo treino tenha nível declarado (`target_tier`, INV-71).
 
 ## Alternativas rejeitadas
 - **TCH como `trait:biomass` em base fresca:** misturaria massa fresca e seca na mesma característica. Isso contraria a regra "biomassa só em base seca" da curadoria e o rótulo dos alvos de energia.

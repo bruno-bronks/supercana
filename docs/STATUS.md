@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **13, gate v4 com alvos substitutos (fibra e TCH)**. Etapa 1 (vocabulário de método v2 e `trait:cane-yield`) concluída em 2026-12-30; etapa 2 (gate v4) pendente ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30** ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -578,12 +578,50 @@ O responsável pediu: "pode fazer o commit e iniciar a etapa 1". Spec [specs/bas
   - pytest: 1613 aprovados, 2 pulados e 1 falha de desempenho (`test_server_p95_under_100ms_with_8_concurrent_clients`, por carga de CPU de outros processos).
 - **Web:** `scripts/web_check.py` não foi rodado, porque nada em `web/` mudou.
 - **Próximo passo:** etapa 2, o gate v4.
+- **CI:** 52748569854 (commit ef708c6) aprovado nos quatro jobs.
+
+### 2026-12-30 — Sprint 13, etapa 2: gate v4
+O responsável pediu: "pode enviar e iniciar a etapa 2". Spec [specs/baseline-gate-v4.md](specs/baseline-gate-v4.md); ADR-0025.
+- **`baseline_gate.py`, protocolo v4:**
+  - 7 grupos substitutos (`PROXY_GROUPS`): TCH em `plot-weighing`; fibra fresca em `press-method`, `direct-wash` e `nir-prediction`; fibra seca em `two-stage-acid`, `detergent` e `nir-prediction`;
+  - os 12 grupos-alvo são listados sempre, energia primeiro;
+  - campo `tier` em cada grupo e `target_tier` na decisão, com o texto próprio `TRAIN_PROXY` para o baseline substituto (INV-71);
+  - elegível = genótipo ENA ou linha na matriz de marcadores;
+  - limites e regras da v3 inalterados.
+- **Desvio da v3, registrado na spec e na ADR:** só grupo-alvo decide. Na v3, qualquer grupo que passasse abria o gate.
+- **Consumidores:**
+  - a CLI grava por padrão `reports/baseline-v4.json` e `docs/reports/baseline-decision-v4.md`;
+  - a nota do relatório de inventário aponta para o gate v4;
+  - a tela web do gate ganhou a coluna "Nível" e a linha do nível que passou (`api.ts`, `views.tsx`).
+- **Goldens regenerados e conferidos:**
+  - gate: versão, 7 razões novas, coluna Nível, duas linhas do protocolo;
+  - dashboard: só as 7 razões novas;
+  - inventário: só a nota do gate.
+- **Decisão real** ([reports/baseline-decision-v4.md](reports/baseline-decision-v4.md), `input_sha256` 045af92d…1e95): **não treinar**. 0/30 nos 12 grupos-alvo, exceto a fibra seca do colmo (`two-stage-acid`, agora alvo substituto): 6/30 elegíveis e 1/3 fontes. 0 marcadores.
+- **Testes:**
+  - fase vermelha registrada (erro de importação);
+  - novo `tests/unit/test_baseline_gate_v4.py`, com 14 testes;
+  - adaptados aos 12 grupos e ao campo de nível: os testes v1 a v3 do gate, o adversarial, a CLI e a tela web (`views.test.tsx`).
+- **Na web, sem TDD:** o teste da tela foi ajustado depois da mudança na tela, não antes.
+- **Mutação dirigida do gate:** 11/11 mutantes mortos (`reports/mutation-sprint13b.json`, local).
+- **`scripts/check.py --system-certs`** (`reports/check-20261230T130313Z.json`):
+  - aprovados: mypy, bandit, pip-audit e SBOM;
+  - ruff acusou linhas longas no teste novo; corrigidas, e ruff e mypy foram rodados de novo, aprovados;
+  - pytest: 1626 aprovados, 2 pulados e 2 falhas de desempenho (`test_api_p95_under_50ms_on_3000_cultivars` e `test_server_p95_under_100ms_with_8_concurrent_clients`, por carga de CPU de outros processos).
+- **`scripts/web_check.py`** (`reports/web-check-20261230T130827Z.json`): tudo aprovado, inclusive e2e.
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
 
 ### Bloqueio do objetivo científico
-1. Gate de treino v3 (Sprint 12): **0/30** cultivares com genótipo e fenótipo nos alvos (biomassa em t/ha/ano, parte aérea, e celulose em % seca do colmo, só em classes de método medidas), 0/3 fontes independentes e nenhuma fonte local de marcadores com licença compatível. As 87 observações verificadas não contam: são t/ha por corte e fibra total. Pela literatura aberta, 2 de 24 artigos deram linhas no escopo; o caminho realista são dados de parceiros (item 2).
+1. Gate de treino v4 (Sprint 13). Nenhum dos 12 grupos-alvo passa:
+   - **energia:** biomassa em t/ha/ano da parte aérea e celulose em % seca do colmo;
+   - **substitutos:** TCH e fibra;
+   - **marcadores:** nenhuma fonte local de marcadores com licença compatível.
+
+   O melhor grupo é a fibra seca do colmo, com 6/30 cultivares e 1/3 fontes. Os conjuntos abertos com TCH e fibra (pesquisa de 2026-12-29) só contam depois de duas specs novas: importação de conjuntos abertos com licença conferida, e marcadores com painel comum entre fontes (R-15).
+
+   Na v3, o mesmo bloqueio aparecia como: **0/30** cultivares com genótipo e fenótipo nos alvos (biomassa em t/ha/ano, parte aérea, e celulose em % seca do colmo, só em classes de método medidas), 0/3 fontes independentes e nenhuma fonte local de marcadores com licença compatível. As 87 observações verificadas não contam: são t/ha por corte e fibra total. Pela literatura aberta, 2 de 24 artigos deram linhas no escopo; o caminho realista são dados de parceiros (item 2).
 
 ### Decisões e ações do responsável
 2. Propostas a parceiros (Sprint 9): preencher os dados do proponente, confirmar cargos e e-mails, revisão jurídica da seção de dados, leitura por especialista e decisão de envio (ordem: Embrapa, UENF, UFRRJ, RIDESA). Importar dado de parceiro exige acordo assinado e nova especificação.

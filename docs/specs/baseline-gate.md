@@ -14,7 +14,16 @@ Roadmap: "baseline preditivo somente se dados suficientes; aceite: validação i
 - `observations`: `Inventory.observations()`; só as com `verified = true` contam.
 - `markers`: chaves de cultivar com matriz de marcadores local e versionada. **Hoje nenhuma fonte de marcadores está implementada**: o valor é sempre vazio. Metadado ENA indica que existe sequência, não que exista genótipo chamado; chamar variantes em cana poliploide exige baixar leituras e um pipeline revisado (fora do escopo e do orçamento local).
 
-## Protocolo vigente: versão 3 (Sprint 12; ADR-0024)
+## Protocolo vigente: versão 4 (Sprint 13; ADR-0025)
+A v4 está especificada em [baseline-gate-v4.md](baseline-gate-v4.md) e aprovada pelo responsável em 2026-12-29:
+- alvos substitutos (produção de colmos e fibra) ao lado dos alvos de energia da v3;
+- `target_tier` registrado na decisão;
+- só grupo-alvo decide;
+- elegível = genótipo ENA ou matriz de marcadores.
+
+Os limites e as demais regras da v3 continuam valendo. A decisão segue **não treinar** ([reports/baseline-decision-v4.md](../reports/baseline-decision-v4.md)). A v3 abaixo fica registrada como substituída.
+
+## Protocolo versão 3 (Sprint 12; ADR-0024; substituída pela v4)
 Motivo: esquema de observação v2 ([observation-schema-v2.md](observation-schema-v2.md)), que aplica as regras R-17 e R-18 deixadas pendentes na v2. Aprovado pelo responsável em 2026-12-28. Limites numéricos inalterados. A decisão segue **não treinar** ([reports/baseline-decision-v3.md](../reports/baseline-decision-v3.md)). A v2 abaixo fica registrada como substituída; nada nela foi editado.
 
 | Mudança v2 → v3 | Regra v3 | Achado |
@@ -79,9 +88,10 @@ Prioridades de curadoria: cultivares com `genotype = true` e sem observação ve
 - INV-35 monotonia (v1): acrescentar observação verificada ou marcador nunca fecha um gate aberto; remover nunca abre. Na v2, ver a regra acima.
 - INV-36 independência: repetir observações da mesma publicação não aumenta |publicações| nem |dobras|.
 - INV-70 (v3) classes de método e tecidos diferentes nunca se somam; `other`, `model-estimate` e `unclassified` nunca passam; publicações do mesmo ensaio contam uma fonte.
+- INV-71 (v4): `target_tier` acompanha toda decisão de treinar. Só os 12 grupos-alvo decidem, e um grupo substituto nunca é rotulado como alvo de energia. O relatório lista os 12 grupos, mesmo vazios.
 
 ## Saídas
-- `reports/baseline-sprint5.json` (registro completo) e `docs/reports/baseline-decision-sprint5.md`; v2: `docs/reports/baseline-decision-v2.md`; v3 (vigente, padrão da CLI): `reports/baseline-v3.json` e `docs/reports/baseline-decision-v3.md`.
+- `reports/baseline-sprint5.json` (registro completo) e `docs/reports/baseline-decision-sprint5.md`; v2: `docs/reports/baseline-decision-v2.md`; v3: `docs/reports/baseline-decision-v3.md`; v4 (vigente, padrão da CLI): `reports/baseline-v4.json` e `docs/reports/baseline-decision-v4.md`.
 - Evento de auditoria `baseline.assessed` com `input_sha256`, versão do protocolo, `train` e `outcome`.
 - CLI `biogen baseline assess [--json-out] [--md-out]`, sem rede.
 

@@ -388,6 +388,7 @@ export function Gate() {
             <p className={b.decision.train ? "decisao treinar" : "decisao nao-treinar"}>
               Decisão (protocolo v{b.protocol.version}): <strong>{b.decision.outcome}</strong>
             </p>
+            {b.decision.target_tier && <p>Nível do alvo que passou: {b.decision.target_tier}</p>}
             <h3>Razões</h3>
             <ul>
               {b.decision.reasons.map((r) => (
@@ -399,6 +400,7 @@ export function Gate() {
               <thead>
                 <tr>
                   <th scope="col">Característica</th>
+                  <th scope="col">Nível</th>
                   <th scope="col">Cultivares elegíveis</th>
                   <th scope="col">Publicações</th>
                   <th scope="col">Fontes</th>
@@ -414,6 +416,7 @@ export function Gate() {
                     <th scope="row">
                       {g.trait} ({g.unit}, {g.basis}, {g.tissue}, {g.method_class})
                     </th>
+                    <td>{g.tier ?? "—"}</td>
                     <td>{g.eligible_cultivars}</td>
                     <td>{g.publications}</td>
                     <td>{g.sources}</td>
