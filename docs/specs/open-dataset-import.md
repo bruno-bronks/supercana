@@ -1,6 +1,6 @@
 # Especificação — importação de conjuntos abertos de fenótipo
 
-- **Estado:** os quatro pontos foram decididos pelo responsável em 2026-12-30: licenças só abertas, revisão por mapeamento mais 20 linhas, recusa de BLUP e download automático com allowlist. Implementação autorizada no mesmo dia (Sprint 14). **Etapa 1 concluída em 2026-12-30:** manifesto, `dataset register`, tabela `dataset`, conjuntos como publicações válidas e `review_scope` (ADR-0026, INV-73). A etapa 2 (mapeamento, `check`, `import` e `fetch`) não começou. Nenhum conjunto real foi registrado.
+- **Estado:** os quatro pontos foram decididos pelo responsável em 2026-12-30: licenças só abertas, revisão por mapeamento mais 20 linhas, recusa de BLUP e download automático com allowlist. Implementação autorizada no mesmo dia (Sprint 14). **Etapa 1 concluída em 2026-12-30:** manifesto, `dataset register`, tabela `dataset`, conjuntos como publicações válidas e `review_scope` (ADR-0026, INV-73). **Etapa 2a concluída em 2026-12-30:** mapeamento, `dataset check` com amostra e `dataset import` (ADR-0027, INV-74 a INV-76). **Etapa 2b concluída em 2026-12-30:** `dataset fetch` com allowlist fixa (ADR-0028, INV-77): hosts confirmados por requisição HEAD em 2026-12-30. A sprint está completa. Nenhum conjunto real foi baixado, registrado nem importado.
 - **Base:**
   - gate v4 ([baseline-gate-v4.md](baseline-gate-v4.md), ADR-0025): seus alvos substitutos são TCH e fibra;
   - pesquisa de dados abertos de 2026-12-29, registrada em docs/STATUS.md;
@@ -54,7 +54,7 @@ Um arquivo versionado, `data/datasets/<id>/manifest.json`, escrito pelo respons�
 Arquivos de genótipo só têm o hash registrado. Nada é lido deles.
 
 **Comando `biogen dataset fetch --manifest`** (opcional; decisão 4):
-- **o que baixa:** só arquivos com `url` cujo host está na allowlist fixa do código. São os domínios de download do Figshare (usado pelo Ag Data Commons) e do Zenodo. Os hosts finais de redirecionamento são confirmados na implementação, um a um, com teste. Nada é adicionado em tempo de execução.
+- **o que baixa:** só arquivos com `url` cujo host está na allowlist fixa do código: `ndownloader.figshare.com` (Figshare e Ag Data Commons) e `zenodo.org`. O único redirecionamento aceito é o do ndownloader para o bucket de produção do Figshare em `s3-us-east-2.amazonaws.com`, confirmado em 2026-12-30 (ADR-0028). Nada é adicionado em tempo de execução.
 - **como baixa:** sem cookie, token ou credencial; até 50 MB por arquivo, em memória; gravação atômica em `var/datasets/<id>/`.
 - **como confere:** o `md5` do repositório, quando informado, e o SHA-256 calculado. O resultado sai num recibo (`fetch-receipt.json`, local).
 - **quando o SHA-256 está vazio:** o comando só mostra o hash calculado. O responsável o copia para o manifesto depois de conferir.
@@ -116,7 +116,7 @@ Ao final, ele relata contagens por característica, linhas em quarentena por mot
 | arquivo fora da pasta | caminho resolvido dentro de `var/datasets/<id>/`; link simbólico e `..` recusados |
 | arquivo enorme, linha gigante | 50 MB por arquivo, 1.000.000 de linhas, 64 KB por linha, 2.000 caracteres por campo |
 | injeção de instruções no texto do conjunto | texto nunca vira instrução nem comando; vai só para o trecho literal |
-| injeção de fórmula ao exportar CSV | a exportação já existente escapa células iniciadas por `=`, `+`, `-` e `@` (verificar e testar) |
+| injeção de fórmula ao exportar CSV | não se aplica hoje: conferido em 2026-12-30, o projeto não tem exportação CSV (`export.py` só gera JSON). Qualquer exportação CSV futura tem de escapar células iniciadas por `=`, `+`, `-` e `@` |
 | licença incompatível | lista fechada; NC e ND recusadas; sem licença declarada, não entra |
 | codificação maliciosa | só UTF-8 estrito; BOM aceito e removido; bytes nulos recusados |
 
@@ -131,7 +131,7 @@ Ao final, ele relata contagens por característica, linhas em quarentena por mot
 
 | Conjunto | Licença vista em 2026-12-29 | Situação |
 |---|---|---|
-| USDA-ARS, 397 acessos (DOI 10.15482/USDA.ADC/32806406.v1) | CC0 no registro do catálogo | o registro lista só o arquivo de genótipo; falta confirmar se há fenótipo |
+| USDA-ARS, 397 acessos (DOI 10.15482/USDA.ADC/32806406.v1) | CC0 no registro do catálogo | confirmado em 2026-12-30 pela API pública do Figshare: um único arquivo, de genótipo (`5391_Genotype_Dosage_GWASpoly.csv`, MD5 publicado). Não há fenótipo para importar |
 | LSU AgCenter e USDA-ARS Houma (DOI 10.1002/tpg2.20545) | não conferida: a página do Ag Data Commons deu erro 403 | o responsável abre no navegador e confere |
 | Univ. de Tóquio, Dryad 10.5061/dryad.0rxwdbs8p | não informada na página | bloqueado até conferir; os valores são genotípicos entre ambientes (`across-env`), então seriam recusados |
 | CONICET, Dryad 10.5061/dryad.mv88m | não informada | bloqueado até conferir; não traz TCH nem fibra dos alvos |

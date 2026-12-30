@@ -17,7 +17,8 @@ from biogen.policy import Resolver, resolve_validated
 USER_AGENT = f"biogen-research-client/{__version__}"
 RETRYABLE = frozenset({429, 500, 502, 503, 504})
 # Europe PMC devolve 406 ao texto completo pedido como JSON (verificado 2026-12-21).
-ACCEPT_TYPES = frozenset({"application/json", "application/xml"})
+# Arquivos de conjuntos abertos (Sprint 14, `dataset fetch`): binário opaco, conferido por hash.
+ACCEPT_TYPES = frozenset({"application/json", "application/xml", "application/octet-stream"})
 MAX_RETRY_AFTER_S = 60.0
 
 
@@ -144,7 +145,15 @@ class SafeHttpClient:
             raise HttpError(f"resposta excede o tamanho máximo ({self.limits.max_bytes} bytes)")
         return resp
 
-    def get(self, url: str, *, accept: str = "application/json") -> HttpResponse:
+    def get(
+        self,
+        url: str,
+        *,
+        accept: str = "application/json",
+        redirect_ok: Callable[[str, str], bool] | None = None,
+    ) -> HttpResponse:
+        """GET com redirecionamentos revalidados. `redirect_ok(origem, destino)` restringe,
+        além da allowlist, de onde para onde um redirecionamento pode ir (Sprint 14)."""
         if accept not in ACCEPT_TYPES:
             raise HttpError(f"tipo de conteúdo não permitido: {accept}")
         retries = redirects = 0
@@ -155,7 +164,10 @@ class SafeHttpClient:
                 redirects += 1
                 if redirects > self.limits.max_redirects:
                     raise HttpError("excesso de redirecionamentos")
-                current = urljoin(current, resp.headers.get("location", ""))
+                target = urljoin(current, resp.headers.get("location", ""))
+                if redirect_ok is not None and not redirect_ok(current, target):
+                    raise HttpError(f"redirecionamento recusado para {urlsplit(target).hostname}")
+                current = target
                 continue
             if resp.status in RETRYABLE and retries < self.limits.max_retries:
                 retries += 1

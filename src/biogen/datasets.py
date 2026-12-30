@@ -18,6 +18,7 @@ HUMAN_REVIEWER = "humano"
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_TEXT = 2000
 CHUNK = 1024 * 1024
+RECEIPT = "fetch-receipt.json"  # recibo local do `dataset fetch`: nome reservado na pasta
 FIELDS = frozenset(
     {
         "id",
@@ -97,7 +98,23 @@ def _https(value: object) -> bool:
     return isinstance(value, str) and value.startswith("https://") and len(value) <= MAX_TEXT
 
 
-def _file(n: int, row: object, problems: list[str]) -> DatasetFile | None:
+def _hash_size(where: str, sha: object, size: object, problems: list[str]) -> None:
+    if not isinstance(sha, str) or not _SHA.fullmatch(sha):
+        problems.append(f"{where}.sha256: SHA-256 inválido")
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+        problems.append(f"{where}.size: inteiro positivo")
+    elif size > MAX_FILE_BYTES:
+        problems.append(f"{where}.size: acima do limite de {MAX_FILE_BYTES} bytes")
+
+
+def _download_fields(where: str, url: object, md5: object, problems: list[str]) -> None:
+    if url is not None and not _https(url):
+        problems.append(f"{where}.url: exige HTTPS")
+    if md5 is not None and (not isinstance(md5, str) or not _MD5.fullmatch(md5)):
+        problems.append(f"{where}.md5: MD5 inválido")
+
+
+def _file(n: int, row: object, problems: list[str], *, pending_ok: bool) -> DatasetFile | None:
     where = f"files[{n}]"
     if not isinstance(row, dict):
         problems.append(f"{where}: registro não é objeto")
@@ -115,25 +132,28 @@ def _file(n: int, row: object, problems: list[str]) -> DatasetFile | None:
     url, md5 = row.get("url"), row.get("md5")
     if not isinstance(name, str) or not _NAME.fullmatch(name):
         problems.append(f"{where}.name: nome inválido")
+    elif name == RECEIPT:
+        problems.append(f"{where}.name: nome reservado ({RECEIPT})")
     if role not in ROLES:
         problems.append(f"{where}.role: opção inválida")
-    if not isinstance(sha, str) or not _SHA.fullmatch(sha):
-        problems.append(f"{where}.sha256: SHA-256 inválido")
-    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
-        problems.append(f"{where}.size: inteiro positivo")
-    elif size > MAX_FILE_BYTES:
-        problems.append(f"{where}.size: acima do limite de {MAX_FILE_BYTES} bytes")
-    if url is not None and not _https(url):
-        problems.append(f"{where}.url: exige HTTPS")
-    if md5 is not None and (not isinstance(md5, str) or not _MD5.fullmatch(md5)):
-        problems.append(f"{where}.md5: MD5 inválido")
+    if pending_ok and sha is None and size is None:  # só o `fetch`: hash ainda por conferir
+        sha, size = "", 0
+        if url is None:
+            problems.append(f"{where}.url: exige url para hash pendente")
+    else:
+        _hash_size(where, sha, size, problems)
+    _download_fields(where, url, md5, problems)
     if len(problems) > before:
         return None
     return DatasetFile(name, role, sha, size, url, md5)
 
 
-def parse_manifest(text: str) -> Manifest:
-    """Valida o manifesto inteiro e relata todos os problemas de uma vez (INV-73)."""
+def parse_manifest(text: str, *, pending_ok: bool = False) -> Manifest:
+    """Valida o manifesto inteiro e relata todos os problemas de uma vez (INV-73).
+
+    `pending_ok` (só `dataset fetch`): arquivo com `sha256` e `size` nulos e com `url` é
+    aceito como pendente (`sha256 == ""`); o fetch mostra o hash e não grava. O registro
+    nunca aceita pendente."""
     try:
         row = json.loads(text)
     except json.JSONDecodeError as exc:
@@ -155,7 +175,7 @@ def parse_manifest(text: str) -> Manifest:
     repository = _text(row, "repository", problems)
     excerpt = _text(row, "license_excerpt", problems)
     _check_fields(row, problems)
-    files = _files(row["files"], problems)
+    files = _files(row["files"], problems, pending_ok=pending_ok)
     if problems or match is None:
         raise DatasetError("; ".join(problems))
     return Manifest(
@@ -187,11 +207,11 @@ def _check_fields(row: dict[str, Any], problems: list[str]) -> None:
         problems.append("decided: deve ser AAAA-MM-DD")
 
 
-def _files(rows: object, problems: list[str]) -> tuple[DatasetFile, ...]:
+def _files(rows: object, problems: list[str], *, pending_ok: bool) -> tuple[DatasetFile, ...]:
     if not isinstance(rows, list) or not rows:
         problems.append("files: lista vazia")
         return ()
-    parsed = [_file(n, f, problems) for n, f in enumerate(rows, 1)]
+    parsed = [_file(n, f, problems, pending_ok=pending_ok) for n, f in enumerate(rows, 1)]
     files = tuple(f for f in parsed if f is not None)
     if len({f.name for f in files}) < len(files):
         problems.append("files: nomes repetidos")
@@ -236,3 +256,34 @@ def verify_files(m: Manifest, root: Path) -> None:
             problems.append(f"{f.name}: SHA-256 difere do manifesto")
     if problems:
         raise DatasetError("; ".join(problems))
+
+
+def doi_of(dataset_id: str) -> str:
+    match = _ID.fullmatch(dataset_id)
+    if match is None:
+        raise DatasetError("dataset: deve ser dataset:doi:<doi>")
+    return match.group(1)
+
+
+def read_verified(root: Path, dataset_id: str, f: DatasetFile) -> bytes:
+    """Lê o arquivo registrado uma vez e confere tamanho e SHA-256 nos mesmos bytes lidos,
+    sem janela entre conferir e usar (INV-73). Mesmas recusas de `verify_files`."""
+    folder = root / slug(doi_of(dataset_id))
+    if folder.is_symlink():
+        raise DatasetError("pasta do conjunto: link simbólico recusado")
+    path = folder / f.name
+    if path.is_symlink():
+        raise DatasetError(f"{f.name}: link simbólico recusado")
+    if not path.is_file():
+        raise DatasetError(f"{f.name}: arquivo ausente")
+    if path.resolve().parent != folder.resolve():
+        raise DatasetError(f"{f.name}: fora da pasta do conjunto")
+    if path.stat().st_size > MAX_FILE_BYTES:
+        raise DatasetError(f"{f.name}: acima do limite de {MAX_FILE_BYTES} bytes")
+    with path.open("rb") as fh:
+        data = fh.read(MAX_FILE_BYTES + 1)
+    if len(data) != f.size:
+        raise DatasetError(f"{f.name}: tamanho difere do manifesto")
+    if hashlib.sha256(data).hexdigest() != f.sha256:
+        raise DatasetError(f"{f.name}: SHA-256 difere do manifesto")
+    return data

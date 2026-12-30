@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **14 (importação de conjuntos abertos de fenótipo), etapa 1 concluída em 2026-12-30** ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026): manifesto, `dataset register` e revisão por mapeamento. Nenhum conjunto real registrado; a etapa 2 (mapeamento, `check`, `import`, `fetch`) não começou. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **14 (importação de conjuntos abertos de fenótipo), concluída em 2026-12-30** ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026 a ADR-0028): manifesto e registro, mapeamento com `check` e amostra, `import` com revisão por mapeamento, e `fetch` com allowlist fixa. Nenhum conjunto real foi baixado, registrado nem importado. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -636,6 +636,42 @@ O responsável pediu: "pode fazer o commit e iniciar a etapa 1". Spec [specs/ope
   - pytest: 1673 aprovados, 4 pulados e 3 falhas de tempo sob carga de CPU de outros processos: os dois testes de desempenho de sempre e `test_baseline_gate_v3.py::test_sources_never_exceed_publications_and_ignore_order`, em que o Hypothesis acusou "Unreliable test timings" (1294 ms na primeira execução, 12,5 ms na repetição). Nenhuma falha de lógica.
 - **Limitação:** os arquivos dos conjuntos ficam fora do Git e do backup. Eles são recuperáveis pelo DOI e conferidos pelo hash do manifesto.
 
+### 2026-12-30 — Sprint 14, etapa 2: mapeamento, importação e download
+O responsável pediu: "pode enviar e iniciar a etapa 2". Commits 8db3a43 e 1969988 enviados; CI 52819179444 aprovado nos quatro jobs. A etapa foi feita em duas partes, 2a e 2b, num só commit.
+- **2a, `dataset_import.py` (ADR-0027, INV-74 a INV-76):**
+  - `mapping.json` com coluna da cultivar, contexto (coluna, constante com trecho ou nulo) e uma entrada por característica, com as regras do inventário;
+  - os trechos têm de estar no arquivo de documentação registrado;
+  - `across-env` recusado, inclusive disfarçado (BLUP, BLUE, valor genotípico, média ajustada);
+  - leitura conferida pelo SHA-256 nos mesmos bytes lidos; UTF-8 estrito, sem byte nulo e com limites de linhas, bytes e campo;
+  - quarentena por motivo;
+  - `plot` vira média por clone e ensaio, com n parcelas;
+  - amostra de 20 com semente vinda do hash do mapeamento;
+  - `dataset import` exige `--reviewer humano` e o hash da amostra mostrada pelo `check`;
+  - gravação atômica e idempotente, com `review_scope = mapping` e auditoria `dataset.imported`.
+- **Brechas encontradas na 2a e fechadas:**
+  - `classify` aceita qualquer frase como cultivar, até uma instrução. Para conjuntos, a célula precisa parecer código (dígito, até 3 palavras e 40 caracteres);
+  - a `value_in` da curadoria não reconhece número entre vírgulas. Para conjuntos, a conferência é por célula inteira (`value_in_line`).
+- **Correção da spec:** não há exportação CSV no projeto (`export.py` só gera JSON). A linha "a exportação já existente escapa fórmulas" virou "não se aplica hoje; exigência futura".
+- **2b, `dataset_fetch.py` (ADR-0028, INV-77):**
+  - hosts confirmados por HEAD em 2026-12-30: `ndownloader.figshare.com` responde 302 para `s3-us-east-2.amazonaws.com/figshare-production-…` com URL pré-assinada; `zenodo.org` responde 200 direto;
+  - o S3 só é aceito como redirecionamento vindo do ndownloader, para o bucket de produção do Figshare (gancho `redirect_ok` novo em `ingest/http.py`);
+  - URL pré-assinada nunca é gravada;
+  - grava só com MD5 e SHA-256 conferidos, por hard link, sem nunca sobrescrever;
+  - hash pendente só é mostrado;
+  - recibo `fetch-receipt.json`, auditoria `dataset.fetched`, saída 4 com rede desligada.
+- **Verificação real feita na 2b:** a API pública do Figshare mostra que o conjunto USDA-ARS (32806406) tem um único arquivo, de genótipo. Não há fenótipo para importar.
+- **Testes:**
+  - fase vermelha registrada nas duas partes (erro de importação);
+  - `test_dataset_import.py` (80), `test_cli_dataset_import.py` (5, com a integração que altera só os grupos de TCH e fibra pela prensa do gate v4), `test_dataset_fetch.py` (23) e `test_cli_dataset_fetch.py` (3);
+  - transporte e DNS falsos: nenhum teste contata a internet.
+- **Mutação dirigida:**
+  - 2a: 31/31 (`reports/mutation-sprint14b.json`). A primeira rodada deu 27/32 e revelou 3 lacunas de teste (coluna extra, ambientes diferentes na mesma média, hash da amostra sem o mapeamento) e uma guarda redundante na CLI, removida;
+  - 2b: 18/18 (`reports/mutation-sprint14c.json`). A primeira rodada deu 16/18; os casos de redirecionamento `http` e de bucket sem sufixo ganharam teste.
+- **`scripts/check.py --system-certs`** (`reports/check-20261230T201245Z.json`):
+  - aprovados: ruff, mypy (186 arquivos), bandit, pip-audit e SBOM;
+  - pytest: 1789 aprovados, 4 pulados e 1 falha de desempenho (`test_server_p95_under_100ms_with_8_concurrent_clients`, carga de CPU de outros processos).
+- **Limitação:** nenhum conjunto real foi baixado, registrado nem importado. A primeira importação depende de o responsável conferir uma licença; o candidato com fenótipo é o LSU/USDA Houma.
+
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
 
@@ -645,7 +681,7 @@ Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Spri
    - **substitutos:** TCH e fibra;
    - **marcadores:** nenhuma fonte local de marcadores com licença compatível.
 
-   O melhor grupo é a fibra seca do colmo, com 6/30 cultivares e 1/3 fontes. Os conjuntos abertos com TCH e fibra (pesquisa de 2026-12-29) só contam depois de duas specs novas: importação de conjuntos abertos com licença conferida, e marcadores com painel comum entre fontes (R-15).
+   O melhor grupo é a fibra seca do colmo, com 6/30 cultivares e 1/3 fontes. Os conjuntos abertos com TCH e fibra (pesquisa de 2026-12-29) já podem ser importados (Sprint 14) depois que o responsável conferir a licença. O conjunto USDA-ARS só tem genótipo (confirmado em 2026-12-30), e o do LSU/USDA Houma ainda precisa de conferência no navegador. Para passar o gate, falta ainda a spec de marcadores com painel comum entre fontes (R-15).
 
    Na v3, o mesmo bloqueio aparecia como: **0/30** cultivares com genótipo e fenótipo nos alvos (biomassa em t/ha/ano, parte aérea, e celulose em % seca do colmo, só em classes de método medidas), 0/3 fontes independentes e nenhuma fonte local de marcadores com licença compatível. As 87 observações verificadas não contam: são t/ha por corte e fibra total. Pela literatura aberta, 2 de 24 artigos deram linhas no escopo; o caminho realista são dados de parceiros (item 2).
 
