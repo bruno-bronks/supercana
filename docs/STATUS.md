@@ -672,6 +672,7 @@ O responsável pediu: "pode enviar e iniciar a etapa 2". Commits 8db3a43 e 19699
   - pytest: 1789 aprovados, 4 pulados e 1 falha de desempenho (`test_server_p95_under_100ms_with_8_concurrent_clients`, carga de CPU de outros processos).
 - **Limitação:** nenhum conjunto real foi baixado, registrado nem importado. A primeira importação depende de o responsável conferir uma licença; o candidato com fenótipo é o LSU/USDA Houma.
 - **CI 52831815903 (commit 622261f):** gates, web e stack aprovados; o job `security` falhou porque o Semgrep acusou `hashlib.md5` em `dataset_fetch.py` (regra `insecure-hash-algorithm-md5`). O MD5 só confere o hash publicado pelo repositório, e a integridade fica com o SHA-256. A correção passou a declarar `usedforsecurity=False`, forma que a regra e o bandit aceitam, e tirou as supressões `noqa`/`nosec`. O Semgrep só roda no CI.
+- **CI 52832728233 (commit b8317a7):** aprovado nos quatro jobs (gates, web, stack, security), inclusive o Semgrep.
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
