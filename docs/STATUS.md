@@ -609,6 +609,7 @@ O responsável pediu: "pode enviar e iniciar a etapa 2". Spec [specs/baseline-ga
   - ruff acusou linhas longas no teste novo; corrigidas, e ruff e mypy foram rodados de novo, aprovados;
   - pytest: 1626 aprovados, 2 pulados e 2 falhas de desempenho (`test_api_p95_under_50ms_on_3000_cultivars` e `test_server_p95_under_100ms_with_8_concurrent_clients`, por carga de CPU de outros processos).
 - **`scripts/web_check.py`** (`reports/web-check-20261230T130827Z.json`): tudo aprovado, inclusive e2e.
+- **CI:** 52793729345 (commit 78f508e) aprovado nos quatro jobs (gates, web, stack, security), inclusive desempenho.
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
