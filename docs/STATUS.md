@@ -1,5 +1,5 @@
 # Estado e handoff
-Sprint atual: **13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30** ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
+Sprint atual: **14 (importação de conjuntos abertos de fenótipo), etapa 1 concluída em 2026-12-30** ([specs/open-dataset-import.md](specs/open-dataset-import.md), ADR-0026): manifesto, `dataset register` e revisão por mapeamento. Nenhum conjunto real registrado; a etapa 2 (mapeamento, `check`, `import`, `fetch`) não começou. Sprint 13 (gate v4 com alvos substitutos, fibra e TCH) concluída em 2026-12-30 ([specs/baseline-gate-v4.md](specs/baseline-gate-v4.md), ADR-0025). Ela trouxe o vocabulário de método v2 e `trait:cane-yield`, mais o gate v4 com alvos substitutos e nível do alvo. A decisão continua **não treinar**. Sprint 12 (esquema de observação v2 e gate v3) concluída em 2026-12-29 ([specs/observation-schema-v2.md](specs/observation-schema-v2.md), ADR-0024): classe do método e tecido nas observações, classificação humana das 87 medidas, gate v3 com decisão **não treinar**. Sprint 11 (interface web) concluída em 2026-12-27: consulta, login OIDC com passkey, revisão de curadoria pelo navegador e pilha local com Keycloak e Caddy ([specs/web-interface.md](specs/web-interface.md), [deploy-local.md](deploy-local.md)); CI 52186180449 aprovado (gates, security, web, stack). Nenhuma sprint nova aberta. Sprint 10 (curadoria de fenótipos publicados), pedida depois do fim do roadmap: Fluxo `biogen curation` (Europe PMC + OpenAlex, rascunho do assistente conferido por máquina, confirmação humana) com testes; 5 artigos de acesso aberto guardados; 80 linhas rascunhadas de um deles, com `check` válido; **0 observações importadas** até a revisão do responsável. Especificação [specs/published-phenotype-curation.md](specs/published-phenotype-curation.md). Critério de aceite atendido, CI 51101802619 aprovado. Sprint 9 (proposta a parceiros): nada enviado, nenhuma parceria; CI 50882316901 aprovado. Pendências abertas estão na seção final. Registrar a cada sessão: data, commit, objetivo, arquivos, comandos, resultados, custos, riscos e próximo passo.
 
 ## Como reproduzir
 ```
@@ -610,6 +610,31 @@ O responsável pediu: "pode enviar e iniciar a etapa 2". Spec [specs/baseline-ga
   - pytest: 1626 aprovados, 2 pulados e 2 falhas de desempenho (`test_api_p95_under_50ms_on_3000_cultivars` e `test_server_p95_under_100ms_with_8_concurrent_clients`, por carga de CPU de outros processos).
 - **`scripts/web_check.py`** (`reports/web-check-20261230T130827Z.json`): tudo aprovado, inclusive e2e.
 - **CI:** 52793729345 (commit 78f508e) aprovado nos quatro jobs (gates, web, stack, security), inclusive desempenho.
+
+### 2026-12-30 — Sprint 14, etapa 1: manifesto e registro de conjuntos abertos
+O responsável pediu: "pode fazer o commit e iniciar a etapa 1". Spec [specs/open-dataset-import.md](specs/open-dataset-import.md), commit 8db3a43; ADR-0026.
+- **`datasets.py` (novo):**
+  - `parse_manifest` valida o manifesto inteiro e relata todos os problemas de uma vez: licença da lista fechada (CC0-1.0, CC-BY-4.0, PDDL-1.0, US-Gov-PD), trecho da licença, revisor `humano`, data, HTTPS, id `dataset:doi:<doi>`, nomes de arquivo simples, papel, SHA-256, tamanho até 50 MB, URL e MD5 opcionais;
+  - todas as regex usam `fullmatch`, porque com `match` um nome terminado em quebra de linha passava;
+  - `verify_files` recusa link simbólico (arquivo ou pasta), arquivo fora da pasta e arquivo grande demais antes de calcular o hash, e confere tamanho e SHA-256.
+- **Inventário:**
+  - tabela `dataset` (imutável: o mesmo id com outro manifesto é recusado), `register_dataset`, `dataset_ids` e `datasets`;
+  - coluna `review_scope`, fora do hash: `drafted_by = dataset` exige `mapping`, e vice-versa, e `mapping` exige publicação `dataset:doi:`.
+- **CLI `biogen dataset register --manifest`:**
+  - sem rede;
+  - saída 0 com `registered`, ou saída 2 `invalid`, que não grava nem audita;
+  - auditoria `dataset.registered`;
+  - nova variável `BIOGEN_DATASETS_DIR` (padrão `var/datasets`);
+  - o `inventory observe` passa a aceitar conjuntos registrados como publicação (INV-73).
+- **Testes:**
+  - fase vermelha registrada (erro de importação de `biogen.datasets`);
+  - `tests/unit/test_datasets.py` e `tests/contract/test_cli_dataset.py`: 51 aprovados, 2 pulados (link simbólico exige privilégio nesta máquina e roda no CI Linux). Isso inclui 3 casos de quebra de linha no fim do valor, acrescentados depois da troca para `fullmatch`;
+  - depois da troca, `test_datasets.py` mais o arquivo do gate v3 rodados juntos: 65 aprovados, 2 pulados. O teste de propriedade que tinha estourado o tempo passou.
+- **Mutação dirigida:** 23/23 mutantes mortos em `datasets.py`, `inventory.py`, `cli.py` e `cli_dataset.py` (`reports/mutation-sprint14a.json`, local). Ficaram de fora dois mutantes: um equivalente (nome feito só de pontos, que a regex já recusa; a verificação redundante foi removida) e o do link simbólico de arquivo, cujo teste é pulado nesta máquina.
+- **`scripts/check.py --system-certs`** (`reports/check-20261230T182245Z.json`, antes da troca para `fullmatch`):
+  - aprovados: ruff, mypy, bandit, pip-audit e SBOM;
+  - pytest: 1673 aprovados, 4 pulados e 3 falhas de tempo sob carga de CPU de outros processos: os dois testes de desempenho de sempre e `test_baseline_gate_v3.py::test_sources_never_exceed_publications_and_ignore_order`, em que o Hypothesis acusou "Unreliable test timings" (1294 ms na primeira execução, 12,5 ms na repetição). Nenhuma falha de lógica.
+- **Limitação:** os arquivos dos conjuntos ficam fora do Git e do backup. Eles são recuperáveis pelo DOI e conferidos pelo hash do manifesto.
 
 ## Pendências (revisadas em 2026-12-29)
 Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.

@@ -19,6 +19,7 @@ from biogen import (
     __version__,
     baseline_gate,
     cli_curation,
+    cli_dataset,
     hypotheses,
     oidc,
     prioritize,
@@ -132,6 +133,7 @@ def _parser() -> argparse.ArgumentParser:
     _add_backup(sub)
     _add_partner(sub)
     cli_curation.add_parser(sub)
+    cli_dataset.add_parser(sub)
     return p
 
 
@@ -295,7 +297,8 @@ def _inventory(args: argparse.Namespace, settings: Settings) -> int:
                 return EXIT_OK
             if args.inventory_cmd == "observe":
                 batch = parse_observations(Path(args.file).read_text(encoding="utf-8"))
-                pubs = {publication_ref(r)[0] for r in rows}
+                # conjunto aberto registrado também é publicação válida (ADR-0026)
+                pubs = {publication_ref(r)[0] for r in rows} | inv.dataset_ids()
                 traits = {t.entity_id for t in LEXICON if t.type is EntityType.TRAIT}
                 added = inv.add_observations(batch, pubs, traits)
                 _emit({"status": "completed", "read": len(batch), "inserted": added})
@@ -569,6 +572,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "backup": _backup,
         "partner": _partner,
         "curation": lambda a, s: cli_curation.run(a, s, _emit, _open_audit),
+        "dataset": lambda a, s: cli_dataset.run(a, s, _emit, _open_audit),
     }
     try:
         return handlers[args.cmd](args, settings)

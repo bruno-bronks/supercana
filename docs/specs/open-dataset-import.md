@@ -1,6 +1,6 @@
 # Especificação — importação de conjuntos abertos de fenótipo
 
-- **Estado:** os quatro pontos foram decididos pelo responsável em 2026-12-30: licenças só abertas, revisão por mapeamento mais 20 linhas, recusa de BLUP e download automático com allowlist. Falta autorizar a implementação.
+- **Estado:** os quatro pontos foram decididos pelo responsável em 2026-12-30: licenças só abertas, revisão por mapeamento mais 20 linhas, recusa de BLUP e download automático com allowlist. Implementação autorizada no mesmo dia (Sprint 14). **Etapa 1 concluída em 2026-12-30:** manifesto, `dataset register`, tabela `dataset`, conjuntos como publicações válidas e `review_scope` (ADR-0026, INV-73). A etapa 2 (mapeamento, `check`, `import` e `fetch`) não começou. Nenhum conjunto real foi registrado.
 - **Base:**
   - gate v4 ([baseline-gate-v4.md](baseline-gate-v4.md), ADR-0025): seus alvos substitutos são TCH e fibra;
   - pesquisa de dados abertos de 2026-12-29, registrada em docs/STATUS.md;

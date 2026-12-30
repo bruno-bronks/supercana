@@ -17,6 +17,7 @@ from types import TracebackType
 from typing import Any
 
 from biogen.cultivar import CultivarClass, classify
+from biogen.datasets import Manifest
 from biogen.ingest.ena import EnaRecord
 from biogen.ingest.openalex import QuarantinedRecord
 from biogen.jsonl import lines as jsonl_lines
@@ -100,6 +101,9 @@ CREATE TABLE IF NOT EXISTS observation (
 CREATE TABLE IF NOT EXISTS source (
   raw_sha256 TEXT PRIMARY KEY, publication TEXT NOT NULL, doi TEXT NOT NULL,
   pmcid TEXT NOT NULL, license TEXT NOT NULL, fetched_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS dataset (
+  id TEXT PRIMARY KEY, license TEXT NOT NULL, manifest_sha256 TEXT NOT NULL,
+  files TEXT NOT NULL, registered_at TEXT NOT NULL);
 """
 # Colunas da curadoria (Sprint 10; INV-56, INV-60). Opcionais: observação v1 fica com NULL.
 CONTEXT_COLUMNS = (
@@ -121,7 +125,13 @@ CURATION_COLUMNS = (
     ("method_class", "TEXT"),  # ADR-0024: fora do hash de conteúdo
     ("tissue", "TEXT"),
 )
-REVIEW_COLUMNS = (("reviewer", "TEXT"), ("reviewed_at", "TEXT"))
+# review_scope (ADR-0026): NULL = revisão linha a linha; "mapping" = conjunto aberto revisado
+# por mapeamento de colunas e amostra. Fora do hash de conteúdo, como o revisor.
+REVIEW_COLUMNS = (("reviewer", "TEXT"), ("reviewed_at", "TEXT"), ("review_scope", "TEXT"))
+DATASET_DRAFTER = "dataset"
+MAPPING_SCOPE = "mapping"
+REVIEW_SCOPES = frozenset({MAPPING_SCOPE})
+DATASET_PREFIX = "dataset:doi:"
 CURATION_FIELDS = tuple(name for name, _ in CURATION_COLUMNS)
 _EXTRA = tuple(name for name, _ in (*CURATION_COLUMNS, *REVIEW_COLUMNS))
 _UPSERT = (
@@ -159,6 +169,18 @@ _INSERT_CURATED = (
 
 class InventoryError(ValueError):
     pass
+
+
+def _scope_problem(o: "Observation", extra: Mapping[str, object], scope: str | None) -> str:
+    """Revisão por mapeamento só para linha de conjunto aberto, e vice-versa (ADR-0026)."""
+    from_dataset = extra["drafted_by"] == DATASET_DRAFTER
+    if scope is None:
+        return "drafted_by dataset exige revisão por mapeamento" if from_dataset else ""
+    if not from_dataset:
+        return "revisão por mapeamento exige drafted_by dataset"
+    if not o.publication.startswith(DATASET_PREFIX):
+        return "revisão por mapeamento exige conjunto"
+    return ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,6 +446,7 @@ class Inventory:
         publications: set[str],
         traits: set[str],
         reviewer: str,
+        review_scope: str | None = None,
     ) -> int:
         """Grava observações curadas e confirmadas (INV-56); o lote é atômico.
 
@@ -432,6 +455,8 @@ class Inventory:
         """
         if not reviewer.strip() or len(reviewer) > MAX_TEXT:
             raise InventoryError("revisor ausente")
+        if review_scope is not None and review_scope not in REVIEW_SCOPES:
+            raise InventoryError("review_scope: opção inválida")
         reviewed_at = self.clock()
         rows = []
         for n, (o, extra) in enumerate(batch, 1):
@@ -448,6 +473,8 @@ class Inventory:
                 o.trait, extra["method_class"], extra["tissue"]
             ):
                 raise InventoryError(f"linha {n}: {name}: {problem}")
+            if problem := _scope_problem(o, extra, review_scope):
+                raise InventoryError(f"linha {n}: {problem}")
             data = {**asdict(o), **{f: extra[f] for f in CURATION_FIELDS}}
             rows.append(
                 (
@@ -458,6 +485,7 @@ class Inventory:
                     *(data[f] for f in CURATION_FIELDS),
                     reviewer,
                     reviewed_at,
+                    review_scope,
                 )
             )
         inserted = 0
@@ -500,6 +528,38 @@ class Inventory:
                     (e.method_class, e.tissue, e.publication, e.method),
                 ).rowcount
         return updated
+
+    def register_dataset(self, m: Manifest, manifest_sha256: str) -> bool:
+        """Registra o conjunto (INV-73); devolve se era novo. Imutável: o mesmo id com outro
+        manifesto é recusado, nunca sobrescrito."""
+        old = self.conn.execute(
+            "SELECT manifest_sha256 FROM dataset WHERE id = ?", (m.id,)
+        ).fetchone()
+        if old is not None:
+            if old[0] != manifest_sha256:
+                raise InventoryError(f"{m.id}: já registrado com outro manifesto")
+            return False
+        files = [
+            {"name": f.name, "role": f.role, "sha256": f.sha256, "size": f.size, "url": f.url,
+             "md5": f.md5}
+            for f in m.files
+        ]  # fmt: skip
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO dataset (id, license, manifest_sha256, files, registered_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (m.id, m.license, manifest_sha256, json.dumps(files), self.clock()),
+            )
+        return True
+
+    def dataset_ids(self) -> set[str]:
+        return {str(r[0]) for r in self.conn.execute("SELECT id FROM dataset")}
+
+    def datasets(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT id, license, manifest_sha256, files, registered_at FROM dataset ORDER BY id"
+        ).fetchall()
+        return [{**dict(r), "files": json.loads(r["files"])} for r in rows]
 
     def content_hashes(self) -> set[str]:
         return {str(r[0]) for r in self.conn.execute("SELECT content_sha256 FROM observation")}
