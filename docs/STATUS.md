@@ -751,8 +751,8 @@ Commit da 2a (`ed9164e`) enviado com autorização. Decisão: [ADR-0030](adr/003
 - **`scripts/check.py --system-certs`** (`reports/check-20261231T140832Z.json`): mypy, pytest (1897 aprovados, 4 pulados), bandit, pip-audit, SBOM e ruff-format aprovados; ruff-lint falhou por ordem de imports no teste novo (I001), corrigida com `ruff check --fix`; depois ruff, mypy (194 arquivos) e os testes de snapshot e docs passaram.
 - **Limitações:** nenhuma matriz real lida; a decisão só pode mudar com um painel real importado, vínculos e observações das mesmas cultivares.
 
-## Pendências (revisadas em 2026-12-29)
-Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 e 11, pedidas depois, estão concluídos. O que falta para o objetivo científico é dado, não código.
+## Pendências (revisadas em 2026-12-31)
+Situação conferida contra este arquivo, o CI e o repositório. O roadmap (Sprints 0–9) e as Sprints 10 a 15, pedidas depois, estão concluídos. Último CI: 52985178718 (`ff98967`), aprovado. O que falta para o objetivo científico é dado, não código.
 
 ### Bloqueio do objetivo científico
 1. Gate de treino v5 (Sprint 15; v4 na Sprint 13). Nenhum dos 12 grupos-alvo passa:
