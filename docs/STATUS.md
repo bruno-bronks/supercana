@@ -739,6 +739,7 @@ Decisão: [ADR-0030](adr/0030-vinculos-de-identidade-e-gate-v5.md). A etapa 2 fo
   - nenhuma matriz real foi lida, e não há vínculo real: 0 painéis, decisão **não treinar**.
 
 ### 2026-12-31 — Sprint 15, etapa 2b: gate v5 na API e na tela web
+Enviado com autorização como `2a3dcbc`; CI 52984527378 aprovado (stack, web, security, gates).
 Commit da 2a (`ed9164e`) enviado com autorização. Decisão: [ADR-0030](adr/0030-vinculos-de-identidade-e-gate-v5.md) (consequência da etapa 2b atualizada).
 - **Snapshot (`snapshot.py`):** `build` lê painéis e vínculos com `markers.gate_inputs`, o mesmo caminho do `baseline assess`; `assemble` os repassa ao gate. A impressão digital do gate, e com ela o id do snapshot, muda quando um vínculo é gravado. Teste novo `test_build_feeds_imported_panels_and_links_to_the_gate`, que falha no código anterior.
 - **API:** `/v1/baseline` já devolvia o registro inteiro do gate; passa a trazer `panels`, `reference`, `common_markers`, `panel_problem` e o check `panel` por grupo.
