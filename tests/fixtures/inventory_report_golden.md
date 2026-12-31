@@ -59,9 +59,9 @@ Títulos do catálogo que citam um código de cultivar: 2.
 - Prefixo CTC (Brasil): 0 — nenhuma.
 
 ## 6. Decisão para o baseline
-Pares comparáveis: **1**. Critério da Sprint 6 (≥ 1 par): **atendido** — há pares comparáveis, mas isso não autoriza treino: o critério de ≥ 1 par é da Sprint 6 e foi substituído pelo gate v2 (hoje v4).
+Pares comparáveis: **1**. Critério da Sprint 6 (≥ 1 par): **atendido** — há pares comparáveis, mas isso não autoriza treino: o critério de ≥ 1 par é da Sprint 6 e foi substituído pelo gate v2 (hoje v5).
 
-Decisão vinculante de treino: gate v4 (`biogen baseline assess`, docs/reports/baseline-decision-v4.md, docs/specs/baseline-gate-v4.md). Este inventário não autoriza treino.
+Decisão vinculante de treino: gate v5 (`biogen baseline assess`, docs/reports/baseline-decision-v5.md, docs/specs/marker-panel.md). Este inventário não autoriza treino.
 
 ## Ressalvas
 - Cana comercial é híbrida e poliploide/aneuploide: genótipo diploide não pode ser inferido.

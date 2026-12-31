@@ -67,6 +67,9 @@ test("gate mostra a decisão da API", async ({ page }) => {
   await page.goto("/#/gate");
   await expect(page.getByText("não treinar", { exact: true })).toBeVisible();
   await expect(page.getByRole("table")).toContainText("trait:cellulose");
+  // gate v5 (ADR-0030): a API entrega os campos de painel e a tela os mostra
+  await expect(page.getByRole("columnheader", { name: "Marcadores comuns" })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("nenhum painel ligado");
   expect(problems).toEqual([]);
 });
 

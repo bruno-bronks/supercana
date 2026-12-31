@@ -77,13 +77,13 @@ const routes: Record<string, Reply> = {
     body: {
       snapshot_id: SNAP,
       data: {
-        protocol: { version: "4", min_cultivars: 30, min_sources: 3 },
+        protocol: { version: "5", min_cultivars: 30, min_sources: 3 },
         input_sha256: "892a6c5ca10f0000",
         groups: [
-          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", tissue: "aboveground", method_class: "plot-harvest", primary: true, tier: "energia", cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
-          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", tissue: "aboveground", method_class: "component-sum", primary: true, tier: "energia", cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
-          { trait: "trait:cane-yield", unit: "t/ha", basis: "fresh", tissue: "stalk", method_class: "plot-weighing", primary: false, tier: "substituto", cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
-          { trait: "trait:lignin", unit: "%", basis: "dry", tissue: "stalk", method_class: "detergent", primary: false, tier: null, cultivars_with_phenotype: 1, eligible_cultivars: 0, publications: 1, sources: 1, folds: 0, cultivars_with_markers: 0, cultivars_with_context: 0, passes: false },
+          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", tissue: "aboveground", method_class: "plot-harvest", primary: true, tier: "energia", cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, panels: 0, reference: null, common_markers: 0, panel_problem: "nenhum painel ligado", cultivars_with_context: 0, passes: false },
+          { trait: "trait:biomass", unit: "t/ha/yr", basis: "dry", tissue: "aboveground", method_class: "component-sum", primary: true, tier: "energia", cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 0, panels: 0, reference: null, common_markers: 0, panel_problem: "nenhum painel ligado", cultivars_with_context: 0, passes: false },
+          { trait: "trait:cane-yield", unit: "t/ha", basis: "fresh", tissue: "stalk", method_class: "plot-weighing", primary: false, tier: "substituto", cultivars_with_phenotype: 0, eligible_cultivars: 0, publications: 0, sources: 0, folds: 0, cultivars_with_markers: 1, panels: 2, reference: "R570 1", common_markers: 4, panel_problem: "4/1000 marcadores comuns", cultivars_with_context: 0, passes: false },
+          { trait: "trait:lignin", unit: "%", basis: "dry", tissue: "stalk", method_class: "detergent", primary: false, tier: null, cultivars_with_phenotype: 1, eligible_cultivars: 0, publications: 1, sources: 1, folds: 0, cultivars_with_markers: 0, panels: 0, reference: null, common_markers: 0, panel_problem: "nenhum painel ligado", cultivars_with_context: 0, passes: false },
         ],
         decision: { train: false, outcome: "não treinar", target_tier: null, reasons: ["trait:biomass (t/ha/yr, dry, aboveground, plot-harvest): 0/30 cultivares"] },
       },
@@ -262,6 +262,15 @@ describe("gate", () => {
     expect(within(row("trait:cane-yield (t/ha, fresh, stalk, plot-weighing)")).getByText("substituto")).toBeTruthy();
     expect(within(row("trait:lignin (%, dry, stalk, detergent)")).getByText("—")).toBeTruthy();
     expect(screen.getAllByText("energia")).toHaveLength(2);
+    // gate v5: painéis ligados, marcadores comuns e o problema do painel (ADR-0030)
+    for (const name of ["Painéis", "Marcadores comuns", "Painel"]) {
+      expect(screen.getByRole("columnheader", { name })).toBeTruthy();
+    }
+    const cane = within(row("trait:cane-yield (t/ha, fresh, stalk, plot-weighing)"));
+    expect(cane.getByText("2")).toBeTruthy(); // dois painéis, uma cultivar marcada
+    expect(cane.getByText("R570 1: 4")).toBeTruthy();
+    expect(cane.getByText("4/1000 marcadores comuns")).toBeTruthy();
+    expect(within(row("trait:lignin (%, dry, stalk, detergent)")).getByText("nenhum painel ligado")).toBeTruthy();
     expect(screen.queryByText(/Nível do alvo que passou/)).toBeNull();
     expect(await screen.findByText("Cultivares com genótipo e sem fenótipo: 2")).toBeTruthy();
     expect(screen.getByText("Entradas: 892a6c5ca10f…")).toBeTruthy();

@@ -21,7 +21,7 @@ A v4 está especificada em [baseline-gate-v4.md](baseline-gate-v4.md) e aprovada
 - só grupo-alvo decide;
 - elegível = genótipo ENA ou matriz de marcadores.
 
-Os limites e as demais regras da v3 continuam valendo. A decisão segue **não treinar** ([reports/baseline-decision-v4.md](../reports/baseline-decision-v4.md)). A v3 abaixo fica registrada como substituída.
+Os limites e as demais regras da v3 continuam valendo. A decisão segue **não treinar** ([reports/baseline-decision-v5.md](../reports/baseline-decision-v5.md); a v5, com o check `panel`, está em [marker-panel.md](marker-panel.md)). A v3 abaixo fica registrada como substituída.
 
 ## Protocolo versão 3 (Sprint 12; ADR-0024; substituída pela v4)
 Motivo: esquema de observação v2 ([observation-schema-v2.md](observation-schema-v2.md)), que aplica as regras R-17 e R-18 deixadas pendentes na v2. Aprovado pelo responsável em 2026-12-28. Limites numéricos inalterados. A decisão segue **não treinar** ([reports/baseline-decision-v3.md](../reports/baseline-decision-v3.md)). A v2 abaixo fica registrada como substituída; nada nela foi editado.
@@ -91,7 +91,7 @@ Prioridades de curadoria: cultivares com `genotype = true` e sem observação ve
 - INV-71 (v4): `target_tier` acompanha toda decisão de treinar. Só os 12 grupos-alvo decidem, e um grupo substituto nunca é rotulado como alvo de energia. O relatório lista os 12 grupos, mesmo vazios.
 
 ## Saídas
-- `reports/baseline-sprint5.json` (registro completo) e `docs/reports/baseline-decision-sprint5.md`; v2: `docs/reports/baseline-decision-v2.md`; v3: `docs/reports/baseline-decision-v3.md`; v4 (vigente, padrão da CLI): `reports/baseline-v4.json` e `docs/reports/baseline-decision-v4.md`.
+- `reports/baseline-sprint5.json` (registro completo) e `docs/reports/baseline-decision-sprint5.md`; v2: `docs/reports/baseline-decision-v2.md`; v3: `docs/reports/baseline-decision-v3.md`; v4: `docs/reports/baseline-decision-v4.md`; v5 (vigente, padrão da CLI desde a Sprint 15): `reports/baseline-v5.json` e `docs/reports/baseline-decision-v5.md`.
 - Evento de auditoria `baseline.assessed` com `input_sha256`, versão do protocolo, `train` e `outcome`.
 - CLI `biogen baseline assess [--json-out] [--md-out]`, sem rede.
 

@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from biogen import baseline_gate, hypotheses, prioritize
+from biogen import baseline_gate, hypotheses, markers, prioritize
 from biogen.audit import AuditKeyError, check, load_key
 from biogen.catalog import Catalog
 from biogen.config import Settings
@@ -141,11 +141,13 @@ def assemble(  # noqa: PLR0913  # só nomeados; montagem pura para testes
     metrics: Mapping[str, Any],
     built_at: str,
     samples: int = prioritize.SAMPLES,
+    panels: Iterable[baseline_gate.Panel] = (),
+    links: Iterable[baseline_gate.Link] = (),
 ) -> Snapshot:
     """Montagem pura (sem disco), usada pelo `build` e pelos testes."""
     searcher = HybridSearcher(docs_from_rows(catalog_rows))
     pri = prioritize.prioritize(report, samples=samples)
-    base = baseline_gate.assess(report, observations)
+    base = baseline_gate.assess(report, observations, panels, links)
     graph_sha = _sha(graph.export_json()) if graph is not None else None
     inputs = {
         "inventory": pri["input_sha256"],
@@ -183,6 +185,7 @@ def build(
         report = build_report(inv, rows)
         observations = inv.observations()
         accessions = inv.accessions()
+        panels, links = markers.gate_inputs(inv, Path(settings.markers_dir))
     kg_path = Path(settings.kg_path)
     graph = kg_load(kg_path) if kg_path.exists() else None
     pubs = {publication_ref(r)[0] for r in rows}
@@ -194,4 +197,6 @@ def build(
         observations=observations,
         metrics=audit_metrics(Path(settings.audit_path), settings),
         built_at=clock(),
+        panels=panels,
+        links=links,
     )

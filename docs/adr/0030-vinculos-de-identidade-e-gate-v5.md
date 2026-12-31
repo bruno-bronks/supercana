@@ -38,5 +38,5 @@ A etapa 1 importa painéis de marcadores, mas um painel sozinho não diz que o c
 ## Consequências
 - **Invariantes:** INV-80 e INV-81, com testes de unidade e contrato; INV-82 estendido aos vínculos.
 - **Testes antigos do gate:** eles escreviam marcação com chaves soltas e agora passam por `tests/gate_marking.py`, que transforma as chaves num painel sintético de 1.000 marcadores com um vínculo por observação.
-- **Etapa 2b:** o snapshot da API e a tela web ainda calculam o gate sem painéis. Painel e vínculo só aparecem no `baseline assess` até a 2b.
+- **Etapa 2b (concluída em 2026-12-31):** o snapshot da API lê painéis e vínculos com o mesmo `markers.gate_inputs` do `baseline assess`, e a tela web do gate mostra painéis, referência com marcadores comuns e o problema do painel por grupo.
 - **Decisão atual:** não muda: 0 painéis reais, **não treinar**.

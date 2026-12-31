@@ -406,6 +406,9 @@ export function Gate() {
                   <th scope="col">Fontes</th>
                   <th scope="col">Dobras</th>
                   <th scope="col">Com marcadores</th>
+                  <th scope="col">Painéis</th>
+                  <th scope="col">Marcadores comuns</th>
+                  <th scope="col">Painel</th>
                   <th scope="col">Com contexto</th>
                   <th scope="col">Passa</th>
                 </tr>
@@ -422,6 +425,9 @@ export function Gate() {
                     <td>{g.sources}</td>
                     <td>{g.folds}</td>
                     <td>{g.cultivars_with_markers}</td>
+                    <td>{g.panels}</td>
+                    <td>{g.reference === null ? g.common_markers : `${g.reference}: ${g.common_markers}`}</td>
+                    <td>{g.panel_problem ?? "aprovado"}</td>
                     <td>{g.cultivars_with_context}</td>
                     <td>{yes(g.passes)}</td>
                   </tr>

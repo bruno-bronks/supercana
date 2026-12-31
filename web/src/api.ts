@@ -102,6 +102,11 @@ export type GateGroup = {
   sources: number;
   folds: number;
   cultivars_with_markers: number;
+  // gate v5 (ADR-0030): painéis ligados ao grupo, referência comum e marcadores em comum
+  panels: number;
+  reference: string | null;
+  common_markers: number;
+  panel_problem: string | null; // null = painel aprovado
   cultivars_with_context: number;
   passes: boolean;
 };

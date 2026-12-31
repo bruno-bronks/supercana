@@ -5,6 +5,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from biogen import identity_links as il
 from biogen import kg_store
 from biogen import snapshot as snap_mod
 from biogen.audit import AuditLog, load_or_create_key
@@ -23,6 +24,7 @@ from biogen.snapshot import (
 )
 from tests.integration.test_catalog_exact import SHA, rec
 from tests.snapshot_fixture import HYPOTHESIS, ROWS, SNAP, row, snapshot
+from tests.unit.test_identity_links import ctx, imported, jsonl, line
 
 
 def test_publications_keyed_by_reference_with_nulls_normalized() -> None:
@@ -194,3 +196,27 @@ def test_audit_metrics_checks_macs_when_key_exists(tmp_path: Path) -> None:
     (tmp_path / "a.key").write_text("{", encoding="utf-8")
     m = audit_metrics(path, Settings())
     assert (m["audit_chain_ok"], m["audit_first_invalid_line"]) == (False, None)
+
+
+def test_build_feeds_imported_panels_and_links_to_the_gate(tmp_path: Path) -> None:
+    """Etapa 2b (INV-82): o instantâneo da API calcula o gate v5 com painéis e vínculos."""
+    root, inv_path, p = imported(tmp_path)
+    settings = Settings(
+        audit_path=str(tmp_path / "a.jsonl"),
+        catalog_path=str(tmp_path / "c.sqlite"),
+        kg_path=str(tmp_path / "kg.sqlite"),
+        inventory_path=str(inv_path),
+        markers_dir=str(tmp_path / "markers"),
+    )
+    before = build(settings, hypotheses_path=tmp_path / "h.jsonl", clock=lambda: "T")
+    assert before.baseline["inputs"]["marker_panels"] == 1
+    assert before.baseline["inputs"]["identity_links"] == 0
+    with Inventory(inv_path) as inv:
+        links, problems = il.validate(jsonl(line(p.matrix_sha256)), inv, ctx(root))
+        assert problems == []
+        il.record(inv, links)
+    after = build(settings, hypotheses_path=tmp_path / "h.jsonl", clock=lambda: "T")
+    assert after.baseline["inputs"]["identity_links"] == 1
+    assert after.baseline["input_sha256"] != before.baseline["input_sha256"]
+    assert after.snapshot_id != before.snapshot_id
+    assert after.baseline["decision"]["train"] is False

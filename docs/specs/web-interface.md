@@ -47,7 +47,7 @@ A revisão de curadoria só grava medida confirmada por uma pessoa (INV-56). Hoj
 - **Busca:** texto livre, filtros (genótipo, característica, programa), paginação.
 - **Cultivar:** metadados ENA e medidas verificadas. Etapa 3 (2026-12-24): a API `/v1/cultivars/{key}` entrega as medidas agregadas por característica, unidade e base (n), sem trecho, fonte, contexto ou revisor; a tela mostra só isso e diz que o restante está no inventário local. Expor o trecho exige mudar o contrato da API (decisão pendente).
 - **Grafo:** desenho interativo; clique abre a entidade e as evidências.
-- **Lacunas e gate:** decisão do gate v2 com as razões, grupos e contagens.
+- **Lacunas e gate:** decisão do gate vigente (v5 desde a Sprint 15) com as razões, grupos e contagens; por grupo, nível, painéis ligados, referência com marcadores comuns e o problema do painel (ou "aprovado").
 - **Hipóteses:** H-001 a H-006 com nível de evidência (só leitura).
 - **Curadoria:** lista de rascunhos que passam no `check`; cartão igual ao do terminal; confirmar, rejeitar ou pular por linha; envio do lote só depois do *step-up* com passkey.
 
